@@ -9,6 +9,13 @@ export const PREFS = ',北海道,青森県,岩手県,宮城県,秋田県,山形�
 export const text = el => el.text().replace(/\s+/g, ' ').trim();
 export const stripMachine = name => name.replace(/（.*?）/g, '').trim();
 export const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }); // YYYY-MM-DD, Japan date
+// "1/3" written on a page in December → "2027-01-03": the year that puts the date within 6 months of `ref`.
+export function nearYmd(m, d, ref = today()) {
+  const [y, rm] = ref.split('-').map(Number);
+  const year = m - rm > 6 ? y - 1 : rm - m > 6 ? y + 1 : y;
+  return `${year}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+export const nextDay = ymd => new Date(Date.parse(ymd) + 864e5).toISOString().slice(0, 10);
 
 // Period for a slot, from its start hour (used when the site doesn't name one).
 export const periodOf = slot => { const h = +slot?.slice(0, 2); return h >= 5 && h < 10 ? '朝' : h >= 10 && h < 19 ? '昼' : h >= 19 && h < 22 ? '夜' : '深夜'; };

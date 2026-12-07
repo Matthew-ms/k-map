@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseShopPage } from '../crawler/jankara.js';
+import { parseShopPage, tabDates, otherTabs } from '../crawler/jankara.js';
 
 const fixture = id => readFileSync(new URL(`./fixtures/jankara-${id}.html`, import.meta.url), 'utf8');
 const find = (prices, q) => prices.filter(p => Object.entries(q).every(([k, v]) => p[k] === v)).map(p => p.yen);
@@ -61,4 +61,29 @@ test('105 (河原町本店プレミアム): "15時～22時【金土日祝祝前�
   const rows = parseShopPage(fixture(105), '10:00-5:00').prices.filter(p => p.party === 'group' && p.name === '夕方フリータイム');
   assert.ok(rows.length > 0);
   assert.ok(rows.every(p => p.slot === '15:00-22:00' && p.slot_note === '【金土日祝祝前】15時～21時' && p.last_entry === '19:00'));
+});
+
+test('date tab labels: "12/18〜1/3" gets its dates across the new year, "12/17まで" stays the normal table', () => {
+  assert.deepEqual(tabDates('12/18〜1/3の料金', '2026-12-07'), ['2026-12-18~2027-01-03']);
+  assert.deepEqual(tabDates('1/4〜の1名様料金', '2026-12-07'), ['2027-01-04~']);
+  assert.equal(tabDates('12/17までの料金', '2026-12-07'), null);
+  assert.throws(() => tabDates('年末年始料金', '2026-12-07'));
+});
+
+test('187: the 12/18〜1/3 tabs (2名以上 and 1名) are found and read with their dates', () => {
+  const tabs = otherTabs(fixture(187), 'https://jankara.ne.jp/shop/187/');
+  assert.deepEqual(tabs.map(t => [t.url, t.scope]), [
+    ['https://jankara.ne.jp/shop/187/?date=20261218&tab=2', '#tab2'],
+    ['https://jankara.ne.jp/shop/187/?hk_tab=2&date=20261218&tab=1', '.HitokaraPriceTab-content[data-hk-content="2"]'],
+  ]);
+  assert.ok(tabs.every(t => t.dates[0].endsWith('~2027-01-03')));
+  const group = parseShopPage(fixture('187-tab2'), '11:00-5:00', tabs[0]);
+  const solo = parseShopPage(fixture('187-hk2'), '11:00-5:00', tabs[1]);
+  assert.ok(group.prices.length && group.prices.every(p => p.party === 'group' && p.dates === tabs[0].dates));
+  assert.ok(solo.prices.length && solo.prices.every(p => p.party === 'solo'));
+  // Year-end: the weekday 30分 at 8時 costs the weekend price
+  assert.deepEqual(find(group.prices, { plan: '30min', slot: '08:00-10:00', day: 'weekday' }), [190, 460, 200, 220, 490]);
+  assert.deepEqual(find(solo.prices, { plan: '30min', slot: '08:00-10:00', day: 'weekday' }), [290, 560, 300, 320, 590]);
+  // The page itself (tab "12/17まで") stays undated
+  assert.ok(parseShopPage(fixture(187), '11:00-5:00').prices.every(p => !p.dates));
 });

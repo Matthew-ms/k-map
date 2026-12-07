@@ -1,7 +1,7 @@
 // Jankara: the area shop list is a JSON endpoint (the /shop/result/ HTML only holds a stale image map).
 // Prices, rooms and some amenities come from each shop page /shop/{id}/.
 import * as cheerio from 'cheerio';
-import { get, text, stripMachine, today, periodOf, parseSlot, PREFS } from './common.js';
+import { get, text, stripMachine, today, periodOf, parseSlot, PREFS, nearYmd } from './common.js';
 
 const CUSTOMERS = { 学生会員: 'student_member', 学生: 'student', 会員: 'member', シニア: 'senior', 一般: 'general' };
 const DAYS = { 平日: 'weekday', 土日祝: 'weekend_holiday', 金土日祝祝前: 'fri_sun_hol_eve', 金土祝前: 'fri_sat_hol_eve', 日祝: 'sun_holiday',
@@ -30,8 +30,42 @@ function parsePlan(label) {
   throw new Error(`unknown plan "${label}"`);
 }
 
-export function parseShopPage(html, hours) {
+// Date tab label → the row's `dates`: "12/18〜1/3の料金" → ["2026-12-18~2027-01-03"], "1/4〜の料金" → ["2027-01-04~"].
+// "12/17までの料金" (the tab of the normal prices, the one the page opens on) → null: those rows stay undated, so they
+// come back by themselves after the dated tabs' days (owner's choice, 2026-12).
+export function tabDates(label, ref = today()) {
+  const m = label.match(/(\d{1,2})\/(\d{1,2})\s*[〜～~](?:\s*(\d{1,2})\/(\d{1,2}))?/);
+  if (!m) { if (/\d{1,2}\/\d{1,2}\s*まで/.test(label)) return null; throw new Error(`unknown date tab "${label}"`); }
+  const from = nearYmd(+m[1], +m[2], ref);
+  return [`${from}~${m[3] ? nearYmd(+m[3], +m[4], from) : ''}`];
+}
+
+// The date tabs other than the one the page opens on: { url, scope, dates, label } per tab, for 2名以上 and 1名.
+// Their tables load on tap from the same page with ?date=…; `scope` picks the tab's part of that answer.
+export function otherTabs(html, url) {
   const $ = cheerio.load(html);
+  const out = [];
+  $('.PriceTab[data-date]').not('.active').each((_, e) => {
+    const n = $(e).attr('data-tab').replace('tab', ''), date = $(e).attr('data-date');
+    out.push({ url: `${url}?date=${date}&tab=${n}`, scope: `#tab${n}`, label: text($(e)) });
+  });
+  $('.HitokaraPriceTab[data-date]').not('.active').each((_, e) => {
+    const n = $(e).attr('data-hk-tab'), date = $(e).attr('data-date');
+    const priceTab = $(e).closest('.HitokaraPriceTab_wrap').attr('data-price-tab') || '1';
+    out.push({ url: `${url}?hk_tab=${n}&date=${date}&tab=${priceTab}`, scope: `.HitokaraPriceTab-content[data-hk-content="${n}"]`, label: text($(e)) });
+  });
+  return out.map(t => ({ ...t, dates: tabDates(t.label) }));
+}
+
+// scope: read only the tables inside it (a date tab's answer), with `dates` on every row. Without it, the tab the
+// page opens on (dated if its label gives dates, e.g. "12/18〜1/3の料金" once that period has begun).
+export function parseShopPage(html, hours, { scope, dates } = {}) {
+  const $ = cheerio.load(html);
+  if (!scope) {
+    const active = $('.PriceTab.active').first();
+    dates = active.length ? tabDates(text(active)) : null;
+  }
+  const inTab = el => (scope ? el.closest(scope).length > 0 : !el.closest('.PriceTab-content, .HitokaraPriceTab-content').not('.active').length);
   const prices = [], skipped = [];
   const PERIOD = /^(朝|昼|夕方|夜|深夜)(.*)$/;
 
@@ -63,7 +97,7 @@ export function parseShopPage(html, hours) {
     if (cells.length !== cols.length) throw new Error(`${cells.length} prices for ${cols.length} columns (${base.name} ${base.slot} ${dayLabel})`);
     cells.each((i, el) => {
       const yen = parseInt($(el).find('.fontPrice').text().replace(/,/g, ''), 10);
-      const row = { ...base, day, customer: cols[i], yen: Number.isNaN(yen) ? null : yen };
+      const row = { ...base, day, customer: cols[i], yen: Number.isNaN(yen) ? null : yen, ...(dates ? { dates } : {}) };
       if (row.yen === null) row.text = text($(el)) || null; // no number on the site: keep its exact words (e.g. "-")
       prices.push(row);
     });
@@ -77,9 +111,9 @@ export function parseShopPage(html, hours) {
   // Standard layout: <table> per period, rows per slot × day type.
   $('.price_table_area table').each((_, table) => {
     const t = $(table);
-    // Date tabs ("12/3までの料金" / "12/4〜12/18の料金"): read only the one the page opens on, the prices in force today.
-    // The other tabs hold later prices (or load them on tap); reading them too mixed December prices into November.
-    if (t.closest('.PriceTab-content, .HitokaraPriceTab-content').not('.active').length) return;
+    // Date tabs ("12/3までの料金" / "12/4〜12/18の料金"): one tab per call (see `scope`); the other tabs' tables in this
+    // page are only placeholders until tapped (the open tab's copy), so reading them mixed December prices into November.
+    if (!inTab(t)) return;
     const party = t.closest('#price-special').length ? 'solo' : 'group'; // #price-special = 1人料金表
     const title = t.find('.price_title');
     const drinks = text(title).includes('ドリンク飲み放題');
@@ -103,6 +137,7 @@ export function parseShopPage(html, hours) {
   let sjkPeriod;
   $('.sjkprice__wrapper.price_table').each((_, w) => {
     const box = $(w);
+    if (!inTab(box)) return;
     const title = text(box.children('.sjkprice__header--title').children('span').first());
     if (PERIODS_ONLY.includes(title)) sjkPeriod = title; // free-time boxes carry their own name, not the period
     if (!sjkPeriod) throw new Error(`price box before any period title ("${title}")`);
@@ -174,7 +209,18 @@ export async function crawlArea(area, { offline = false } = {}) {
     const hours = s.shopOpen === '24時間営業' ? '24h' : s.shopOpen.replace(/〜/g, '-').replace(/\|/g, ' / ');
     const slotHours = s.shopOpen === '24時間営業' ? '24h' : s.shopOpen.split('|')[0].split('…').pop().replace(/（.*?）/g, '').replace('〜', '-'); // "11:00〜5:00（土日祝8:00〜）" → 11:00-5:00
     let page, html;
-    try { html = await get(url, `jankara-${s.shopId}.html`, { offline }); page = parseShopPage(html, slotHours); }
+    try {
+      html = await get(url, `jankara-${s.shopId}.html`, { offline });
+      page = parseShopPage(html, slotHours);
+      // Later date tabs (年末年始 "12/18〜1/3の料金"…): their rows carry their dates. A tab we can't read fails the shop,
+      // or the normal prices would show on its days.
+      for (const tab of otherTabs(html, url)) {
+        const part = parseShopPage(await get(tab.url, `jankara-${s.shopId}-${tab.url.split('?')[1].replace(/[&=]/g, '_')}.html`, { offline }), slotHours, tab);
+        if (!part.prices.length) throw new Error(`date tab "${tab.label}" has no prices`);
+        page.prices.push(...part.prices);
+        page.skipped.push(...part.skipped);
+      }
+    }
     catch (e) { errors.push(`${url} (${s.shopName}): ${e.message}`); continue; }
     if (page.skipped.length) warnings.push(`${url} (${s.shopName}): skipped ${page.skipped.join(' / ')}`);
     shops.push({
