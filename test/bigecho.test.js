@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dayTokens, parseShopPage } from '../crawler/bigecho.js';
+import { readFileSync } from 'node:fs';
+import { dayTokens, dateRanges, parseShopPage } from '../crawler/bigecho.js';
 
 const page = (h4, firstRow, dayCols, rows) => `<div class="shop-detail"><div class="price"><h3>お一人様30分料金</h3><h4>${h4}</h4>
   <table><thead><tr><td>${firstRow}</td></tr></thead><tbody><tr><td></td>${dayCols.map(d => `<td>${d}</td>`).join('')}</tr>
@@ -97,4 +98,41 @@ test('Big Echo: a ドリンクバー付 table includes drinks despite the footno
   assert.deepEqual(read('1ドリンクオーダー制', footnote), [['member', false], ['general', false]]);
   // only 一般 orders one (阪急東通り店 夕方フリータイム)
   assert.deepEqual(read('ドリンクバー付', '※一般のお客様はワンドリンクオーダー制となります。'), [['member', true], ['general', false]]);
+});
+
+const fixture = n => readFileSync(new URL(`./fixtures/bigecho-${n}.html`, import.meta.url), 'utf8');
+const yen = (prices, q) => prices.filter(p => Object.entries(q).every(([k, v]) => p[k] === v)).map(p => p.yen);
+
+test('year-end tables with date columns: each column\'s prices carry its dates (戸田公園五差路店, 2026-12)', () => {
+  const r = parseShopPage(fixture(5087), '10:00-5:00', '2026-12-07');
+  const day30 = r.prices.filter(p => p.plan === '30min' && p.slot === '10:00-18:00' && p.customer === 'general' && p.party === 'group');
+  assert.deepEqual(day30.map(p => [p.yen, p.dates.join(',')]).slice(0, 2), [
+    [400, '2026-12-01~2026-12-04,2026-12-06~2026-12-11'],
+    [450, '2026-12-05~2026-12-05,2026-12-13~2026-12-17'],
+  ]);
+  assert.ok(day30.some(p => p.dates.includes('2027-01-01~2027-01-03'))); // across the new year
+  assert.ok(r.prices.every(p => p.dates && !/12\/1|1\/3/.test(p.name))); // the 【12/1(火)~1/3(日)】 prefix is not part of a name
+  assert.deepEqual(yen(r.prices, { name: '朝フリータイム 土・日・祝日は9:00から', customer: 'general' }), [2100, 2900]);
+  assert.equal(r.prices.find(p => p.plan === 'free_time' && p.period === '朝').last_entry, '12:30'); // from the table's first row
+  assert.equal(r.special_period, undefined);
+});
+
+test('"11/27~1/4迄特別料金 詳細は店員に" with emptied tables: no prices, the period is kept (京成大久保駅前店, 2026-12)', () => {
+  const r = parseShopPage(fixture(5211), '10:00-5:00', '2026-12-07');
+  assert.equal(r.prices.length, 0);
+  assert.deepEqual([r.special_period.from, r.special_period.to], ['2026-11-27', '2027-01-04']);
+  assert.match(r.special_period.text, /特別料金/);
+});
+
+test('a notice "12/24~12/25は特別料金" over normal tables: those prices hold only outside the period', () => {
+  const r = parseShopPage(page('OPEN〜18:00（12/24~12/25は特別料金となります）', '1ドリンクオーダー制', ['月～金', '土・日・祝日'], [['一般', '400円', '500円']]), '10:00-5:00', '2026-12-07');
+  assert.deepEqual(r.prices.map(p => p.yen), [400, 500]);
+  assert.ok(r.prices.every(p => p.dates.join() === '~2026-12-23,2026-12-26~'));
+});
+
+test('date labels: "12/1~12/4・12/6~12/11", "12/12" and day labels stay apart', () => {
+  assert.deepEqual(dateRanges('12/1~12/4・12/6~12/11', '2026-12-07'), ['2026-12-01~2026-12-04', '2026-12-06~2026-12-11']);
+  assert.deepEqual(dateRanges('12/31(木)・1/1~1/3', '2026-12-07'), ['2026-12-31~2026-12-31', '2027-01-01~2027-01-03']);
+  assert.equal(dateRanges('土・日・祝日', '2026-12-07'), null);
+  assert.equal(dateRanges('12/5 ほか', '2026-12-07'), null);
 });

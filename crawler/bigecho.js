@@ -4,7 +4,7 @@
 // and a table it can't place is skipped and reported, never guessed.
 import * as cheerio from 'cheerio';
 import { existsSync, readFileSync } from 'node:fs';
-import { get, text as rawText, today, periodOf, parseSlot, normalizeMachine, isMachine } from './common.js';
+import { get, text as rawText, today, periodOf, parseSlot, normalizeMachine, isMachine, nearYmd, nextDay } from './common.js';
 
 // NFKC: half-width katakana ("ﾌﾘｰﾀｲﾑ") and full-width digits ("３０分", "１８：００") become ordinary characters.
 const text = el => rawText(el).normalize('NFKC');
@@ -32,6 +32,23 @@ export function dayTokens(label) {
   }).replace(/[日月火水木金土]/g, c => (set.add(DOW[JDOW.indexOf(c)]), ''));
   return set.size && /^[・、/]*$/.test(s) ? set : null;
 }
+// Year-end tables price by calendar date: "12/1~12/4・12/6~12/11" → ["2026-12-01~2026-12-04", "2026-12-06~2026-12-11"].
+// Anything else in the label (a weekday word, "ほか") → null: not a date column.
+export function dateRanges(label, ref = today()) {
+  const out = [];
+  for (const part of label.replace(/[\s　]/g, '').split(/[・、,]/)) {
+    const m = part.match(/^(\d{1,2})\/(\d{1,2})(?:\([^)]*\))?(?:[~〜～\-](\d{1,2})\/(\d{1,2})(?:\([^)]*\))?)?$/);
+    if (!m) return null;
+    const from = nearYmd(+m[1], +m[2], ref);
+    out.push(`${from}~${m[3] ? nearYmd(+m[3], +m[4], from) : from}`);
+  }
+  return out;
+}
+// "【12/1(火)~1/3(日)】OPEN~18:00": the period in front of a year-end table's heading (its columns give the days).
+const DATED_HEAD = /【\s*\d{1,2}\/\d{1,2}[^】]*】/;
+// "11/27~1/4迄特別料金でのご案内…詳細は店員に", "(2026年11月27日~2027年1月11日)中の為、料金が通常期間中と異なる場合": the page's
+// prices don't hold on those days and the special ones aren't given.
+const SPECIAL = /(?:(\d{4})年)?(\d{1,2})[月/](\d{1,2})日?(?:\([^)]*\))?\s*[~〜～\-]\s*(?:(\d{4})年)?(\d{1,2})[月/](\d{1,2})日?(?:\([^)]*\))?[^。]{0,30}?(?:特別料金|異なる)[^。)）]*/;
 const isWeekdaySide = set => ['mon', 'tue', 'wed', 'thu'].every(d => set.has(d)); // the "平日" column; the other one defines the special days
 
 // "土・日・祝日※…" → the row fields for that day column.
@@ -53,8 +70,8 @@ function customerOf(label) {
   return { party: 'group', customer: c };
 }
 
-// hours: the shop's Monday hours ("10:00-5:00") for OPEN / CLOSE.
-export function parseShopPage(html, hours) {
+// hours: the shop's Monday hours ("10:00-5:00") for OPEN / CLOSE. ref: the day the page was read (year of "1/3").
+export function parseShopPage(html, hours, ref = today()) {
   const $ = cheerio.load(html);
   if (!$('.shop-detail').length) throw new Error('not a shop page');
   const prices = [], notes = new Set(), skipped = [];
@@ -62,7 +79,7 @@ export function parseShopPage(html, hours) {
   $('.price').find('h3, h4, table').each((_, el) => {
     if (el.tagName === 'h3') { section = text($(el)); title = ''; return; }
     if (el.tagName === 'h4') { title = text($(el)); return; }
-    const t = $(el), heading = title || section;
+    const t = $(el), heading = (title || section).replace(DATED_HEAD, '').trim();
     title = '';
     if (NOT_ROOM_PRICES.test(heading)) return;
     // A price that needs something extra ("（学生パスポート利用時）") would show as the ordinary price: skip it.
@@ -108,11 +125,15 @@ export function parseShopPage(html, hours) {
       if (cols.length > 1 && colDrinks.includes(null)) return skipped.push(`${heading}（列の意味が不明）`);
       days = (cols.length ? cols : ['']).map(() => dayColumn(headDays));
     } else {
-      dayIdx = rows.findIndex(r => r.find('td, th').toArray().some(c => dayTokens(text($(c)).split('※')[0])));
+      // Day columns ("月～木 / 金・土・日・祝日"), or date columns in year-end tables ("12/1~12/4・12/6~12/11 / 12/5").
+      const isCol = l => dayTokens(l.split('※')[0]) || dateRanges(l, ref);
+      dayIdx = rows.findIndex(r => r.find('td, th').toArray().some(c => isCol(text($(c)))));
       if (dayIdx < 0) return skipped.push(`${heading}（曜日の列なし）`);
-      days = rows[dayIdx].find('td, th').toArray().map(c => text($(c))).filter(l => dayTokens(l.split('※')[0])).map(dayColumn);
+      days = rows[dayIdx].find('td, th').toArray().map(c => text($(c))).filter(isCol)
+        .map(l => (dateRanges(l, ref) ? { day: 'weekday', label: l, note: null, dates: dateRanges(l, ref) } : dayColumn(l)));
+      if (days.some(d => d.dates) && !days.every(d => d.dates)) return skipped.push(`${heading}（日付と曜日の列が混在）`);
     }
-    if (!headDays && (days.filter(d => d.day !== 'weekday').length > 1 || days.filter(d => d.day === 'weekday').length > 1)) {
+    if (!headDays && !days[0].dates && (days.filter(d => d.day !== 'weekday').length > 1 || days.filter(d => d.day === 'weekday').length > 1)) {
       return skipped.push(`${heading}（曜日の列が3つ以上）`);
     }
     const tableText = text(t);
@@ -125,7 +146,10 @@ export function parseShopPage(html, hours) {
     const noteText = rows.map(r => text(r.find('td.charge_info_notes'))).join(' ');
     // 最終受付 can sit in the heading itself ("3時間パック 最終受付16:00", "15:00受付終了"); a remark below the table wins.
     const inName = nameText.replace(/：/g, ':').match(/最終受付\s*:?\s*(\d{1,2})(?:時|:(\d{2}))|(\d{1,2})(?:時|:(\d{2}))\s*受付終了/);
-    let lastEntry = inName ? `${(inName[1] ?? inName[3]).padStart(2, '0')}:${inName[2] ?? inName[4] ?? '00'}` : null;
+    // …or in the table's first row ("1ドリンクオーダー制 (最終受付 12:30)", year-end tables)
+    const inRow = plan !== '30min' && firstRow.replace(/：/g, ':').match(/最終受付\s*翌?(\d{1,2})(?:時|:(\d{2}))/);
+    let lastEntry = inName ? `${(inName[1] ?? inName[3]).padStart(2, '0')}:${inName[2] ?? inName[4] ?? '00'}`
+      : inRow ? `${inRow[1].padStart(2, '0')}:${inRow[2] ?? '00'}` : null;
     const own = [];
     for (const n of [...remarks, ...noteText.split('※')].map(x => x.trim()).filter(Boolean)) {
       const le = n.match(/最終受付\s*(\d{1,2})(?:時|[:：](\d{2}))/);
@@ -151,7 +175,8 @@ export function parseShopPage(html, hours) {
         const raw = text($(td));
         const yen = parseInt(raw.replace(/[,，円]/g, ''), 10);
         const row = { ...who, period, name, plan, slot, day: days[i].day, yen: Number.isNaN(yen) ? null : yen, drinks_included: spared(who.customer) || (colDrinks[i] ?? !oneDrink) };
-        if (days[i].day !== 'weekday') row.day_label = days[i].label;
+        if (days[i].dates) Object.assign(row, { dates: days[i].dates, day_label: days[i].label });
+        else if (days[i].day !== 'weekday') row.day_label = days[i].label;
         else if (days[i].only) row.weekday_days = days[i].only;
         if (row.yen === null) row.text = raw || null; // keep the site's own words
         const slotNote = [days[i].note, ...own].filter(Boolean).join(' ');
@@ -163,10 +188,22 @@ export function parseShopPage(html, hours) {
     if (dropped) skipped.push(`${heading}（列の数が合わない行 ${dropped}）`);
   });
 
+  // A page saying its prices don't hold for a period (and not giving the special ones): its rows apply only outside it.
+  const sp = text($('.price')).match(SPECIAL);
+  let special_period;
+  if (sp) {
+    const from = sp[1] ? `${sp[1]}-${sp[2].padStart(2, '0')}-${sp[3].padStart(2, '0')}` : nearYmd(+sp[2], +sp[3], ref);
+    const to = sp[4] ? `${sp[4]}-${sp[5].padStart(2, '0')}-${sp[6].padStart(2, '0')}` : nearYmd(+sp[5], +sp[6], from);
+    special_period = { from, to, text: sp[0].trim() };
+    const before = new Date(Date.parse(from) - 864e5).toISOString().slice(0, 10);
+    for (const r of prices) if (!r.dates) r.dates = [`~${before}`, `${nextDay(to)}~`];
+  }
+
   const info = label => $('dt').filter((_, e) => text($(e)) === label).first().next();
   return {
     prices,
     skipped,
+    ...(special_period ? { special_period } : {}),
     hours_text: hoursText(html),
     machines: info('取り扱い機種').find('img').toArray().map(i => normalizeMachine($(i).attr('alt') ?? '')).filter(isMachine),
     notes: [...notes],
@@ -217,11 +254,13 @@ export async function crawl({ offline = false } = {}) {
       } catch (e) {
         // Can't read this page reliably: keep the shop as a pin with a link (missing beats wrong).
         warnings.push(`${url} (${s.name}): prices not read — ${e.message}${page?.skipped.length ? `; skipped ${page.skipped.join(' / ')}` : ''}`);
-        shops.push({ ...base, hours: hoursText(html), machines: [], prices: [], notes: [], prices_as_of: null, price_error: e.message });
+        shops.push({ ...base, hours: hoursText(html), machines: [], prices: [], notes: [], prices_as_of: null, price_error: e.message,
+          ...(page?.special_period ? { special_period: page.special_period } : {}) }); // the card says why: 特別料金, ask staff
         continue;
       }
       if (page.skipped.length) warnings.push(`${url} (${s.name}): skipped ${page.skipped.join(' / ')}`);
       shops.push({ ...base, hours: page.hours_text, machines: page.machines, prices: page.prices, notes: page.notes,
+        ...(page.special_period ? { special_period: page.special_period } : {}),
         prices_as_of: today() }); // the page shows no price date: this is the day we read it
     } catch (e) { errors.push(`${url} (${s.name}): ${e.message}`); }
   }
