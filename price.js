@@ -45,23 +45,34 @@ const startHour = slot => { const h = +slot.slice(0, 2); return h < 5 ? h + 24 :
 export const bySiteOrder = (a, b) =>
   PERIODS.indexOf(a.period) - PERIODS.indexOf(b.period) || PLAN_ORDER.indexOf(a.plan) - PLAN_ORDER.indexOf(b.plan) || startHour(a.slot) - startHour(b.slot);
 
-// Rows for one party. A 1名 table only lists slots with a solo surcharge, so the other slots take the
-// 2名以上 price, marked `fallback` so the UI can say so.
-export function rowsFor(shop, party) {
+// Limited-time prices (年末年始…): a row with `dates` ("2026-12-18~2027-01-03", either end may be open) applies only on
+// those days. On a day any dated row covers, only dated rows count; on other days only the undated ones, so the normal
+// table comes back by itself when the period ends. A "special prices, ask staff" page's rows start the day after.
+export const coversDay = (r, ymd) => r.dates.some(d => { const [a, b] = d.split('~'); return (!a || ymd >= a) && (!b || ymd <= b); });
+export function pricesOn(prices, ymd) {
+  if (!ymd) return prices;
+  const dated = prices.filter(r => r.dates && coversDay(r, ymd));
+  return dated.length ? dated : prices.filter(r => !r.dates);
+}
+
+// Rows for one party (on day `ymd`, if given). A 1名 table only lists slots with a solo surcharge, so the other slots
+// take the 2名以上 price, marked `fallback` so the UI can say so.
+export function rowsFor(shop, party, ymd) {
   const key = p => `${p.period}|${p.name}|${p.slot}|${p.day}|${p.customer}`;
-  const own = shop.prices.filter(p => p.party === party);
+  const prices = pricesOn(shop.prices, ymd);
+  const own = prices.filter(p => p.party === party);
   if (party !== 'solo') return own;
   const have = new Set(own.map(key));
-  return [...own, ...shop.prices.filter(p => p.party === 'group' && !have.has(key(p))).map(p => ({ ...p, fallback: true }))];
+  return [...own, ...prices.filter(p => p.party === 'group' && !have.has(key(p))).map(p => ({ ...p, fallback: true }))];
 }
 
 // One entry per slot, in site order: { period, name, plan, slot, otherDay, weekday: {customer: row}, other: {customer: row} }.
 // A slot with more special-day columns (月～木 / 金・祝前 / 土日祝) keeps the next ones as other2, other3…; `otherCols`
 // lists them all as { key, day, label }. `weekdayDays`: the 平日 column's own days when it doesn't cover the rest
 // (a lone 月～金 column), else null.
-export function slotTable(shop, party) {
+export function slotTable(shop, party, ymd) {
   const slots = new Map();
-  for (const p of rowsFor(shop, party)) {
+  for (const p of rowsFor(shop, party, ymd)) {
     const k = `${p.period}|${p.name}|${p.slot}`;
     if (!slots.has(k)) slots.set(k, { period: p.period, name: p.name, plan: p.plan, slot: p.slot, otherDay: null, otherDayLabel: null, weekday: {}, other: {}, otherCols: [], weekdayDays: null, weekdayNot: null });
     const s = slots.get(k);
@@ -141,10 +152,16 @@ export function whichDay(entry, now, holidays) {
   return 'weekday';
 }
 
+// Slots running at `now`, each from the table of the day it started (02:00 in a 19:00–5:00 slot uses yesterday's).
+export function slotsAt(shop, party, now) {
+  const t = jst(now);
+  return [0, -1].flatMap(off => slotTable(shop, party, shiftDay(t.ymd, off)).filter(e => slotStart(e.slot, t.min) === off)).sort(bySiteOrder);
+}
+
 // The price row for this plan running at `now`, or null. { entry, day: 'weekday'|'other'|'other2'…, row }
 // ponytail: ignores 最終受付 (last entry) — fine for 30分, not for "can I still start free time now".
 export function currentPrice(shop, { plan = '30min', party, customer, now = new Date(), holidays }) {
-  for (const entry of slotTable(shop, party)) {
+  for (const entry of slotsAt(shop, party, now)) {
     if (entry.plan !== plan) continue;
     const day = whichDay(entry, now, holidays);
     const row = day && forCustomer(entry[day], customer);
@@ -172,7 +189,7 @@ export function lastEntry(entry, row, start, holidays) {
 // Free-time / night-pack options that can be started at `start`, usable ones first, cheapest first.
 export function freeOptions(shop, { party, customer, start, holidays }) {
   const out = [];
-  for (const entry of slotTable(shop, party)) {
+  for (const entry of slotsAt(shop, party, start)) {
     if (entry.plan === '30min') continue;
     const day = whichDay(entry, start, holidays);
     const row = day && forCustomer(entry[day], customer);
@@ -223,7 +240,7 @@ export function rankNow(shops, { mode, party, customer, now = new Date(), holida
     if (!shop.prices.length) { none.push({ shop, reason: 'no_prices' }); continue; }
     let options;
     if (mode === '30min') {
-      options = slotTable(shop, party).filter(e => e.plan === '30min').map(entry => {
+      options = slotsAt(shop, party, now).filter(e => e.plan === '30min').map(entry => {
         const day = whichDay(entry, now, holidays);
         const row = day && forCustomer(entry[day], customer);
         return row && { entry, day, row };

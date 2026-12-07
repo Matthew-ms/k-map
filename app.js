@@ -528,8 +528,9 @@ function nowHero(shop, p, col, mine) {
 // table scrolled sideways (676 px in 345). A slot with a third day column gets an extra line for it.
 function cardTable(shop, p, col) {
   const { mine } = myColumn(shop);
-  const rows = slotTable(shop, p).filter(r => r.weekday[col] || r.otherCols.some(c => r[c.key][col]));
   const at = new Date();
+  // ponytail: today's calendar table; between midnight and 5:00 on a period's first/last day the hero (yesterday's) may differ
+  const rows = slotTable(shop, p, jst(at).ymd).filter(r => r.weekday[col] || r.otherCols.some(c => r[c.key][col]));
   // いま: the column usable right now — 30分 while the slot runs, free time and packs until their last entry.
   const nowKey = r => {
     const k = whichDay(r, at, holidays);

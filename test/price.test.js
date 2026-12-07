@@ -160,3 +160,18 @@ test('plan names: decoration, times, days and last entry go; what makes the plan
   assert.ok(nameNote(e('学生様必見! アムザ1000飲食店ご利用後 ロングフリータイム', 'free_time', '夜')));
   assert.equal(slotName(e('30分', '30min', '夜')), '夜 30分');
 });
+
+test('limited-time prices: dated rows win on their dates, the normal rows come back after', () => {
+  const r = (yen, extra = {}) => ({ party: 'group', period: '夜', name: '30分', plan: '30min', slot: '19:00-05:00', day: 'weekday', customer: 'general', yen, ...extra });
+  const shop = { prices: [r(500), r(800, { dates: ['2026-12-18~2027-01-03'] })] };
+  const yen = (ymd, hhmm) => currentPrice(shop, { party: 'group', customer: 'general', now: at(ymd, hhmm), holidays: {} })?.row.yen ?? null;
+  assert.equal(yen('2026-12-17', '20:00'), 500);
+  assert.equal(yen('2026-12-18', '20:00'), 800);
+  assert.equal(yen('2026-12-18', '02:00'), 500); // 02:00 on 12/18 is the night of 12/17
+  assert.equal(yen('2027-01-04', '02:00'), 800); // the night of 1/3
+  assert.equal(yen('2027-01-04', '20:00'), 500); // over: back to normal by itself
+  // A page that only says "11/27~1/4 special prices, ask staff": its normal rows start after, nothing before.
+  const ask = { prices: [r(500, { dates: ['2027-01-05~'] })] };
+  assert.equal(currentPrice(ask, { party: 'group', customer: 'general', now: at('2026-12-20', '20:00'), holidays: {} }), null);
+  assert.equal(currentPrice(ask, { party: 'group', customer: 'general', now: at('2027-01-05', '20:00'), holidays: {} }).row.yen, 500);
+});
