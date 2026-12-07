@@ -46,9 +46,23 @@ export function dateRanges(label, ref = today()) {
 }
 // "【12/1(火)~1/3(日)】OPEN~18:00": the period in front of a year-end table's heading (its columns give the days).
 const DATED_HEAD = /【\s*\d{1,2}\/\d{1,2}[^】]*】/;
-// "11/27~1/4迄特別料金でのご案内…詳細は店員に", "(2026年11月27日~2027年1月11日)中の為、料金が通常期間中と異なる場合": the page's
-// prices don't hold on those days and the special ones aren't given.
-const SPECIAL = /(?:(\d{4})年)?(\d{1,2})[月/](\d{1,2})日?(?:\([^)]*\))?\s*[~〜～\-]\s*(?:(\d{4})年)?(\d{1,2})[月/](\d{1,2})日?(?:\([^)]*\))?[^。]{0,30}?(?:特別料金|異なる)[^。)）]*/;
+// A period with a price word near it: "11/27~1/4迄特別料金でのご案内…詳細は店員に", "2026年11月27日~2027年1月4日の期間は、
+// 年末料金でのご案内", "特別料金期間のお知らせ 2026年11月27日(金) ~ 2027年1月3日(日)", "(…)中の為、料金が通常期間中と異なる場合".
+// The page's prices don't hold on those days and the special ones aren't given.
+const RANGE = /(?:(\d{4})年)?(\d{1,2})[月/](\d{1,2})日?(?:\([^)]*\))?\s*(?:[~〜～\-]|から)\s*(?:(\d{4})年)?(\d{1,2})[月/](\d{1,2})日?(?:\([^)]*\))?/g;
+const PRICE_WORD = /特別料金|年末年始料金|年末料金|異なる場合|料金変更/; // 五井駅前店: "11月27日から1月3日まで料金変更致します"
+function specialPeriod(txt, ref) {
+  for (const m of txt.matchAll(RANGE)) {
+    const near = txt.slice(Math.max(0, m.index - 30), m.index + m[0].length + 40);
+    if (!PRICE_WORD.test(near)) continue;
+    const from = m[1] ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : nearYmd(+m[2], +m[3], ref);
+    const to = m[4] ? `${m[4]}-${m[5].padStart(2, '0')}-${m[6].padStart(2, '0')}` : nearYmd(+m[5], +m[6], from);
+    if (to >= from) return { from, to, text: near.trim() };
+  }
+  return null;
+}
+// A date or year-end word in a table the reader skipped: that table holds special-period prices.
+const DATE_ANY = /\d{1,2}\/\d{1,2}(?![\d:])|\d{1,2}月\d{1,2}日|年末|年始/;
 const isWeekdaySide = set => ['mon', 'tue', 'wed', 'thu'].every(d => set.has(d)); // the "平日" column; the other one defines the special days
 
 // "土・日・祝日※…" → the row fields for that day column.
@@ -75,8 +89,8 @@ export function parseShopPage(html, hours, ref = today()) {
   const $ = cheerio.load(html);
   if (!$('.shop-detail').length) throw new Error('not a shop page');
   const prices = [], notes = new Set(), skipped = [];
-  let section = '', title = '';
-  $('.price').find('h3, h4, table').each((_, el) => {
+  let section = '', title = '', seasonal = false;
+  const readTable = (_, el) => {
     if (el.tagName === 'h3') { section = text($(el)); title = ''; return; }
     if (el.tagName === 'h4') { title = text($(el)); return; }
     const t = $(el), heading = (title || section).replace(DATED_HEAD, '').trim();
@@ -186,22 +200,26 @@ export function parseShopPage(html, hours, ref = today()) {
       });
     }
     if (dropped) skipped.push(`${heading}（列の数が合わない行 ${dropped}）`);
+  };
+  // A year-end table the reader skipped ("年末料金①", "【11/27~12/4,12/7~11】昼料金", columns "月〜金 12/7~12/11"): the
+  // normal tables beside it would show on its days, so the shop keeps no prices (a pin with a link) until it's readable.
+  // (Only tables skipped and reported: party courses are left out silently and may carry dates.)
+  $('.price').find('h3, h4, table').each((i, el) => {
+    const n = prices.length, s = skipped.length, where = el.tagName === 'table' ? `${title || section} ${text($(el))}` : '';
+    readTable(i, el);
+    // ("※ゴールデンウィークや年末年始などの繁忙期は…" is the standard line on every page, not a dated table: 日立店)
+    if (where && prices.length === n && skipped.length > s && DATE_ANY.test(where.replace(/[^。※]*年末年始など[^。※]*/g, ''))) seasonal = true;
   });
-
-  // A year-end table the reader couldn't place ("年末料金①", "【11/27~12/4,12/7~11】昼料金"): the normal tables beside it
-  // would show on its days, so the shop keeps no prices (a pin with a link) until the page is readable again.
-  const seasonal = skipped.some(s => /年末|年始|\d{1,2}\/\d{1,2}\s*[~〜～,・]/.test(s));
   if (seasonal) prices.length = 0;
   // A page saying its prices don't hold for a period (and not giving the special ones): its rows apply only outside it.
   // The notice may sit in the shop info rather than the price tab (恵比寿南店: "【年末年始料金のお知らせ】2026年11月27日
   // （金）～2027年1月11日（月）までは特別料金期間となります" with a PDF link).
   // A page that gives its year-end prices (date columns) is not one: 戸田公園五差路店 announces its period too.
-  const sp = !prices.some(r => r.dates) && text($('.shop-detail')).match(SPECIAL);
-  let special_period;
-  if (sp) {
-    const from = sp[1] ? `${sp[1]}-${sp[2].padStart(2, '0')}-${sp[3].padStart(2, '0')}` : nearYmd(+sp[2], +sp[3], ref);
-    const to = sp[4] ? `${sp[4]}-${sp[5].padStart(2, '0')}-${sp[6].padStart(2, '0')}` : nearYmd(+sp[5], +sp[6], from);
-    special_period = { from, to, text: sp[0].trim() };
+  const info$ = $('.shop-detail').clone();
+  info$.find('style, script').remove();
+  const special_period = prices.some(r => r.dates) ? null : specialPeriod(text(info$), ref);
+  if (special_period) {
+    const { from, to } = special_period;
     const before = new Date(Date.parse(from) - 864e5).toISOString().slice(0, 10);
     for (const r of prices) if (!r.dates) r.dates = [`~${before}`, `${nextDay(to)}~`];
   }

@@ -150,3 +150,24 @@ test('date labels: "12/1~12/4・12/6~12/11", "12/12" and day labels stay apart',
   assert.equal(dateRanges('土・日・祝日', '2026-12-07'), null);
   assert.equal(dateRanges('12/5 ほか', '2026-12-07'), null);
 });
+
+test('period notices in other wordings: 年末料金, 年末年始料金, 特別料金期間 before the dates (神田南口, 瑞江, 池袋西口)', () => {
+  const read = notice => parseShopPage(`<div class="shop-detail"><dd>${notice}</dd><div class="price"></div></div>`, '10:00-5:00', '2026-12-07').special_period;
+  assert.deepEqual(read('★年末料金のお知らせ★ 2026年11月27日~2027年1月4日の期間は、年末料金でのご案内となります。'), { from: '2026-11-27', to: '2027-01-04', text: read('★年末料金のお知らせ★ 2026年11月27日~2027年1月4日の期間は、年末料金でのご案内となります。').text });
+  assert.equal(read('店舗からのお知らせ 2026年12月4日~2027年1月3日まで年末年始料金となります。').from, '2026-12-04');
+  assert.equal(read('<style>.n-date{font-size:21px}</style>期間限定 特別料金期間のお知らせ 2026年11月27日(金) ~ 2027年1月3日(日)').to, '2027-01-03');
+  assert.equal(read('※ゴールデンウィーク・お盆・年末年始などの特別期間は料金が異なる場合がございます。'), undefined); // boilerplate, no dates
+  assert.equal(read('2026年4月1日~2026年4月30日 新機種導入キャンペーン'), undefined); // dates without a price word
+  assert.equal(read('お得なコースも御座います。 11月27日から1月3日まで料金変更致します。').to, '2027-01-03'); // 五井駅前店
+});
+
+test('a skipped table with dates in its own rows counts as year-end (呉駅前店: "月〜金 12/7~12/11 | 土・日 12/12~12/31")', () => {
+  const html = page('OPEN〜18:00', '昼30分 ドリンクバー無料', ['月〜金 12/7~12/11', '土・日 12/12~12/31'], [['一般', '400円', '500円']])
+    + page('18:00〜CLOSE', '1ドリンクオーダー制', ['月～木', '金・土・日・祝日'], [['一般', '450円', '550円']]);
+  const r = parseShopPage(html, '10:00-5:00', '2026-12-07');
+  assert.deepEqual([r.seasonal, r.prices.length], [true, 0]);
+  // The standard line about busy seasons in a skipped table's notes is not a dated table (日立店)
+  const std = page('OPEN〜18:00', '1ドリンクオーダー制', ['月～木', '何でもない日'], [['一般', '400円', '500円']]).replace('</tbody>', '<tr><td>※ゴールデンウィークや年末年始などの繁忙期は料金が異なります</td></tr></tbody>')
+    + page('18:00〜CLOSE', '1ドリンクオーダー制', ['月～木', '金・土・日・祝日'], [['一般', '450円', '550円']]);
+  assert.equal(parseShopPage(std, '10:00-5:00', '2026-12-07').seasonal, false);
+});

@@ -216,7 +216,9 @@ export async function crawlArea(area, { offline = false } = {}) {
       // or the normal prices would show on its days.
       for (const tab of otherTabs(html, url)) {
         const part = parseShopPage(await get(tab.url, `jankara-${s.shopId}-${tab.url.split('?')[1].replace(/[&=]/g, '_')}.html`, { offline }), slotHours, tab);
-        if (!part.prices.length) throw new Error(`date tab "${tab.label}" has no prices`);
+        // Empty is fine where the open tab is empty too (旭川3条店, 那覇国際通り本店: no 1名 table at all)
+        const party = tab.scope.startsWith('#tab') ? 'group' : 'solo';
+        if (!part.prices.length && page.prices.some(p => p.party === party)) throw new Error(`date tab "${tab.label}" has no prices`);
         page.prices.push(...part.prices);
         page.skipped.push(...part.skipped);
       }

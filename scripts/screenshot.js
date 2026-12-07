@@ -36,7 +36,7 @@ const NAMBA = [34.6695, 135.5015];
 const shops = JSON.parse(await readFile(join(ROOT, 'data/shops.json'), 'utf8'));
 const want = arg('shop');
 const dist = s => (s.lat - NAMBA[0]) ** 2 + (s.lng - NAMBA[1]) ** 2;
-const shop = want ? shops.find(s => s.name.includes(want))
+const shop = want ? shops.find(s => s.id === want) ?? shops.find(s => s.name.includes(want)) // an id when names repeat (jankara-187)
   : shops.filter(s => s.brand === 'jankara').sort((a, b) => dist(a) - dist(b))[0];
 if (!shop) { console.error(`No shop named like "${want}"`); process.exit(2); }
 

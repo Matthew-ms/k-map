@@ -48,19 +48,28 @@
   day (slot start day), so いま, the plan and the comparison use the right table and normal prices return after the
   period. Jankara reads every date tab (2名以上 + 1名). Big Echo reads date-column tables (戸田公園五差路 layout), stores
   "特別料金・店頭で確認" periods (also from the shop info, 恵比寿南 layout), and empties a shop with a year-end table it
-  can't place. Card / plan / comparison say it in amber. Commits b90c3b9, 37920c2, 4305e33, 8070fdf; tests pass (50).
-  Not committed yet: the 恵比寿南 notice + unreadable-year-end-table rule (crawler/bigecho.js, run.js, test) — written,
-  tests not run (the command permission check stopped answering).
-  Live pages 2026-12-07 with the old reader: Big Echo 173 of 442 shops priced (390 on 11-22); 129 pages have no price
-  tables at all, many of them with a 年末年始 PDF instead; dozens of other one-off year-end layouts (練馬, 銀座, 三鷹)
-  stay pins. Jankara logged 2,505 rows over 20% vs 11-22: not checked yet.
+  can't place (a date or 年末 in a skipped table; the standard "ゴールデンウィークや年末年始など" line doesn't count).
+  Period notices are read in their wordings (特別料金, 年末料金, 年末年始料金, 料金変更, "異なる場合", keyword before or
+  after the dates). Card / plan / comparison say it in amber. 54 tests pass, each new rule's test failed with the rule
+  broken on purpose.
+  Data rebuilt 2026-12-07 from live pages (fetched that day): Jankara 214/214 priced, all with their 12/18〜1/3 rows;
+  Big Echo 122 priced (99 with year-end prices by date), 177 pins with a year-end table we can't read, 43 other pins;
+  the drop guard passes. Checked through price.js: 四条大宮 (jankara-187) weekday 280 → 490 every day 12/18–1/3 → 280
+  from 1/4, 02:00 on 12/18 still the 12/17 night; 戸田公園五差路 400 on 12/7, 500 on 12/12, nothing after 1/3 until the
+  next crawl; 恵比寿南 "11/27〜1/11は特別料金" and listed as such in the comparison. Screenshots (iPhone 13, Chromium,
+  3 languages, no page errors): Jankara card in and before the period, Big Echo date-headed card, 恵比寿南 card, compare.
+  Jankara's many ">20%" moves are December's own prices (weekend nights, e.g. すすきの 740 → 1,020), read from the
+  pages; the log also compares dated rows with undated ones, which inflates the count.
+  Not verified: the real phone (Safari layout, touch), a run on GitHub (needs the push), Big Echo layouts beyond the
+  ones sampled.
 
 ## Next
-- Year-end prices, to finish: run tests and commit the 恵比寿南 / unreadable-table rule; re-read with
-  `node --use-system-ca crawler/run.js --brands=jankara,bigecho --cached` (fetches the Jankara date tabs, ~20 min);
-  check the drop guard passes and spot-check 四条大宮 (12/20 price = weekend price), 戸田公園五差路, 恵比寿南; phone-size
-  screenshots in 3 languages (`--shop=四条大宮 --time=2026-12-20T20:00+09:00`, `--shop=戸田公園`, `--shop=恵比寿南`);
-  then the owner says when to push. Jankara's 2,505 ">20%" moves: check a few against live pages.
+- Year-end prices: push when the owner says (the weekly GitHub crawl compares against the pushed data, so until then it
+  still fails on the drop guard); then test on the phone: 四条大宮駅前店 (Jankara) card and plan on 12/20, 恵比寿南 card.
+  /ponytail-review on the diff before the device test. After 2027-01-11 most Big Echo pages should return to normal
+  tables: check the first January crawl. The monthly Manekineko / Karaoke-kan refresh missed 12-07: run
+  `npm run crawl` (all chains) or tick "all chains" on the Actions tab once.
+- run.js ">20%" log: add `dates` to the comparison key so dated rows aren't compared with normal ones.
 - Weekly crawl: the run by hand on 2026-11-21 passed (nothing refused, so keeping last run's records is still untried on
   GitHub). It logged >20% price moves at 3 Jankara shops (JR奈良店, 大街道店, 大街道二番町通り店) and 64 Big Echo shops, and
   4 Big Echo shops lost their prices (銀座数寄屋橋, 有楽町, 新有楽町, 四条烏丸). Compared with 8 live pages (2026-11-21):
