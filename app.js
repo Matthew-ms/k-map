@@ -1,4 +1,4 @@
-import { slotTable, currentPrice, whichDay, jst, estimate, slotName, nameNote, lastEntry, CUSTOMER_SUBS, rankNow, daySet } from './price.js';
+import { slotTable, currentPrice, whichDay, jst, estimate, slotName, nameNote, lastEntry, CUSTOMER_SUBS, rankNow, daySet, coversDay, inSpecial } from './price.js';
 import { t, LANGS, getLang, setLang, trWords, dayText, dateText, yenText, walkText } from './i18n.js';
 
 const BRAND_COLORS = { jankara: '#e60012', bigecho: '#2563eb', manekineko: '#f59e0b', karaokekan: '#16a34a' };
@@ -36,6 +36,19 @@ const markNotes = m => [
   m.drink && t('+1D：ドリンク1杯の注文が別途必要（1ドリンクオーダー制）'),
 ].filter(Boolean).map(n => `<li>${n}</li>`).join('');
 const hasPrices = s => s.prices.length > 0;
+// Limited-time prices (年末年始…), said in amber on the card and the plan for day `ymd`: a "special prices, ask staff"
+// period, or the span of the shop's dated rows (in force that day, or still to come).
+function periodLine(s, ymd) {
+  const sp = s.special_period;
+  if (inSpecial(s, ymd)) return `<p class="warn">${t('{from}〜{to}は特別料金です。料金は店頭でご確認ください。', { from: dateText(sp.from), to: dateText(sp.to) })}</p>`;
+  const spans = s.prices.flatMap(r => r.dates ?? []).map(d => d.split('~')).filter(([a, b]) => a && b);
+  if (!spans.length) return '';
+  const from = spans.map(x => x[0]).sort()[0], to = spans.map(x => x[1]).sort().at(-1);
+  if (ymd > to) return '';
+  const range = { from: dateText(from), to: dateText(to) };
+  return `<p class="warn">${s.prices.some(r => r.dates && coversDay(r, ymd)) ? t('期間限定の料金（{from}〜{to}）です。', range)
+    : t('{from}〜{to}は期間限定の料金です。プランでその日を選ぶと反映されます。', range)}</p>`;
+}
 const badge = (s, small) => `<span class="badge${small ? ' sm' : ''}" style="--c:${BRAND_COLORS[s.brand] ?? '#666'}" aria-hidden="true">${BRAND_MARKS[s.brand] ?? '?'}</span>`;
 const officialLink = s => `<a class="official-btn" href="${esc(s.price_url ?? s.source_url)}" target="_blank" rel="noopener">${t('公式サイトで料金を見る')} ↗</a>`;
 // The shop's own page and Google Maps: 44 px icon buttons beside the name (they used to take a 67 px row above prices).
@@ -397,10 +410,10 @@ planCard.onkeydown = e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefa
 function planHero(s) {
   if (!s) return `<div class="plan-hero"><p class="warn">${t('店舗が未選択です。地図のピンから店舗を開き「この店にする」を押してください。')}</p></div>`;
   const shopLine = `<button class="shop-link plan-shop" data-id="${esc(s.id)}">${badge(s, true)}${esc(s.name)}</button>${walk(s) ? ` <span class="meta">${walk(s)}</span>` : ''}`;
-  if (!hasPrices(s)) return `<div class="plan-hero">${shopLine}<p class="warn">${t('この店舗の料金はアプリに掲載していません（公式サイトの料金表が画像・PDFのため）。')}</p>${officialLink(s)}</div>`;
+  if (!hasPrices(s)) return `<div class="plan-hero">${shopLine}${periodLine(s, plan.date) || `<p class="warn">${s.price_error ? t('この店舗の料金表はアプリで読み取れないため掲載していません。') : t('この店舗の料金はアプリに掲載していません（公式サイトの料金表が画像・PDFのため）。')}</p>`}${officialLink(s)}</div>`;
   const { e, total } = planTotal(s);
   const per = e.perPerson;
-  return `<div class="plan-hero">${shopLine}
+  return `<div class="plan-hero">${shopLine}${periodLine(s, plan.date)}
       <p class="total">${total != null ? t('約{yen}', { yen: yenText(total) }) : t('計算できません')}</p>
       <p class="meta">${per != null ? t('1人 {yen} × {n}名', { yen: yenText(per), n: me.count }) + ' · ' : ''}${esc(custName(me.customer))}</p>
       ${e.mode === 'time' && e.missing ? `<p class="warn">${t('一部の時間帯に料金の掲載がありません。掲載分のみ：1人 {yen}', { yen: yenText(e.partial) })}</p>` : ''}
@@ -520,8 +533,10 @@ function holidayLine(rows) {
 function nowHero(shop, p, col, mine) {
   const now = currentPrice(shop, { party: p, customer: col === mine ? me.customer : col, holidays }); // my own column keeps its † substitute mark
   if (!now) return `<div class="now-hero none">${t('いまの時間帯の30分料金は掲載されていません')}</div>`;
+  // A date column (Big Echo year-end tables) is named by the day itself, not 平日
+  const dayWord = now.row.dates && now.row.day_label ? dateText(jst(new Date()).ymd) : dayName(now.entry, now.day);
   return `<div class="now-hero"><span class="now-badge">${t('いま')}</span>
-    <span class="nh-main"><b>${esc(sName(now.entry))} · ${esc(dayName(now.entry, now.day))}</b><span class="meta">${esc(t('{n}名・{type}', { n: p === 'solo' ? 1 : Math.max(2, me.count), type: custLabel(shop, col) }))}</span></span>
+    <span class="nh-main"><b>${esc(sName(now.entry))} · ${esc(dayWord)}</b><span class="meta">${esc(t('{n}名・{type}', { n: p === 'solo' ? 1 : Math.max(2, me.count), type: custLabel(shop, col) }))}</span></span>
     <span class="nh-price">${cell(now.row, true)}</span></div>`;
 }
 // One customer type's table (平日 / 休日 per slot). The type is chosen with chips above it: the wide every-type
@@ -540,8 +555,11 @@ function cardTable(shop, p, col) {
   };
   const marks = marksOf(rows.flatMap(r => [r.weekday[col], ...r.otherCols.map(c => r[c.key][col])]));
   if (col === mine && mine !== me.customer) marks.substitute.add(mine);
+  if (!rows.length) return `${nowHero(shop, p, col, mine)}<p class="warn">${t('今日の料金は掲載されていません。')}</p>`;
+  // Big Echo year-end tables price by date: today's column is named by the date, and there is no 休日 column
+  const byDate = rows.every(r => !r.otherCols.length && Object.values(r.weekday).every(x => x.dates && x.day_label));
   return `${nowHero(shop, p, col, mine)}${holidayLine(rows)}<table class="prices mine">
-    <thead><tr><th class="slot"></th><th>${t('平日')}</th><th>${t('休日')}</th></tr></thead>
+    <thead><tr><th class="slot"></th><th>${byDate ? esc(dateText(jst(at).ymd)) : t('平日')}</th><th>${byDate ? '' : t('休日')}</th></tr></thead>
     <tbody>${rows.map(r => { const d = nowKey(r); return `<tr>${slotHead(r, d)}
       <td class="${d === 'weekday' ? 'now' : ''}">${cell(r.weekday[col])}</td><td class="${d === 'other' ? 'now' : ''}">${cell(r.other[col])}</td></tr>
       ${r.otherCols.slice(1).map(c => `<tr class="sub"><th class="slot"><span class="meta">${esc(otherLabel(c))}</span></th><td></td><td class="${d === c.key ? 'now' : ''}">${cell(r[c.key][col])}</td></tr>`).join('')}`; }).join('')}</tbody></table>
@@ -572,7 +590,8 @@ function openCard(s, from = ['compare', 'search'].includes(view?.type) ? view.ty
       </div>
       ${mapsLink(s)}${shopLink(s)}
     </div>
-    ${!hasPrices(s) ? `<p class="meta">${t('この店舗の料金表は公式サイトで画像・PDFとして公開されているため、アプリには掲載していません。')}</p>${s.price_url && s.price_url !== s.source_url ? officialLink(s) : ''}` : `
+    ${periodLine(s, jst(new Date()).ymd)}
+    ${!hasPrices(s) ? `${inSpecial(s, jst(new Date()).ymd) ? '' : `<p class="meta">${s.price_error ? t('この店舗の料金表はアプリで読み取れないため掲載していません。') : t('この店舗の料金表は公式サイトで画像・PDFとして公開されているため、アプリには掲載していません。')}</p>`}${s.price_url && s.price_url !== s.source_url ? officialLink(s) : ''}` : `
     <div class="card-controls">
       ${hasSolo ? `<div class="toggle party-toggle" role="group" aria-label="${t('料金表の人数')}">${[['solo', t('1名')], ['group', t('2名以上')]].map(([k, v]) => `<button data-party="${k}" aria-pressed="${p === k}">${v}</button>`).join('')}</div>` : ''}
       ${present.length > 1 ? `<div class="chips-toggle type-chips" role="group" aria-label="${t('区分')}">${typeChips()}</div>` : ''}
@@ -666,7 +685,7 @@ function openCompare() {
     ${list.length ? `<div class="rank-list">${list.map((x, i) => row(x, i)).join('')}</div>`
     : `<p class="meta">${shown.length ? (atPlan ? t('この時間に使えるこのプランの料金がありません。') : t('いま使えるこのプランの料金がありません。')) : t('条件に合う店舗がありません。')}</p>`}
     ${noneShown.length ? `<details class="none-list"><summary>${atPlan ? t('この時間に料金のない店舗（{n}）', { n: noneShown.length }) : t('いま料金のない店舗（{n}）', { n: noneShown.length })}</summary><ul class="no-price">${noneShown.map(x => `<li>${badge(x.shop, true)}<button class="shop-link" data-id="${esc(x.shop.id)}">${esc(x.shop.name)}</button>
-        <span class="meta">${x.reason === 'no_prices' ? t('料金は公式サイトで') : cmp.mode === '30min' ? t('営業時間外など') : t('受付時間外など')}</span></li>`).join('')}</ul></details>` : ''}
+        <span class="meta">${x.reason === 'special' ? t('特別料金期間・店頭で確認') : x.reason === 'no_prices' ? t('料金は公式サイトで') : cmp.mode === '30min' ? t('営業時間外など') : t('受付時間外など')}</span></li>`).join('')}</ul></details>` : ''}
     <ul class="notes"><li>${esc(meLabel())} · ${t('1人あたり（円・税込）')}</li>${markNotes(marks)}<li>${t('対象は「このエリアで検索」した範囲の店舗。地図を動かして検索し直すと変わります')}</li></ul>`;
   panel.querySelectorAll('[data-at]').forEach(b => b.onclick = () => { cmp.at = b.dataset.at; openCompare(); });
   panel.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { cmp.mode = b.dataset.mode; openCompare(); });

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { whichDay, currentPrice, estimate } from '../price.js';
+import { whichDay, currentPrice, estimate, rankNow } from '../price.js';
 import { expandManual } from '../crawler/manual.js';
 import { parseShopPage } from '../crawler/jankara.js';
 import { parseShopPage as parseBigEcho } from '../crawler/bigecho.js';
@@ -174,4 +174,13 @@ test('limited-time prices: dated rows win on their dates, the normal rows come b
   const ask = { prices: [r(500, { dates: ['2027-01-05~'] })] };
   assert.equal(currentPrice(ask, { party: 'group', customer: 'general', now: at('2026-12-20', '20:00'), holidays: {} }), null);
   assert.equal(currentPrice(ask, { party: 'group', customer: 'general', now: at('2027-01-05', '20:00'), holidays: {} }).row.yen, 500);
+});
+
+test('comparison: a shop in its "special prices, ask staff" period is listed as such, not as closed', () => {
+  const sp = { special_period: { from: '2026-11-27', to: '2027-01-04', text: '11/27~1/4迄特別料金' } };
+  const shops = [{ id: 'a', prices: [], ...sp }, { id: 'b', prices: [] }];
+  const r = rankNow(shops, { mode: '30min', party: 'group', customer: 'general', now: at('2026-12-20', '20:00'), holidays: {} });
+  assert.deepEqual(r.none.map(x => x.reason), ['special', 'no_prices']);
+  const after = rankNow(shops, { mode: '30min', party: 'group', customer: 'general', now: at('2027-01-05', '20:00'), holidays: {} });
+  assert.deepEqual(after.none.map(x => x.reason), ['no_prices', 'no_prices']);
 });

@@ -49,6 +49,8 @@ export const bySiteOrder = (a, b) =>
 // those days. On a day any dated row covers, only dated rows count; on other days only the undated ones, so the normal
 // table comes back by itself when the period ends. A "special prices, ask staff" page's rows start the day after.
 export const coversDay = (r, ymd) => r.dates.some(d => { const [a, b] = d.split('~'); return (!a || ymd >= a) && (!b || ymd <= b); });
+// The page said its prices don't hold that day and didn't give the special ones ("11/27~1/4迄特別料金 詳細は店員に").
+export const inSpecial = (shop, ymd) => !!shop.special_period && ymd >= shop.special_period.from && ymd <= shop.special_period.to;
 export function pricesOn(prices, ymd) {
   if (!ymd) return prices;
   const dated = prices.filter(r => r.dates && coversDay(r, ymd));
@@ -233,11 +235,12 @@ export function estimate(shop, { party, customer, start, mode, blocks = 2, freeK
 // ---- Comparison "right now" ----
 // For each shop, what you could pay at `now`: mode '30min' → the 30分 slots running now; mode 'free' → free time,
 // packs and night packs you could still start now (before 最終受付). Cheapest first per shop, shops by their cheapest.
-// → { ranked: [{ shop, main, others }], none: [{ shop, reason: 'no_prices' | 'none_now' }] }
+// → { ranked: [{ shop, main, others }], none: [{ shop, reason: 'no_prices' | 'none_now' | 'special' }] }
 export function rankNow(shops, { mode, party, customer, now = new Date(), holidays }) {
   const ranked = [], none = [];
   for (const shop of shops) {
-    if (!shop.prices.length) { none.push({ shop, reason: 'no_prices' }); continue; }
+    const special = inSpecial(shop, jst(now).ymd);
+    if (!shop.prices.length) { none.push({ shop, reason: special ? 'special' : 'no_prices' }); continue; }
     let options;
     if (mode === '30min') {
       options = slotsAt(shop, party, now).filter(e => e.plan === '30min').map(entry => {
@@ -250,7 +253,7 @@ export function rankNow(shops, { mode, party, customer, now = new Date(), holida
     }
     options = options.filter(o => o.row.yen != null).sort((a, b) => a.row.yen - b.row.yen);
     if (options.length) ranked.push({ shop, main: options[0], others: options.slice(1) });
-    else none.push({ shop, reason: 'none_now' });
+    else none.push({ shop, reason: special ? 'special' : 'none_now' });
   }
   ranked.sort((a, b) => a.main.row.yen - b.main.row.yen);
   return { ranked, none };

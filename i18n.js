@@ -140,6 +140,11 @@ const DICT = {
     'いま使えるこのプランの料金がありません。': 'No price for this plan right now.', '条件に合う店舗がありません。': 'No shops match.',
     'いま料金のない店舗（{n}）': 'Shops with no price right now ({n})', 料金は公式サイトで: 'prices on the official site',
     営業時間外など: 'closed or similar', 受付時間外など: 'entry closed or similar',
+    '{from}〜{to}は特別料金です。料金は店頭でご確認ください。': 'Special prices {from} – {to}: ask at the shop.',
+    '期間限定の料金（{from}〜{to}）です。': 'Limited-time prices ({from} – {to}).',
+    '{from}〜{to}は期間限定の料金です。プランでその日を選ぶと反映されます。': 'Limited-time prices {from} – {to}. Pick a day in your plan to see them.',
+    'この店舗の料金表はアプリで読み取れないため掲載していません。': "The app couldn't read this shop's price list, so it isn't shown.",
+    '今日の料金は掲載されていません。': 'No prices listed for today.', 特別料金期間・店頭で確認: 'special prices, ask at the shop',
     '対象は「このエリアで検索」した範囲の店舗。地図を動かして検索し直すと変わります': 'Covers shops in the area of your last "Search this area". Move the map and search again to change it.',
   },
   'zh-Hant': {
@@ -203,6 +208,11 @@ const DICT = {
     'いま使えるこのプランの料金がありません。': '目前沒有此方案的價格。', '条件に合う店舗がありません。': '沒有符合條件的店舖。',
     'いま料金のない店舗（{n}）': '目前沒有價格的店舖（{n}）', 料金は公式サイトで: '價格請見官網',
     営業時間外など: '非營業時間等', 受付時間外など: '非入場時間等',
+    '{from}〜{to}は特別料金です。料金は店頭でご確認ください。': '{from}〜{to}為特別價格，請於店內確認。',
+    '期間限定の料金（{from}〜{to}）です。': '期間限定價格（{from}〜{to}）。',
+    '{from}〜{to}は期間限定の料金です。プランでその日を選ぶと反映されます。': '{from}〜{to}為期間限定價格。在方案中選擇該日即可查看。',
+    'この店舗の料金表はアプリで読み取れないため掲載していません。': '本店的價目表無法由應用程式讀取，因此未刊登。',
+    '今日の料金は掲載されていません。': '未刊登今天的價格。', 特別料金期間・店頭で確認: '特別價格期間・請於店內確認',
     '対象は「このエリアで検索」した範囲の店舗。地図を動かして検索し直すと変わります': '範圍為上次「搜尋此區域」的店舖。移動地圖重新搜尋即可變更。',
   },
 };

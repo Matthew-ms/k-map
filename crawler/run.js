@@ -96,6 +96,7 @@ const problems = [...errors, ...[...shops, ...kept.filter(s => s.manual)].flatMa
       if (!r.slot) p.push(`unparsed slot in ${r.plan} ${r.name}`);
       if (r.yen === null && !r.text) p.push(`empty price cell (${r.party} ${r.plan} ${r.slot} ${r.day} ${r.customer})`);
       if (!r.period || !r.name) p.push(`unnamed slot ${r.plan} ${r.slot}`);
+      if (r.dates && !(r.dates.length && r.dates.every(d => /^(\d{4}-\d\d-\d\d)?~(\d{4}-\d\d-\d\d)?$/.test(d) && d !== '~' && (d.split('~')[0] || '0') <= (d.split('~')[1] || '9')))) p.push(`bad dates ${r.dates} (${r.plan} ${r.slot})`);
       // Floor ¥10, not the handover's ¥50: real morning prices go as low as ¥40 (e.g. Jankara 中洲川端駅前店).
       // ¥0 is allowed: some shops really list "0円" (e.g. Big Echo 恵比寿南店, students' weekday free time).
       if (r.yen !== null && r.yen !== 0 && !(r.yen >= 10 && r.yen <= MAX_YEN[r.plan])) p.push(`odd price ¥${r.yen} (${r.party} ${r.plan} ${r.slot} ${r.day} ${r.customer})`);
@@ -124,8 +125,9 @@ for (const b of brands) {
   console.log(`\n${b} vs last run: +${now.filter(s => !before.has(s.id)).length} shops, -${removed.length} shops, ${moves.length} price change(s) over 20%`);
   if (removed.length) console.log(removed.slice(0, 20).map(s => `  removed: ${s.name} ${s.source_url}`).join('\n'));
   if (moves.length) console.log(moves.slice(0, 30).join('\n') + (moves.length > 30 ? `\n  …and ${moves.length - 30} more` : ''));
-  // A site redesign can also show up as shops quietly losing their prices.
-  const pricedWas = was.filter(s => s.prices.length).length, pricedNow = now.filter(s => s.prices.length).length;
+  // A site redesign can also show up as shops quietly losing their prices. A shop whose page says its prices don't
+  // hold for a period (年末年始 "特別料金 詳細は店員に") lost them for a stated reason: it doesn't count as lost.
+  const pricedWas = was.filter(s => s.prices.length).length, pricedNow = now.filter(s => s.prices.length || s.special_period).length;
   if (WITH_PRICES.has(b) && pricedWas && pricedNow < pricedWas * 0.9 && !arg('allow-drop')) {
     console.error(`
 ${b}: shops with prices fell from ${pricedWas} to ${pricedNow}. Nothing written; re-run with --allow-drop if this is real.`);
