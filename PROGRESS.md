@@ -44,8 +44,23 @@
     (?p=5211), and prices removed (?p=5175). Not fixed yet: needs the date-limited price feature.
   - Jankara's second tab ("12/18〜1/3の料金") loads from /shop/{id}/?date=20261218&tab=2 (group) and
     ?hk_tab=2&date=…&tab=1 (1名); at 187 it charges the weekend price every day.
+- Limited-time (year-end) prices (2026-12-07, owner OK'd the plan): rows carry `dates`; the app picks rows by the visit's
+  day (slot start day), so いま, the plan and the comparison use the right table and normal prices return after the
+  period. Jankara reads every date tab (2名以上 + 1名). Big Echo reads date-column tables (戸田公園五差路 layout), stores
+  "特別料金・店頭で確認" periods (also from the shop info, 恵比寿南 layout), and empties a shop with a year-end table it
+  can't place. Card / plan / comparison say it in amber. Commits b90c3b9, 37920c2, 4305e33, 8070fdf; tests pass (50).
+  Not committed yet: the 恵比寿南 notice + unreadable-year-end-table rule (crawler/bigecho.js, run.js, test) — written,
+  tests not run (the command permission check stopped answering).
+  Live pages 2026-12-07 with the old reader: Big Echo 173 of 442 shops priced (390 on 11-22); 129 pages have no price
+  tables at all, many of them with a 年末年始 PDF instead; dozens of other one-off year-end layouts (練馬, 銀座, 三鷹)
+  stay pins. Jankara logged 2,505 rows over 20% vs 11-22: not checked yet.
 
 ## Next
+- Year-end prices, to finish: run tests and commit the 恵比寿南 / unreadable-table rule; re-read with
+  `node --use-system-ca crawler/run.js --brands=jankara,bigecho --cached` (fetches the Jankara date tabs, ~20 min);
+  check the drop guard passes and spot-check 四条大宮 (12/20 price = weekend price), 戸田公園五差路, 恵比寿南; phone-size
+  screenshots in 3 languages (`--shop=四条大宮 --time=2026-12-20T20:00+09:00`, `--shop=戸田公園`, `--shop=恵比寿南`);
+  then the owner says when to push. Jankara's 2,505 ">20%" moves: check a few against live pages.
 - Weekly crawl: the run by hand on 2026-11-21 passed (nothing refused, so keeping last run's records is still untried on
   GitHub). It logged >20% price moves at 3 Jankara shops (JR奈良店, 大街道店, 大街道二番町通り店) and 64 Big Echo shops, and
   4 Big Echo shops lost their prices (銀座数寄屋橋, 有楽町, 新有楽町, 四条烏丸). Compared with 8 live pages (2026-11-21):

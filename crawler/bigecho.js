@@ -188,8 +188,15 @@ export function parseShopPage(html, hours, ref = today()) {
     if (dropped) skipped.push(`${heading}（列の数が合わない行 ${dropped}）`);
   });
 
+  // A year-end table the reader couldn't place ("年末料金①", "【11/27~12/4,12/7~11】昼料金"): the normal tables beside it
+  // would show on its days, so the shop keeps no prices (a pin with a link) until the page is readable again.
+  const seasonal = skipped.some(s => /年末|年始|\d{1,2}\/\d{1,2}\s*[~〜～,・]/.test(s));
+  if (seasonal) prices.length = 0;
   // A page saying its prices don't hold for a period (and not giving the special ones): its rows apply only outside it.
-  const sp = text($('.price')).match(SPECIAL);
+  // The notice may sit in the shop info rather than the price tab (恵比寿南店: "【年末年始料金のお知らせ】2026年11月27日
+  // （金）～2027年1月11日（月）までは特別料金期間となります" with a PDF link).
+  // A page that gives its year-end prices (date columns) is not one: 戸田公園五差路店 announces its period too.
+  const sp = !prices.some(r => r.dates) && text($('.shop-detail')).match(SPECIAL);
   let special_period;
   if (sp) {
     const from = sp[1] ? `${sp[1]}-${sp[2].padStart(2, '0')}-${sp[3].padStart(2, '0')}` : nearYmd(+sp[2], +sp[3], ref);
@@ -203,6 +210,7 @@ export function parseShopPage(html, hours, ref = today()) {
   return {
     prices,
     skipped,
+    seasonal,
     ...(special_period ? { special_period } : {}),
     hours_text: hoursText(html),
     machines: info('取り扱い機種').find('img').toArray().map(i => normalizeMachine($(i).attr('alt') ?? '')).filter(isMachine),
@@ -249,6 +257,7 @@ export async function crawl({ offline = false } = {}) {
       let page;
       try {
         page = parseShopPage(html, mondayHours(hoursText(html)));
+        if (page.seasonal) throw new Error('年末年始の料金表を読み取れない'); // run.js counts this as a stated reason, not a lost page
         // Some shops list only 会員 prices (owner's choice, 2026-11: show them; 一般 then simply has no price there).
         if (!page.prices.some(r => r.party === 'group' && r.plan === '30min' && ['general', 'member'].includes(r.customer))) throw new Error('no 30分 一般 or 会員 price found');
       } catch (e) {

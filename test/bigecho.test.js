@@ -130,6 +130,20 @@ test('a notice "12/24~12/25は特別料金" over normal tables: those prices hol
   assert.ok(r.prices.every(p => p.dates.join() === '~2026-12-23,2026-12-26~'));
 });
 
+test('the period notice in the shop info, outside the price tab (恵比寿南店, 2026-12)', () => {
+  const r = parseShopPage(fixture(5175), '10:00-5:00', '2026-12-07');
+  assert.deepEqual([r.special_period.from, r.special_period.to], ['2026-11-27', '2027-01-11']);
+});
+
+test('a year-end table the reader can\'t place: no prices at all, not the normal tables beside it (銀座数寄屋橋店 layout)', () => {
+  const html = page('【昼30分】OPEN〜18:00', '1ドリンクオーダー制', ['月～金', '土・日・祝日'], [['一般', '400円', '500円']])
+    + page('【昼30分】年末料金①', '1ドリンクオーダー制', ['12/5ほか'], [['一般', '600円']]);
+  const r = parseShopPage(html, '10:00-5:00', '2026-12-07');
+  assert.equal(r.prices.length, 0);
+  assert.equal(r.seasonal, true);
+  assert.equal(parseShopPage(page('【昼30分】OPEN〜18:00', '1ドリンクオーダー制', ['月～金', '土・日・祝日'], [['一般', '400円', '500円']]), '10:00-5:00').seasonal, false);
+});
+
 test('date labels: "12/1~12/4・12/6~12/11", "12/12" and day labels stay apart', () => {
   assert.deepEqual(dateRanges('12/1~12/4・12/6~12/11', '2026-12-07'), ['2026-12-01~2026-12-04', '2026-12-06~2026-12-11']);
   assert.deepEqual(dateRanges('12/31(木)・1/1~1/3', '2026-12-07'), ['2026-12-31~2026-12-31', '2027-01-01~2027-01-03']);

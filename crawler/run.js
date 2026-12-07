@@ -127,7 +127,7 @@ for (const b of brands) {
   if (moves.length) console.log(moves.slice(0, 30).join('\n') + (moves.length > 30 ? `\n  …and ${moves.length - 30} more` : ''));
   // A site redesign can also show up as shops quietly losing their prices. A shop whose page says its prices don't
   // hold for a period (年末年始 "特別料金 詳細は店員に") lost them for a stated reason: it doesn't count as lost.
-  const pricedWas = was.filter(s => s.prices.length).length, pricedNow = now.filter(s => s.prices.length || s.special_period).length;
+  const pricedWas = was.filter(s => s.prices.length).length, pricedNow = now.filter(s => s.prices.length || s.special_period || /年末年始/.test(s.price_error ?? '')).length;
   if (WITH_PRICES.has(b) && pricedWas && pricedNow < pricedWas * 0.9 && !arg('allow-drop')) {
     console.error(`
 ${b}: shops with prices fell from ${pricedWas} to ${pricedNow}. Nothing written; re-run with --allow-drop if this is real.`);
