@@ -52,6 +52,12 @@ test('休日=日祝 table: Saturday has no price at all', () => {
   assert.equal(day('16:00-21:00', 'sun_holiday', '2026-10-16', '18:00'), 'weekday');
 });
 
+test('金日祝祝前 table: Saturday has no price either, Friday takes the special column', () => {
+  assert.equal(day('16:00-21:00', 'fri+sun+hol+eve', '2026-12-12', '18:00'), null); // Sat
+  assert.equal(day('16:00-21:00', 'fri+sun+hol+eve', '2026-12-11', '18:00'), 'other'); // Fri
+  assert.equal(day('16:00-21:00', 'fri+sun+hol+eve', '2026-12-10', '18:00'), 'weekday'); // Thu
+});
+
 test('currentPrice on 269 (道頓堀だるま店), incl. 1名 fallback to the group price', () => {
   const shop = { prices: parseShopPage(readFileSync(new URL('./fixtures/jankara-269.html', import.meta.url), 'utf8'), '24h').prices };
   const price = (party, customer, ymd, hhmm) => currentPrice(shop, { party, customer, now: at(ymd, hhmm), holidays })?.row;

@@ -40,3 +40,25 @@ test('18 (JR奈良店): of the date tabs ("12/3まで" / "12/4〜12/18"), only t
   assert.deepEqual(find(r.prices, { party: 'group', plan: '30min', slot: '10:00-19:00', day: 'weekday' }), [210, 290, 220, 220, 300]);
   assert.deepEqual(find(r.prices, { party: 'solo', plan: '30min', slot: '08:00-10:00', day: 'weekend_holiday' }), [240, 440, 250, 250, 450]);
 });
+
+test('187 (四条大宮駅前店): 夕方フリータイム 金日祝祝前 leaves Saturday out', () => {
+  const r = parseShopPage(fixture(187), '11:00-5:00');
+  assert.deepEqual(find(r.prices, { party: 'group', name: '夕方フリータイム', customer: 'general' }), [1470, 2380]);
+  assert.equal(r.prices.find(p => p.name === '夕方フリータイム' && p.yen === 2380).day, 'fri+sun+hol+eve');
+});
+
+test('a price row the site left without a day label is skipped and reported, not guessed (187, 2026-12-07)', () => {
+  const html = `<div class="price_table_area"><table>
+    <tr class="price_name"><th class="price_title">昼</th><th class="attribute">一般</th></tr>
+    <tr><td class="price_time">夕方フリータイム <p>16時～21時</p></td><td class="wd">平日</td><td class="price">¥<span class="fontPrice">1,470</span></td></tr>
+    <tr><td class="hd"></td><td class="price">¥<span class="fontPrice">2,930</span></td></tr></table></div>`;
+  const r = parseShopPage(html, '11:00-5:00');
+  assert.deepEqual(find(r.prices, { customer: 'general' }), [1470]);
+  assert.match(r.skipped.join(), /夕方フリータイム.*曜日なし/);
+});
+
+test('105 (河原町本店プレミアム): "15時～22時【金土日祝祝前】15時～21時" is the slot plus a day remark', () => {
+  const rows = parseShopPage(fixture(105), '10:00-5:00').prices.filter(p => p.party === 'group' && p.name === '夕方フリータイム');
+  assert.ok(rows.length > 0);
+  assert.ok(rows.every(p => p.slot === '15:00-22:00' && p.slot_note === '【金土日祝祝前】15時～21時' && p.last_entry === '19:00'));
+});

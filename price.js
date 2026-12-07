@@ -135,9 +135,9 @@ export function whichDay(entry, now, holidays) {
   if (col) return col.key;
   if (entry.weekdayDays && !isDayType(entry.weekdayDays, day, holidays)) return null; // e.g. a 月～金-only slot on Saturday
   if (entry.weekdayNot && isDayType(entry.weekdayNot, day, holidays)) return null; // hand-entered slot with nothing in the other column
-  // A Saturday the special column leaves out while the slot's other column is 平日 (e.g. 日祝 tables): no price
+  // A Saturday the special column leaves out though it covers Sunday (日祝, 金日祝祝前 tables): no price, not the 平日 one
   // (shop note: 土曜日の夕方フリータイムは実施しておりません).
-  if (entry.otherDay === 'sun_holiday' && dow(day) === 6) return null;
+  if (dow(day) === 6 && cols.some(c => daySet(c.day).includes('sun') && !daySet(c.day).includes('sat'))) return null;
   return 'weekday';
 }
 

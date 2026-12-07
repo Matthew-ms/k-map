@@ -4,7 +4,8 @@ import * as cheerio from 'cheerio';
 import { get, text, stripMachine, today, periodOf, parseSlot, PREFS } from './common.js';
 
 const CUSTOMERS = { 学生会員: 'student_member', 学生: 'student', 会員: 'member', シニア: 'senior', 一般: 'general' };
-const DAYS = { 平日: 'weekday', 土日祝: 'weekend_holiday', 金土日祝祝前: 'fri_sun_hol_eve', 金土祝前: 'fri_sat_hol_eve', 日祝: 'sun_holiday' };
+const DAYS = { 平日: 'weekday', 土日祝: 'weekend_holiday', 金土日祝祝前: 'fri_sun_hol_eve', 金土祝前: 'fri_sat_hol_eve', 日祝: 'sun_holiday',
+  金日祝祝前: 'fri+sun+hol+eve' }; // no Saturday (187/96 夕方フリータイム, 2026-12): Saturday has no price, as with 日祝
 
 const PERIODS_ONLY = ['朝', '昼', '夜', '深夜'];
 
@@ -31,7 +32,7 @@ function parsePlan(label) {
 
 export function parseShopPage(html, hours) {
   const $ = cheerio.load(html);
-  const prices = [];
+  const prices = [], skipped = [];
   const PERIOD = /^(朝|昼|夕方|夜|深夜)(.*)$/;
 
   // A slot's name cell: "30分 <p>開店～19時</p> <p>最終受付16時</p>". In pack tables the cell holds only the
@@ -44,8 +45,11 @@ export function parseShopPage(html, hours) {
     else [slotText, ...ps] = ps;
     const cut = slotText?.indexOf('最終受付') ?? -1; // Super Jankara: "10時～19時 最終受付16:30" in one line
     if (cut > 0) { ps.unshift(slotText.slice(cut)); slotText = slotText.slice(0, cut); }
+    // Super Jankara: "15時～22時 【金土日祝祝前】 15時～21時": the slot, then other days' hours (kept as a note)
+    const dayCut = slotText?.indexOf('【') ?? -1;
+    if (dayCut > 0) { ps.unshift(slotText.slice(dayCut).replace(/\s+/g, '')); slotText = slotText.slice(0, dayCut); }
     if (!name) throw new Error(`slot without a name (${slotText})`);
-    const note = ps.find(p => p.startsWith('※') && !p.includes('最終受付')); // e.g. ※金土祝前は23時～5時
+    const note = ps.find(p => /^[※【]/.test(p) && !p.includes('最終受付')); // e.g. ※金土祝前は23時～5時
     return { name, plan: parsePlan(name), slot: parseSlot(slotText ?? '', hours),
       ...parseLastEntry(ps.find(p => p.includes('最終受付')) ?? ''), ...(note ? { slot_note: note } : {}) };
   }
@@ -53,6 +57,8 @@ export function parseShopPage(html, hours) {
   // One day row: its label (平日 / 土日祝 …) and one price cell per customer column.
   function addRow(base, cols, dayLabel, cells) {
     const day = DAYS[dayLabel];
+    // The site sometimes leaves a row's day cell empty (187, 2026-12): skip that row, never guess its days.
+    if (dayLabel === '' && base) return skipped.push(`${base.name} ${base.slot}（曜日なしの行）`);
     if (!day) throw new Error(`unknown day type "${dayLabel}"`);
     if (cells.length !== cols.length) throw new Error(`${cells.length} prices for ${cols.length} columns (${base.name} ${base.slot} ${dayLabel})`);
     cells.each((i, el) => {
@@ -134,6 +140,7 @@ export function parseShopPage(html, hours) {
 
   return {
     prices,
+    skipped,
     prices_as_of: asOf ? `${asOf[1]}-${asOf[2].padStart(2, '0')}-${asOf[3].padStart(2, '0')}` : null,
     rooms: {
       total: +body.match(/全\s*(\d+)\s*室/)?.[1] || null,
@@ -159,7 +166,7 @@ export async function crawlArea(area, { offline = false } = {}) {
   const list = JSON.parse(await get(`https://jankara.ne.jp/shop/ajax/?a=${area}`, `jankara-area-${area}.json`, {
     offline, headers: { 'X-Requested-With': 'XMLHttpRequest' }, // without this the URL serves an HTML page
   }));
-  const shops = [], errors = [];
+  const shops = [], errors = [], warnings = [];
   for (const s of list.filter(s => s.closeShopFlag === '0' && s.is_published !== 'FALSE')) {
     const url = `https://jankara.ne.jp/shop/${s.shopId}/`;
     // Some shops list hours per day ("月〜木…11:00〜5:00|金祝前…11:00〜終日|…"): 開店/閉店 in slots use the first
@@ -169,6 +176,7 @@ export async function crawlArea(area, { offline = false } = {}) {
     let page, html;
     try { html = await get(url, `jankara-${s.shopId}.html`, { offline }); page = parseShopPage(html, slotHours); }
     catch (e) { errors.push(`${url} (${s.shopName}): ${e.message}`); continue; }
+    if (page.skipped.length) warnings.push(`${url} (${s.shopName}): skipped ${page.skipped.join(' / ')}`);
     shops.push({
       id: `jankara-${s.shopId}`,
       brand: 'jankara',
@@ -192,16 +200,17 @@ export async function crawlArea(area, { offline = false } = {}) {
       fetched_at: today(),
     });
   }
-  return { shops, errors };
+  return { shops, errors, warnings };
 }
 
 // All Jankara shops (or only some areas, for parser work).
 export async function crawl({ offline = false, areas } = {}) {
-  const shops = [], errors = [];
+  const shops = [], errors = [], warnings = [];
   for (const a of areas ?? await listAreas({ offline })) {
     const r = await crawlArea(a, { offline });
     shops.push(...r.shops);
     errors.push(...r.errors);
+    warnings.push(...r.warnings);
   }
-  return { shops, errors };
+  return { shops, errors, warnings };
 }
