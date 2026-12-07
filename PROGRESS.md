@@ -64,8 +64,9 @@
   ones sampled.
 
 ## Next
-- Year-end prices: push when the owner says (the weekly GitHub crawl compares against the pushed data, so until then it
-  still fails on the drop guard); then test on the phone: 四条大宮駅前店 (Jankara) card and plan on 12/20, 恵比寿南 card.
+- Year-end prices: pushed 2026-12-07 (69e6d1f); the live site serves the new code and data (checked: files, and a
+  screenshot of the live 四条大宮 card on a fake 12/20). Test on the phone: 四条大宮駅前店 (Jankara) card, and the plan
+  set to 12/20; 恵比寿南 (Big Echo) card. Next weekly crawl Mon 2026-12-14 should pass now.
   /ponytail-review on the diff before the device test. After 2027-01-11 most Big Echo pages should return to normal
   tables: check the first January crawl. The monthly Manekineko / Karaoke-kan refresh missed 12-07: run
   `npm run crawl` (all chains) or tick "all chains" on the Actions tab once.
