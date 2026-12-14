@@ -1,7 +1,7 @@
 // Jankara: the area shop list is a JSON endpoint (the /shop/result/ HTML only holds a stale image map).
 // Prices, rooms and some amenities come from each shop page /shop/{id}/.
 import * as cheerio from 'cheerio';
-import { get, text, stripMachine, today, periodOf, parseSlot, PREFS, nearYmd } from './common.js';
+import { get, text, stripMachine, today, periodOf, parseSlot, PREFS, nearYmd, priceProblems } from './common.js';
 
 const CUSTOMERS = { 学生会員: 'student_member', 学生: 'student', 会員: 'member', シニア: 'senior', 一般: 'general' };
 const DAYS = { 平日: 'weekday', 土日祝: 'weekend_holiday', 金土日祝祝前: 'fri_sun_hol_eve', 金土祝前: 'fri_sat_hol_eve', 日祝: 'sun_holiday',
@@ -31,10 +31,11 @@ function parsePlan(label) {
 }
 
 // Date tab label → the row's `dates`: "12/18〜1/3の料金" → ["2026-12-18~2027-01-03"], "1/4〜の料金" → ["2027-01-04~"].
+// "12/18以降の料金" / "12/18からの料金" → ["2026-12-18~"] (南海通なんば店, なんば本店, 2026-12-14).
 // "12/17までの料金" (the tab of the normal prices, the one the page opens on) → null: those rows stay undated, so they
 // come back by themselves after the dated tabs' days (owner's choice, 2026-12).
 export function tabDates(label, ref = today()) {
-  const m = label.match(/(\d{1,2})\/(\d{1,2})\s*[〜～~](?:\s*(\d{1,2})\/(\d{1,2}))?/);
+  const m = label.match(/(\d{1,2})\/(\d{1,2})\s*(?:(?:[〜～~]|から)(?:\s*(\d{1,2})\/(\d{1,2}))?|以降)/);
   if (!m) { if (/\d{1,2}\/\d{1,2}\s*まで/.test(label)) return null; throw new Error(`unknown date tab "${label}"`); }
   const from = nearYmd(+m[1], +m[2], ref);
   return [`${from}~${m[3] ? nearYmd(+m[3], +m[4], from) : ''}`];
@@ -84,7 +85,8 @@ export function parseShopPage(html, hours, { scope, dates } = {}) {
     if (dayCut > 0) { ps.unshift(slotText.slice(dayCut).replace(/\s+/g, '')); slotText = slotText.slice(0, dayCut); }
     if (!name) throw new Error(`slot without a name (${slotText})`);
     const note = ps.find(p => /^[※【]/.test(p) && !p.includes('最終受付')); // e.g. ※金土祝前は23時～5時
-    return { name, plan: parsePlan(name), slot: parseSlot(slotText ?? '', hours),
+    const slot = parseSlot(slotText ?? '', hours);
+    return { name, plan: parsePlan(name), slot, ...(slot ? {} : { slot_text: slotText ?? '' }), // slot_text: only for addRow's skip
       ...parseLastEntry(ps.find(p => p.includes('最終受付')) ?? ''), ...(note ? { slot_note: note } : {}) };
   }
 
@@ -93,6 +95,9 @@ export function parseShopPage(html, hours, { scope, dates } = {}) {
     const day = DAYS[dayLabel];
     // The site sometimes leaves a row's day cell empty (187, 2026-12): skip that row, never guess its days.
     if (dayLabel === '' && base) return skipped.push(`${base.name} ${base.slot}（曜日なしの行）`);
+    // A slot we can't turn into two times: skip the row, never guess (207, 2026-12-14: "19時～閉店" while the shop
+    // list says 24時間営業, so 閉店 has no time).
+    if (base && !base.slot) return skipped.push(`${base.name} ${base.slot_text} ${dayLabel}（時間帯を読めない）`);
     if (!day) throw new Error(`unknown day type "${dayLabel}"`);
     if (cells.length !== cols.length) throw new Error(`${cells.length} prices for ${cols.length} columns (${base.name} ${base.slot} ${dayLabel})`);
     cells.each((i, el) => {
@@ -208,23 +213,33 @@ export async function crawlArea(area, { offline = false } = {}) {
     // listed hours; the page's own "※土日祝は…" remarks are kept as slot_note, and the card shows the full text.
     const hours = s.shopOpen === '24時間営業' ? '24h' : s.shopOpen.replace(/〜/g, '-').replace(/\|/g, ' / ');
     const slotHours = s.shopOpen === '24時間営業' ? '24h' : s.shopOpen.split('|')[0].split('…').pop().replace(/（.*?）/g, '').replace('〜', '-'); // "11:00〜5:00（土日祝8:00〜）" → 11:00-5:00
-    let page, html;
+    // A refused or failed fetch stays an error (keepLastGood keeps last week's record); a page that loaded but can't
+    // be read makes the shop a pin with a link, as Big Echo does: one odd page no longer stops the whole save (2026-12-14).
+    const fetched = (u, file) => get(u, file, { offline }).catch(e => { e.fetch = true; throw e; });
+    let page, html, priceError;
     try {
-      html = await get(url, `jankara-${s.shopId}.html`, { offline });
+      html = await fetched(url, `jankara-${s.shopId}.html`);
       page = parseShopPage(html, slotHours);
-      // Later date tabs (年末年始 "12/18〜1/3の料金"…): their rows carry their dates. A tab we can't read fails the shop,
-      // or the normal prices would show on its days.
+      // Later date tabs (年末年始 "12/18〜1/3の料金"…): their rows carry their dates. A tab we can't read makes the shop a
+      // pin, or the normal prices would show on its days.
       for (const tab of otherTabs(html, url)) {
-        const part = parseShopPage(await get(tab.url, `jankara-${s.shopId}-${tab.url.split('?')[1].replace(/[&=]/g, '_')}.html`, { offline }), slotHours, tab);
+        const part = parseShopPage(await fetched(tab.url, `jankara-${s.shopId}-${tab.url.split('?')[1].replace(/[&=]/g, '_')}.html`), slotHours, tab);
         // Empty is fine where the open tab is empty too (旭川3条店, 那覇国際通り本店: no 1名 table at all)
         const party = tab.scope.startsWith('#tab') ? 'group' : 'solo';
         if (!part.prices.length && page.prices.some(p => p.party === party)) throw new Error(`date tab "${tab.label}" has no prices`);
         page.prices.push(...part.prices);
         page.skipped.push(...part.skipped);
       }
+      // The checks run.js makes before writing: a shop failing them would stop the whole save
+      const bad = [...(page.prices_as_of ? [] : ['no price date']), ...priceProblems(page.prices)];
+      if (bad.length) throw new Error(bad.join(' / '));
     }
-    catch (e) { errors.push(`${url} (${s.shopName}): ${e.message}`); continue; }
-    if (page.skipped.length) warnings.push(`${url} (${s.shopName}): skipped ${page.skipped.join(' / ')}`);
+    catch (e) {
+      if (e.fetch || !html) { errors.push(`${url} (${s.shopName}): ${e.message}`); continue; }
+      priceError = e.message;
+      warnings.push(`${url} (${s.shopName}): prices not read — ${e.message}`);
+    }
+    if (!priceError && page.skipped.length) warnings.push(`${url} (${s.shopName}): skipped ${page.skipped.join(' / ')}`);
     shops.push({
       id: `jankara-${s.shopId}`,
       brand: 'jankara',
@@ -236,15 +251,16 @@ export async function crawlArea(area, { offline = false } = {}) {
       tel: s.shopTel || null,
       booking_url: html.match(/https:\/\/jankara\.me\/reservation\/[^"']+/)?.[0] ?? null, // the page's 空室状況 link (opens the app)
       machines: s.machines.map(m => stripMachine(m.machineName)),
-      rooms: { ...page.rooms, total: page.rooms.total ?? (+s.shopRoom || null) },
+      rooms: { ...page?.rooms, total: page?.rooms.total ?? (+s.shopRoom || null) },
       // kids_room from the page: the JSON's shopKidsRoom disagrees with it
-      amenities: { smoking_space: page.smoking_space, kids_room: page.kids_room,
+      amenities: { smoking_space: page?.smoking_space ?? null, kids_room: page?.kids_room ?? null,
         no_smoking_room: s.shopNoSmokeRoom === '1', big_room: s.shopBigRoom === '1' },
       store_type: s.store_type || null,
-      prices: page.prices,
-      notes: page.notes,
+      prices: priceError ? [] : page.prices,
+      notes: priceError ? [] : page.notes,
       source_url: url,
-      prices_as_of: page.prices_as_of,
+      prices_as_of: priceError ? null : page.prices_as_of,
+      ...(priceError ? { price_error: priceError, price_url: url } : {}),
       fetched_at: today(),
     });
   }

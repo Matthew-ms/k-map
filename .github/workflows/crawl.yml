@@ -19,7 +19,7 @@ concurrency: crawl
 jobs:
   crawl:
     runs-on: ubuntu-latest
-    timeout-minutes: 60 # weekly ~20 min; first Monday of the month (all four chains) ~40 min
+    timeout-minutes: 90 # Jankara alone ~40 min since it also loads the year-end date tabs (2026-12); the chains run side by side
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

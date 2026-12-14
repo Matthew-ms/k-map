@@ -63,11 +63,27 @@ test('105 (河原町本店プレミアム): "15時～22時【金土日祝祝前�
   assert.ok(rows.every(p => p.slot === '15:00-22:00' && p.slot_note === '【金土日祝祝前】15時～21時' && p.last_entry === '19:00'));
 });
 
+test('207 (八戸ノ里駅前店): "19時～閉店" in a 24時間営業 shop has no end time, so its rows are skipped, not guessed (2026-12-14)', () => {
+  const tab = { scope: '#tab2', dates: ['2026-12-18~2027-01-03'] };
+  const r = parseShopPage(fixture('207-tab2'), '24h', tab);
+  assert.ok(r.prices.length > 0);
+  assert.ok(r.prices.every(p => p.slot && !('slot_text' in p)));
+  assert.ok(r.prices.some(p => p.plan === '30min' && p.slot === '08:00-19:00'));
+  assert.ok(!r.prices.some(p => p.plan === '30min' && p.slot_note === '※金土祝前は19時〜8時'));
+  assert.match(r.skipped.join(), /30分 19時～閉店 平日（時間帯を読めない）/);
+  // With an hours range, 閉店 resolves as before
+  assert.ok(parseShopPage(fixture('207-tab2'), '11:00-5:00', tab).prices.some(p => p.slot === '19:00-05:00'));
+});
+
 test('date tab labels: "12/18〜1/3" gets its dates across the new year, "12/17まで" stays the normal table', () => {
   assert.deepEqual(tabDates('12/18〜1/3の料金', '2026-12-07'), ['2026-12-18~2027-01-03']);
   assert.deepEqual(tabDates('1/4〜の1名様料金', '2026-12-07'), ['2027-01-04~']);
   assert.equal(tabDates('12/17までの料金', '2026-12-07'), null);
   assert.throws(() => tabDates('年末年始料金', '2026-12-07'));
+  // 南海通なんば店 / なんば本店 (2026-12-14): "以降" and "から" are open-ended from that day
+  assert.deepEqual(tabDates('12/18以降の料金', '2026-12-14'), ['2026-12-18~']);
+  assert.deepEqual(tabDates('12/18からの料金', '2026-12-14'), ['2026-12-18~']);
+  assert.deepEqual(tabDates('12/18から1/3の料金', '2026-12-14'), ['2026-12-18~2027-01-03']);
 });
 
 test('187: the 12/18〜1/3 tabs (2名以上 and 1名) are found and read with their dates', () => {

@@ -92,3 +92,32 @@ export function keepLastGood(brand, r, prev, now = today()) {
   if (pages > was.length * 0.1) return { ...r, errors: [...r.errors, `${brand}: ${pages} of ${was.length} shop pages refused`] };
   return { shops: [...r.shops, ...kept], errors, warnings, kept: kept.length };
 }
+
+// What run.js refuses in a priced shop's rows (wrong data is worse than missing data). Jankara runs it too, so a shop
+// failing it becomes a pin instead of stopping the whole save.
+const MAX_YEN = { '30min': 5000, free_time: 10000, pack: 10000, night_pack: 10000 };
+export function priceProblems(prices) {
+  const p = [];
+  // 会員 alone is enough: some Big Echo shops list only member prices (owner's choice, 2026-11: show them).
+  if (!prices.some(r => r.party === 'group' && r.plan === '30min' && ['general', 'member'].includes(r.customer))) p.push('no group 30min general or member price');
+  for (const r of prices) {
+    if (!r.slot) p.push(`unparsed slot in ${r.plan} ${r.name}`);
+    if (r.yen === null && !r.text) p.push(`empty price cell (${r.party} ${r.plan} ${r.slot} ${r.day} ${r.customer})`);
+    if (!r.period || !r.name) p.push(`unnamed slot ${r.plan} ${r.slot}`);
+    if (r.dates && !(r.dates.length && r.dates.every(d => /^(\d{4}-\d\d-\d\d)?~(\d{4}-\d\d-\d\d)?$/.test(d) && d !== '~' && (d.split('~')[0] || '0') <= (d.split('~')[1] || '9')))) p.push(`bad dates ${r.dates} (${r.plan} ${r.slot})`);
+    // Floor ¥10, not the handover's ¥50: real morning prices go as low as ¥40 (e.g. Jankara 中洲川端駅前店).
+    // ¥0 is allowed: some shops really list "0円" (e.g. Big Echo 恵比寿南店, students' weekday free time).
+    if (r.yen !== null && r.yen !== 0 && !(r.yen >= 10 && r.yen <= MAX_YEN[r.plan])) p.push(`odd price ¥${r.yen} (${r.party} ${r.plan} ${r.slot} ${r.day} ${r.customer})`);
+  }
+  return [...new Set(p)];
+}
+
+// A site redesign can show up as shops quietly losing their prices: more than 10% fewer priced shops than last run
+// fails it. Shops that are pins because their page couldn't be read (Jankara and Big Echo price_error) count as lost.
+// Only a page that says its prices don't hold for a period (年末年始 "特別料金 詳細は店員に": special_period, or Big
+// Echo's unreadable year-end table) counts as explained.
+export function pricedDrop(was, now) {
+  const pricedWas = was.filter(s => s.prices.length).length;
+  const pricedNow = now.filter(s => s.prices.length || s.special_period || s.price_error === '年末年始の料金表を読み取れない').length;
+  return pricedWas && pricedNow < pricedWas * 0.9 ? `shops with prices fell from ${pricedWas} to ${pricedNow}` : null;
+}

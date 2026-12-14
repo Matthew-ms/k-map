@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { keepLastGood } from '../crawler/common.js';
+import { keepLastGood, pricedDrop, priceProblems } from '../crawler/common.js';
 
 const shop = (id, fetched_at = '2026-11-02') => ({ id: `jankara-${id}`, brand: 'jankara', source_url: `https://jankara.ne.jp/shop/${id}/`, fetched_at });
 const prev = Array.from({ length: 20 }, (_, i) => shop(i + 1));
@@ -33,4 +33,23 @@ test('records over 28 days old, or more than 10% of pages refused, block the wri
   const r = keepLastGood('jankara', { shops: fresh([1]), errors: [2, 3, 4].map(refused) }, prev, now); // 3 of 20 > 10%
   assert.equal(r.errors.length, 4);
   assert.equal(r.shops.length, 1);
+});
+
+test('shops turned into pins (page not readable) count as lost: more than 10% of them fails the run', () => {
+  const priced = { prices: [{}] };
+  const pin = msg => ({ prices: [], price_error: msg });
+  const was = Array(100).fill(priced);
+  const run = (pins, msg = 'unknown date tab "12/18以降の料金"') => pricedDrop(was, [...Array(100 - pins).fill(priced), ...Array(pins).fill(pin(msg))]);
+  assert.equal(run(10), null); // 10%: goes on
+  assert.match(run(11), /fell from 100 to 89/);
+  // A Jankara message that merely mentions 年末年始 is still lost; Big Echo's stated year-end reason is not
+  assert.match(run(11, 'unknown date tab "年末年始料金"'), /fell from 100 to 89/);
+  assert.equal(run(11, '年末年始の料金表を読み取れない'), null);
+  assert.equal(pricedDrop(was, [...Array(80).fill(priced), ...Array(20).fill({ prices: [], special_period: {} })]), null);
+});
+
+test('price checks: a row with no slot is reported (Jankara then makes the shop a pin)', () => {
+  const ok = { party: 'group', plan: '30min', customer: 'general', slot: '08:00-19:00', period: '朝', name: '30分', yen: 200 };
+  assert.deepEqual(priceProblems([ok]), []);
+  assert.deepEqual(priceProblems([ok, { ...ok, slot: null }]), ['unparsed slot in 30min 30分']);
 });

@@ -62,11 +62,28 @@
   pages; the log also compares dated rows with undated ones, which inflates the count.
   Not verified: the real phone (Safari layout, touch), a run on GitHub (needs the push), Big Echo layouts beyond the
   ones sampled.
+- Weekly crawl fix (2026-12-14): run 49234186152 failed with "3 problem(s), nothing written" (everything else read
+  fine: Jankara 212 priced, Big Echo 109 priced + year-end pins).
+  - 南海通なんば店 (70) and なんば本店 (96) renamed their tab "12/18以降の料金": "M/D以降" and "M/Dから" now read as
+    open-ended from that day (like "1/4〜"); "M/Dまで" stays the normal table, a label with no date still fails.
+  - 八戸ノ里駅前店 (207): the shop list now says 24時間営業 but the year-end tab still says "30分 19時～閉店", so 閉店 has
+    no time. Rows whose slot isn't two times are skipped and logged (時間帯を読めない), never guessed (fixture + test).
+  - One unreadable Jankara page no longer stops the save: the shop becomes a pin (prices [], price_error, price_url) with
+    a warning, as at Big Echo. Refused/failed fetches stay errors (keepLastGood). run.js's row checks moved to
+    common.js `priceProblems`, which Jankara also runs, so a shop they'd reject becomes a pin first. The drop guard
+    (`pricedDrop`) still fails the run past 10% fewer priced shops; it now counts only Big Echo's exact
+    "年末年始の料金表を読み取れない" as explained (a Jankara error mentioning 年末年始 used to count too).
+  - crawl.yml time limit 60 → 90 min (Jankara alone ~40 min with the date tabs).
+  Checked: 57 tests pass; each new rule's test failed with the rule broken on purpose (以降, slot skip, drop guard's
+  年末年始 rule, 10% limit). Live crawl of areas 10 and 12: 46/46 priced; 70 and 96 dated 12/18〜 (80 and 130 rows),
+  207 dated 12/18〜1/3 with its two 閉店 rows skipped. With 以降 broken, 70 and 96 became pins and the area had 0 errors.
+  That partial data/shops.json was not committed.
 
 ## Next
 - Year-end prices: pushed 2026-12-07 (69e6d1f); the live site serves the new code and data (checked: files, and a
   screenshot of the live 四条大宮 card on a fake 12/20). Test on the phone: 四条大宮駅前店 (Jankara) card, and the plan
-  set to 12/20; 恵比寿南 (Big Echo) card. Next weekly crawl Mon 2026-12-14 should pass now.
+  set to 12/20; 恵比寿南 (Big Echo) card. The 12-14 crawl failed (fixed, see Done); a full run was started by hand.
+  "12/18以降" tabs have no end date: those shops show year-end prices until a later crawl reads a new tab.
   /ponytail-review on the diff before the device test. After 2027-01-11 most Big Echo pages should return to normal
   tables: check the first January crawl. The monthly Manekineko / Karaoke-kan refresh missed 12-07: run
   `npm run crawl` (all chains) or tick "all chains" on the Actions tab once.
