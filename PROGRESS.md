@@ -93,7 +93,14 @@
   /ponytail-review on the diff before the device test. After 2027-01-11 most Big Echo pages should return to normal
   tables: check the first January crawl.
 - Karaoke-kan: the 12-17 crawl warned that 190 of 195 shops' price images changed (new and gone image URLs). The
-  hand-entered prices may no longer match (year-end images?). Not looked at yet.
+  hand-entered prices may no longer match (year-end images?). Checked 9 shops on 2026-12-17:
+  - 17, 100, 167, 190, 1: the page no longer shows the price sheets. Instead it shows a notice image, "{from}〜{to}
+    までの料金につきましては、店舗に直接お問い合わせください", with a period per shop: 17 and 100 12/4〜1/3, 167 12/1〜1/11,
+    190 11/27〜1/7, 1 11/27〜1/11. The old sheets still exist at their URLs (hidden), except 167's, which changed.
+    So the app shows normal prices that these shops say don't hold now (some since 11/27).
+  - 222 松本公園通り店: same sheets, re-saved. One cell differs: night free time 金・土・祝前日 学生 is ¥2,280 on the
+    sheet, ¥2,080 in manual-prices.json.
+  - 230, 75: unchanged (the crawl didn't warn about 230, 75, 76, 231, 220).
 - run.js ">20%" log: add `dates` to the comparison key so dated rows aren't compared with normal ones.
 - Weekly crawl: the run by hand on 2026-11-21 passed (nothing refused, so keeping last run's records is still untried on
   GitHub). It logged >20% price moves at 3 Jankara shops (JR奈良店, 大街道店, 大街道二番町通り店) and 64 Big Echo shops, and
