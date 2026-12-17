@@ -112,6 +112,19 @@ export function priceProblems(prices) {
   return [...new Set(p)];
 }
 
+// A shop page with no position yet (new まねきねこ 狸小路4丁目店, 2026-12-14: no map at all) can't go on the map: leave
+// that pin out with a warning instead of stopping the save; it appears once its page has a map. Never look the address
+// up (a guessed position). A shop with prices, or a position outside Japan, still blocks in run.js.
+export function dropUnplaced(shops) {
+  const warnings = [];
+  const placed = shops.filter(s => {
+    if (s.lat != null || s.lng != null || s.prices.length) return true;
+    warnings.push(`${s.source_url} (${s.name}): no map position on its page yet — left out until it has one`);
+    return false;
+  });
+  return { shops: placed, warnings };
+}
+
 // A site redesign can show up as shops quietly losing their prices: more than 10% fewer priced shops than last run
 // fails it. Shops that are pins because their page couldn't be read (Jankara and Big Echo price_error) count as lost.
 // Only a page that says its prices don't hold for a period (年末年始 "特別料金 詳細は店員に": special_period, or Big

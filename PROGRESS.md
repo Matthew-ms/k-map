@@ -78,6 +78,11 @@
   年末年始 rule, 10% limit). Live crawl of areas 10 and 12: 46/46 priced; 70 and 96 dated 12/18〜 (80 and 130 rows),
   207 dated 12/18〜1/3 with its two 閉店 rows skipped. With 以降 broken, 70 and 96 became pins and the area had 0 errors.
   That partial data/shops.json was not committed.
+  The all-chains run by hand (49408165318, 12-14) then read Jankara 214/214, Big Echo 108 priced, Karaoke-kan 195, but
+  failed on one new Manekineko shop, 狸小路4丁目店, whose page has no map or coordinates yet. Now a pin with no prices
+  and no position is left out with a warning (common.js `dropUnplaced`; it counts as removed in the 10% check) and
+  appears once its page has a map; no address lookup. A priced shop without a position, or one outside Japan, still
+  blocks. Test failed with the rule broken on purpose.
 
 ## Next
 - Year-end prices: pushed 2026-12-07 (69e6d1f); the live site serves the new code and data (checked: files, and a

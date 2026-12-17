@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { keepLastGood, pricedDrop, priceProblems } from '../crawler/common.js';
+import { keepLastGood, pricedDrop, priceProblems, dropUnplaced } from '../crawler/common.js';
 
 const shop = (id, fetched_at = '2026-11-02') => ({ id: `jankara-${id}`, brand: 'jankara', source_url: `https://jankara.ne.jp/shop/${id}/`, fetched_at });
 const prev = Array.from({ length: 20 }, (_, i) => shop(i + 1));
@@ -46,6 +46,13 @@ test('shops turned into pins (page not readable) count as lost: more than 10% of
   assert.match(run(11, 'unknown date tab "年末年始料金"'), /fell from 100 to 89/);
   assert.equal(run(11, '年末年始の料金表を読み取れない'), null);
   assert.equal(pricedDrop(was, [...Array(80).fill(priced), ...Array(20).fill({ prices: [], special_period: {} })]), null);
+});
+
+test('a pin whose page gives no position is left out with a warning; a priced shop is not (狸小路4丁目店, 2026-12-14)', () => {
+  const pin = { source_url: 'u', name: '狸小路4丁目店', lat: null, lng: null, prices: [] };
+  const r = dropUnplaced([pin, { ...pin, name: 'ok', lat: 43.05, lng: 141.35 }, { ...pin, name: 'priced', prices: [{}] }]);
+  assert.deepEqual(r.shops.map(s => s.name), ['ok', 'priced']); // priced without a position still fails run.js's check
+  assert.match(r.warnings[0], /狸小路4丁目店.*no map position/);
 });
 
 test('price checks: a row with no slot is reported (Jankara then makes the shop a pin)', () => {

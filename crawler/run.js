@@ -4,7 +4,7 @@
 //   --areas       Jankara only: these area ids (writes only those Jankara shops!)
 //   --allow-drop  write even if many shops of a chain disappeared since the last run
 import { existsSync, readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
-import { UA, isMachine, keepLastGood, priceProblems, pricedDrop } from './common.js';
+import { UA, isMachine, keepLastGood, priceProblems, pricedDrop, dropUnplaced } from './common.js';
 import * as jankara from './jankara.js';
 import * as bigecho from './bigecho.js';
 import * as manekineko from './manekineko.js';
@@ -64,7 +64,9 @@ for (const [b, r] of results) {
   const priced = r.shops.filter(s => s.prices.length).length;
   console.log(`${b}: ${r.shops.length} shops${WITH_PRICES.has(b) ? ` (${priced} with prices)` : ''}${r.kept ? `, ${r.kept} kept from the last good run` : ''}${r.errors.length ? `, ${r.errors.length} failed` : ''}`);
 }
-const shops = [...byId.values()];
+const unplaced = dropUnplaced([...byId.values()]);
+warnings.push(...unplaced.warnings);
+const shops = unplaced.shops;
 // --offline re-parses saved pages: nothing was fetched today, so keep the dates from when the page was really fetched.
 if (offline === true) for (const s of shops) {
   const p = prev.find(x => x.id === s.id);
@@ -105,7 +107,7 @@ const before = new Map(prev.map(s => [s.id, s]));
 const key = r => `${r.party}|${r.plan}|${r.period}|${r.name}|${r.slot}|${r.day}|${r.customer}|${r.drinks_included}`;
 for (const b of brands) {
   const was = prev.filter(s => s.brand === b), now = shops.filter(s => s.brand === b);
-  const removed = was.filter(s => !byId.has(s.id));
+  const removed = was.filter(s => !now.some(x => x.id === s.id));
   const moves = now.filter(s => before.has(s.id)).flatMap(s => {
     const old = new Map(before.get(s.id).prices.map(r => [key(r), r.yen]));
     return s.prices.filter(r => r.yen && old.get(key(r)) && Math.abs(r.yen - old.get(key(r))) / old.get(key(r)) > 0.2)
