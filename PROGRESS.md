@@ -87,11 +87,13 @@
 ## Next
 - Year-end prices: pushed 2026-12-07 (69e6d1f); the live site serves the new code and data (checked: files, and a
   screenshot of the live 四条大宮 card on a fake 12/20). Test on the phone: 四条大宮駅前店 (Jankara) card, and the plan
-  set to 12/20; 恵比寿南 (Big Echo) card. The 12-14 crawl failed (fixed, see Done); a full run was started by hand.
+  set to 12/20; 恵比寿南 (Big Echo) card. The 12-14 crawl failed (fixed, see Done); the all-chains run by hand on
+  2026-12-17 (50050976224) passed: data 74bcf35, live site checked (1,582 shops, 70/96/207 with year-end rows).
   "12/18以降" tabs have no end date: those shops show year-end prices until a later crawl reads a new tab.
   /ponytail-review on the diff before the device test. After 2027-01-11 most Big Echo pages should return to normal
-  tables: check the first January crawl. The monthly Manekineko / Karaoke-kan refresh missed 12-07: run
-  `npm run crawl` (all chains) or tick "all chains" on the Actions tab once.
+  tables: check the first January crawl.
+- Karaoke-kan: the 12-17 crawl warned that 190 of 195 shops' price images changed (new and gone image URLs). The
+  hand-entered prices may no longer match (year-end images?). Not looked at yet.
 - run.js ">20%" log: add `dates` to the comparison key so dated rows aren't compared with normal ones.
 - Weekly crawl: the run by hand on 2026-11-21 passed (nothing refused, so keeping last run's records is still untried on
   GitHub). It logged >20% price moves at 3 Jankara shops (JR奈良店, 大街道店, 大街道二番町通り店) and 64 Big Echo shops, and
