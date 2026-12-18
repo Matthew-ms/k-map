@@ -101,7 +101,8 @@
   - 222 松本公園通り店: same sheets, re-saved. One cell differs: night free time 金・土・祝前日 学生 is ¥2,280 on the
     sheet, ¥2,080 in manual-prices.json.
   - 230, 75: unchanged (the crawl didn't warn about 230, 75, 76, 231, 220).
-  Done 2026-12-18, waiting for the owner's OK before push: a live Karaoke-kan crawl fingerprinted every shown image;
+  Done 2026-12-18; owner OK'd the periods and 222, pushed (debfb92) and checked on the live site (data: 189 periods,
+  182 11/29〜1/11, 222 ¥2,280; the なんば戎橋本店 card in the browser shows the period line, no prices). A live Karaoke-kan crawl fingerprinted every shown image;
   189 of 195 shops show a year-end notice (18 different notices, 17 periods from 11/27〜12/30 to 12/11〜1/11), read
   twice by hand into `data/karaokekan-notices.json` (plus 5 student-offer images and an old summer notice with no
   prices). The crawler gives those shops `special_period`; manual.js dates their typed prices outside it, so the app
