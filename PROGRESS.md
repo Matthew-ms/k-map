@@ -101,6 +101,15 @@
   - 222 松本公園通り店: same sheets, re-saved. One cell differs: night free time 金・土・祝前日 学生 is ¥2,280 on the
     sheet, ¥2,080 in manual-prices.json.
   - 230, 75: unchanged (the crawl didn't warn about 230, 75, 76, 231, 220).
+  Done 2026-12-18, waiting for the owner's OK before push: a live Karaoke-kan crawl fingerprinted every shown image;
+  189 of 195 shops show a year-end notice (18 different notices, 17 periods from 11/27〜12/30 to 12/11〜1/11), read
+  twice by hand into `data/karaokekan-notices.json` (plus 5 student-offer images and an old summer notice with no
+  prices). The crawler gives those shops `special_period`; manual.js dates their typed prices outside it, so the app
+  says "{from}〜{to}は特別料金です。料金は店頭でご確認ください" and the prices return the day after. 182 なんば戎橋本店's
+  notice says "〜2026年1月11日" (site typo): read as 2027-01-11. 222's ¥2,080 → ¥2,280 and its new image SHA-1s.
+  No Karaoke-kan warnings left. Tests 61 (each new rule failed once broken). Screenshots (Chromium, ja) of
+  なんば戎橋本店 on 12/18 (period line, no prices) and 1/12 (prices back).
+  Not verified: the real phone. The card says "特別料金です", while Karaoke-kan only says to ask the shop.
 - run.js ">20%" log: add `dates` to the comparison key so dated rows aren't compared with normal ones.
 - Weekly crawl: the run by hand on 2026-11-21 passed (nothing refused, so keeping last run's records is still untried on
   GitHub). It logged >20% price moves at 3 Jankara shops (JR奈良店, 大街道店, 大街道二番町通り店) and 64 Big Echo shops, and

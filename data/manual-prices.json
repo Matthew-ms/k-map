@@ -27828,12 +27828,12 @@
   ]
  },
  "karaokekan-222": {
-  "checked_on": "2026-11-01",
+  "checked_on": "2026-12-18",
   "source": "https://karaokekan.jp/shop/detail/222",
   "drinks_included": true,
   "images": {
-   "https://karaokekan.net/shop2price/image/222/0": "1f573942da2c05455702d05d4d2c86f9cf8c1c46",
-   "https://karaokekan.net/shop2price/image/222/3": "62bcfcdf2877fed388e2cb95256b0a70a0296709",
+   "https://karaokekan.net/shop2price/image/222/0": "ad58eb36fad6ac16c88dd4679a7e9e7d308a1d0b",
+   "https://karaokekan.net/shop2price/image/222/3": "41ab2aef482ca8de149b0a432256f9a21d331444",
    "https://karaokekan.net/shop2price/image/222/6": "743a47ed953b16c98c51a1ae77e5715d682ee107"
   },
   "days": {
@@ -27953,7 +27953,7 @@
     "days": "late",
     "student": [
      1880,
-     2080
+     2280
     ],
     "member": [
      2080,

@@ -2,6 +2,7 @@
 // the crawler can't read (Manekineko: PDFs in a folder robots.txt closes to crawlers; Karaoke-kan: images).
 // Merged on every run.
 import { existsSync, readFileSync } from 'node:fs';
+import { outsidePeriod } from './common.js';
 
 const FILE = new URL('../data/manual-prices.json', import.meta.url);
 const STALE_DAYS = 90;
@@ -46,7 +47,9 @@ export function applyManual(shops) {
     const shop = byId.get(id);
     if (!shop) { warnings.push(`manual prices for unknown shop ${id}`); continue; }
     Object.assign(shop, {
-      prices: expandManual(entry),
+      // A stated special period (Karaoke-kan's year-end notice in place of its price sheets): the typed prices hold
+      // before and after it, not during it.
+      prices: shop.special_period ? outsidePeriod(expandManual(entry), shop.special_period) : expandManual(entry),
       notes: entry.notes ?? [],
       prices_as_of: entry.checked_on,
       price_url: shop.price_url ?? entry.source, // the live link: if it differs from manual.source, the sheet was replaced

@@ -16,6 +16,12 @@ export function nearYmd(m, d, ref = today()) {
   return `${year}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 export const nextDay = ymd => new Date(Date.parse(ymd) + 864e5).toISOString().slice(0, 10);
+// A shop's normal (undated) rows hold before and after a stated special period, not during it.
+export function outsidePeriod(rows, { from, to }) {
+  const before = new Date(Date.parse(from) - 864e5).toISOString().slice(0, 10);
+  for (const r of rows) if (!r.dates) r.dates = [`~${before}`, `${nextDay(to)}~`];
+  return rows;
+}
 
 // Period for a slot, from its start hour (used when the site doesn't name one).
 export const periodOf = slot => { const h = +slot?.slice(0, 2); return h >= 5 && h < 10 ? '朝' : h >= 10 && h < 19 ? '昼' : h >= 19 && h < 22 ? '夜' : '深夜'; };

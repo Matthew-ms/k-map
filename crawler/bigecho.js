@@ -4,7 +4,7 @@
 // and a table it can't place is skipped and reported, never guessed.
 import * as cheerio from 'cheerio';
 import { existsSync, readFileSync } from 'node:fs';
-import { get, text as rawText, today, periodOf, parseSlot, normalizeMachine, isMachine, nearYmd, nextDay } from './common.js';
+import { get, text as rawText, today, periodOf, parseSlot, normalizeMachine, isMachine, nearYmd, outsidePeriod } from './common.js';
 
 // NFKC: half-width katakana ("ﾌﾘｰﾀｲﾑ") and full-width digits ("３０分", "１８：００") become ordinary characters.
 const text = el => rawText(el).normalize('NFKC');
@@ -218,11 +218,7 @@ export function parseShopPage(html, hours, ref = today()) {
   const info$ = $('.shop-detail').clone();
   info$.find('style, script').remove();
   const special_period = prices.some(r => r.dates) ? null : specialPeriod(text(info$), ref);
-  if (special_period) {
-    const { from, to } = special_period;
-    const before = new Date(Date.parse(from) - 864e5).toISOString().slice(0, 10);
-    for (const r of prices) if (!r.dates) r.dates = [`~${before}`, `${nextDay(to)}~`];
-  }
+  if (special_period) outsidePeriod(prices, special_period);
 
   const info = label => $('dt').filter((_, e) => text($(e)) === label).first().next();
   return {

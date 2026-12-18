@@ -36,3 +36,7 @@ One line per decision and why.
 - 2026-12-07 Big Echo: a page saying "M/D~M/D 特別料金" / "料金が…異なる場合" (in the price tab or the shop info) keeps its own tables only outside that period, and the card says "特別料金・店頭で確認" — those pages give no special prices.
 - 2026-12-07 Big Echo: a year-end table the reader can't place empties the shop's prices — its normal tables would otherwise show on the special days.
 - 2026-12-07 Drop check: shops that lost prices to a stated year-end period (special_period, or 年末年始 tables unread) don't count as lost — the guard is for site redesigns, and these would block every weekly run until January.
+- 2026-12-14 Jankara: a shop page that loaded but can't be read becomes a pin with price_error (refused fetches stay errors), and the 10% drop check counts such pins as lost — one odd page stopped the whole weekly save twice.
+- 2026-12-14 Jankara: a slot that isn't two times ("19時～閉店" in a 24時間営業 shop) skips that row; 閉店 is never guessed.
+- 2026-12-17 A pin-only shop whose page gives no position yet is left out with a warning; positions are never looked up from the address (a guessed position).
+- 2026-12-18 Karaoke-kan year-end notices ("{from}〜{to}までの料金につきましては、店舗に直接お問い合わせください" in place of the price sheets) are read by hand into data/karaokekan-notices.json by SHA-1; the typed prices stay off for those days — the shops say the sheets don't hold then. 182's "〜2026年1月11日" is read as 2027-01-11 (the site's typo; the start is 2026-11-29).

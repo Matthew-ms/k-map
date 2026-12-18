@@ -3,7 +3,7 @@
 // those images changes. Shop list: the sitemap's /shop/detail/{id} pages; coordinates from each page's Google Maps embed.
 import * as cheerio from 'cheerio';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { get, text, today } from './common.js';
 
 // The 機種 field lists models after a family label ("JOYSOUND" / "X1 MAX GO MAX2"); names contain spaces, so
@@ -74,26 +74,54 @@ export async function crawl({ offline = false } = {}) {
       images.set(id, page.price_images);
     } catch (e) { if (!/HTTP 404|ENOENT/.test(e.message)) errors.push(`${url}: ${e.message}`); } // 404 (or never cached because of it): in the sitemap but closed
   }
-  return { shops, errors, warnings: offline === true ? [] : await imageChanges(images) };
+  const { warnings, periods } = await imageChanges(images, { offline });
+  for (const s of shops) if (periods.has(s.id)) s.special_period = periods.get(s.id); // manual.js keeps the typed prices out of it
+  return { shops, errors, warnings };
+}
+
+// Images read by hand that aren't price sheets (data/karaokekan-notices.json, by SHA-1): a year-end notice
+// "{from}〜{to}までの料金につきましては、店舗に直接お問い合わせください" in place of the sheets ({ from, to }), or an image
+// with no prices at all ({ none: what it shows }, e.g. the カラ館ゼロ student offer).
+const NOTICES = new URL('../data/karaokekan-notices.json', import.meta.url);
+const NOTICE_TEXT = '料金につきましては、店舗に直接お問い合わせください';
+
+// One shop: the images its page shows now ([{ url, sha }]) against the ones its prices were typed from ({ url: sha }).
+// → { changes: [what needs a re-read], period }. A sheet only renumbered (same SHA-1, new URL) is unchanged; sheets
+// hidden behind a notice are expected; an unknown image or a changed sheet needs someone to read it.
+export function judgeImages(shown, typed, notices) {
+  const typedSha = new Set(Object.values(typed));
+  const dated = shown.map(i => notices[i.sha]).filter(n => n?.from);
+  const changes = [];
+  for (const { url, sha } of shown) {
+    if (!sha) changes.push(`unreadable ${url}`);
+    else if (typed[url] && typed[url] !== sha) changes.push(`changed ${url}`);
+    else if (!typedSha.has(sha) && !notices[sha]) changes.push(`new ${url} (sha1 ${sha})`);
+  }
+  if (!dated.length) for (const url of Object.keys(typed)) if (!shown.some(i => i.sha === typed[url] || i.url === url)) changes.push(`gone ${url}`);
+  if (new Set(dated.map(n => `${n.from}~${n.to}`)).size > 1) changes.push(`notices with different periods (${dated.map(n => `${n.from}~${n.to}`).join(', ')})`);
+  const period = dated.length ? { from: dated[0].from, to: dated[0].to, text: `${dated[0].from}〜${dated[0].to}までの${NOTICE_TEXT}（料金表の画像より）` } : null;
+  return { changes, period: changes.some(c => c.startsWith('notices')) ? null : period };
 }
 
 // Hand-entered shops (data/manual-prices.json) keep the SHA-1 of each price image they were typed from. A new, missing
 // or changed image means the prices may have changed: warn, so someone re-reads the image and updates the entry.
-export async function imageChanges(images) {
+export async function imageChanges(images, { offline = false } = {}) {
   const manual = JSON.parse(readFileSync(new URL('../data/manual-prices.json', import.meta.url), 'utf8'));
-  const warnings = [];
+  const notices = existsSync(NOTICES) ? JSON.parse(readFileSync(NOTICES, 'utf8')) : {};
+  const warnings = [], periods = new Map();
   for (const [key, entry] of Object.entries(manual)) {
     const id = key.match(/^karaokekan-(\d+)$/)?.[1];
     if (!id || !entry.images || !images.has(id)) continue;
-    const now = images.get(id), typed = Object.keys(entry.images);
-    const changed = [...now.filter(u => !typed.includes(u)).map(u => `new ${u}`), ...typed.filter(u => !now.includes(u)).map(u => `gone ${u}`)];
-    for (const url of typed.filter(u => now.includes(u))) {
+    const shown = [];
+    for (const url of images.get(id)) {
       try {
-        const img = await get(url, `karaokekan-price-${id}-${url.split('/').pop()}.jpg`, { binary: true }); // always fresh
-        if (createHash('sha1').update(img).digest('hex') !== entry.images[url]) changed.push(`changed ${url}`);
-      } catch (e) { changed.push(`unreadable ${url}: ${e.message}`); }
+        const img = await get(url, `karaokekan-price-${id}-${url.split('/').pop()}.jpg`, { binary: true, offline });
+        shown.push({ url, sha: createHash('sha1').update(img).digest('hex') });
+      } catch { shown.push({ url, sha: null }); }
     }
-    if (changed.length) warnings.push(`Karaoke-kan ${key}: price image ${changed.join(', ')} — re-check the hand-entered prices (${entry.source})`);
+    const { changes, period } = judgeImages(shown, entry.images, notices);
+    if (period) periods.set(key, period);
+    if (changes.length) warnings.push(`Karaoke-kan ${key}: price image ${changes.join(', ')} — re-check the hand-entered prices (${entry.source})`);
   }
-  return warnings;
+  return { warnings, periods };
 }
