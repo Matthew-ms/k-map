@@ -26,9 +26,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:#d9d9de}
   font:500 15px/1.4 var(--font);font-variant-numeric:tabular-nums;display:flex;flex-direction:column;margin:auto}
 #app.lt{color-scheme:light}#app.dk{color-scheme:dark}
 #app[data-look=b]{--font:Nunito,"Zen Maru Gothic","PingFang TC","Microsoft JhengHei",sans-serif;--num:var(--font);--radius:18px;
-  --ground:light-dark(#eaf1f1,#0f1a1c);--surface:light-dark(#fff,#1b292c);--ink:light-dark(#12292d,#e9f3f3);--muted:light-dark(#4c6569,#9fb5b8);--line:light-dark(#e0e9e9,#2c3d40);
-  --action:light-dark(#0b6d78,#7fdbe2);--on-action:light-dark(#fff,#04282c);--due:#d98a00;
-  --win:#0a4650;--win-ink:#fff;--win-muted:#b3dadd;--m-land:light-dark(#e3ecea,#1a2a2d);--m-block:light-dark(#d9e5e2,#203235);--m-road:light-dark(#fff,#33484c);--m-main:light-dark(#fff,#466064);--m-water:light-dark(#a9d8e2,#123f4b);--m-text:light-dark(#5b7276,#94abae);--pin:var(--surface);--pin-ink:var(--ink)}
+  /* every shade comes from the theme: a hue and how strong it is */
+  --ground:light-dark(oklch(0.955 calc(0.014*var(--chr)) var(--hue)),oklch(0.205 calc(0.018*var(--chr)) var(--hue)));--surface:light-dark(#fff,oklch(0.265 calc(0.022*var(--chr)) var(--hue)));--ink:light-dark(oklch(0.265 calc(0.035*var(--chr)) var(--hue)),oklch(0.955 calc(0.01*var(--chr)) var(--hue)));--muted:light-dark(oklch(0.48 calc(0.03*var(--chr)) var(--hue)),oklch(0.76 calc(0.025*var(--chr)) var(--hue)));--line:light-dark(oklch(0.925 calc(0.012*var(--chr)) var(--hue)),oklch(0.35 calc(0.022*var(--chr)) var(--hue)));--action:light-dark(oklch(0.45 calc(0.125*var(--chr)) var(--hue)),oklch(0.83 calc(0.09*var(--chr)) var(--hue)));--on-action:light-dark(#fff,oklch(0.25 calc(0.06*var(--chr)) var(--hue)));--due:#d98a00;--win:oklch(0.35 calc(0.085*var(--chr)) var(--hue));--win-ink:#fff;--win-muted:oklch(0.86 calc(0.045*var(--chr)) var(--hue));--m-land:light-dark(oklch(0.93 calc(0.01*var(--chr)) var(--hue)),oklch(0.27 calc(0.02*var(--chr)) var(--hue)));--m-block:light-dark(oklch(0.905 calc(0.013*var(--chr)) var(--hue)),oklch(0.3 calc(0.022*var(--chr)) var(--hue)));--m-road:light-dark(#fff,oklch(0.385 calc(0.024*var(--chr)) var(--hue)));--m-main:light-dark(#fff,oklch(0.47 calc(0.028*var(--chr)) var(--hue)));--m-water:light-dark(#a9d8e2,#123f4b);--m-text:light-dark(oklch(0.5 calc(0.025*var(--chr)) var(--hue)),oklch(0.75 calc(0.025*var(--chr)) var(--hue)));--pin:var(--surface);--pin-ink:var(--ink)}
 
 /* ===== Shared parts ===== */
 #app button,#app input{font:inherit;color:inherit}#app button{border:0;background:none;padding:0;cursor:pointer;text-align:inherit}
@@ -94,6 +93,7 @@ details summary .i{width:16px;height:16px;transition:transform .2s}details[open]
 @media(prefers-reduced-motion:reduce){#app *,#app *::before{animation:none!important;transition:none!important}}
 
 /* ===== Tile board ===== */
+.sw{width:20px;height:20px;border-radius:50%;background:oklch(.45 calc(.125*var(--chr)) var(--hue))}
 .huge .mk,.mid .mk{font-size:14px!important;font-weight:700;vertical-align:.7em;letter-spacing:0}.huge .mk{font-size:17px!important;vertical-align:1.1em}
 #app h1,#app h2{word-break:auto-phrase;text-wrap:balance}
 [data-look=b] .tile>.rowx>b,[data-look=b] .tile>b{white-space:nowrap}
@@ -143,11 +143,12 @@ const NOW=20*60+10,NOWD='2026-12-23';
 
 /* ---------- State ---------- */
 const HV=()=>{const l=typeof st==='undefined'?'a':st.look;return l==='a'?{x:392,y:288,z:.5}:l==='c'?{x:392,y:440,z:.56}:{x:392,y:430,z:.56}};
+const TH={blue:['青',252,1],teal:['青緑',205,.75],violet:['紫',300,1],pink:['ピンク',355,1],gray:['グレー',260,.12]};
 const load=(()=>{try{return JSON.parse(sessionStorage.kmapBoard)}catch{return null}})()||{};
-let st;st={look:'b',dark:false,scr:'home',shop:null,from:null,pop:null,at:'now',mode:'30',chain:null,n:1,ty:'sm',plan:{d:NOWD,s:'20:30',bl:4,mode:'time',free:null,shop:null},
+let st;st={look:'b',theme:'blue',dark:false,scr:'home',shop:null,from:null,pop:null,at:'now',mode:'30',chain:null,n:1,ty:'sm',plan:{d:NOWD,s:'20:30',bl:4,mode:'time',free:null,shop:null},
  fb:[],fm:[],cap:null,q:'',col:null,party:null,h:0,open:null,view:HV(),area:false,loc:true,go:false,car:0,...load};
 const app=document.getElementById('app');
-window.__st=()=>st;const save=()=>{try{sessionStorage.kmapBoard=JSON.stringify({look:st.look,dark:st.dark})}catch{}};
+window.__st=()=>st;const save=()=>{try{sessionStorage.kmapBoard=JSON.stringify({theme:st.theme,dark:st.dark})}catch{}};
 
 /* ---------- Prices (same rules as the app, simplified) ---------- */
 const hol=d=>{const w=new Date(d).getUTCDay();return w===0||w>4||d==='2026-12-31'};
@@ -175,7 +176,7 @@ function total(s=S.find(x=>x.id===st.plan.shop)){ if(!s)return null;const p=st.p
   return{s,per:miss?null:per,part:per,miss,bl,lines:L,cheap:cheap&&!miss&&cheap.o.y<per?cheap:null}}
 
 /* ---------- Pieces ---------- */
-const IC={search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',filter:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>',back:'<path d="m15 5-7 7 7 7"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',place:'<path d="M12 21c-4-5-7-8-7-11.500a7 7 0 0 1 14 0C19 13 16 16 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',map:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>',ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>',tel:'<path d="M5 3h4l2 5-2.500 1.500a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>',loc:'<circle cx="12" cy="12" r="3.500"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="7"/>',down:'<path d="m6 9 6 6 6-6"/>',minus:'<path d="M6 12h12"/>',plus:'<path d="M6 12h12M12 6v12"/>',list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>',warn:'<path d="M12 4 2.500 20h19zM12 10v4M12 17h.01"/>',check:'<path d="m5 12 5 5 9-10"/>',go:'<path d="m9 5 7 7-7 7"/>'};
+const IC={search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',filter:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M10.300 3h3.400l.6 2.600 1.900 1.100 2.500-.8 1.700 3-1.900 1.800v2.200l1.900 1.800-1.700 3-2.500-.8-1.900 1.100-.6 2.600h-3.400l-.6-2.600-1.900-1.100-2.500.8-1.700-3 1.900-1.800v-2.200L3.600 8.900l1.700-3 2.500.8 1.900-1.100z"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>',back:'<path d="m15 5-7 7 7 7"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',place:'<path d="M12 21c-4-5-7-8-7-11.500a7 7 0 0 1 14 0C19 13 16 16 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',map:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>',ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>',tel:'<path d="M5 3h4l2 5-2.500 1.500a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>',loc:'<circle cx="12" cy="12" r="3.500"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="7"/>',down:'<path d="m6 9 6 6 6-6"/>',minus:'<path d="M6 12h12"/>',plus:'<path d="M6 12h12M12 6v12"/>',list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>',warn:'<path d="M12 4 2.500 20h19zM12 10v4M12 17h.01"/>',check:'<path d="m5 12 5 5 9-10"/>',go:'<path d="m9 5 7 7-7 7"/>'};
 const I=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const D=(b,s)=>`<span class="d${s?' s':''}${b==='m'?' dkm':''}" style="--c:var(--${b})">${BR[b][1]}</span>`;
 const ib=(act,ic,l,c='')=>`<button class="ib ${c}" data-act="${act}" aria-label="${l}">${I(ic)}</button>`;
@@ -234,7 +235,7 @@ const areaB=t=>st.area?`<button class="area" style="top:${t}px" data-act="area">
 
 /* ---------- Look 2: tile board ---------- */
 function B(){const s=S.find(x=>x.id===st.shop),t=total();const c30=rank('30',null).full,cf=rank('free',null).full,x=c30[0],f=cf[0];
-  const board=`<div class="top"><h1>なんば・心斎橋</h1>${ib('pop:search','search','店舗を検索')}${ib('pop:filter','filter','絞り込み')}${ib('pop:lang','globe','言語')}</div>
+  const board=`<div class="top"><h1>なんば・心斎橋</h1>${ib('pop:search','search','店舗を検索')}${ib('pop:filter','filter','絞り込み')}${ib('pop:set','gear','設定')}</div>
   <div class="board"><button class="tile deep" style="grid-row:1;grid-column:1/-1" data-act="go30"><b>${title()} · 30分</b>${x?`<span class="rowx" style="margin:auto 0 2px;align-items:flex-end"><span class="huge">${P(x.o,1)}</span><span class="run">${c30.slice(1,3).map((q,i)=>`<span><span class="mu">${i+2}</span><span class="ell f1">${q.s.n}</span><b>${yen(q.o.y)}</b></span>`).join('')}</span></span><span class="rowx">${D(x.s.b,1)}<b class="ell">${x.s.n}</b><span class="mu">徒歩${x.s.w}分</span>${x.o.d1?'<span class="d1">+1D</span>':''}</span>`:'<span class="mu">料金なし</span>'}</button><button class="chip whoc" data-act="pop:who" aria-label="だれと：${who()}">${who()}${I('down')}</button>
   <button class="tile" style="grid-column:1/-1;padding:0!important" data-act="gomap" aria-label="地図">${mapH('dots')}<span class="chip" style="position:absolute;left:8px;bottom:8px;background:var(--surface)!important;min-height:36px">${I('map')}地図 ${shown().length}店</span></button>
   <button class="tile" style="grid-column:span 2" data-act="gofree"><span class="rowx"><b class="f1">フリータイム</b>${I('go')}</span>${f?`<span class="mid" style="margin-top:auto">${P(f.o,1)}</span><b class="ell">${f.s.n}</b><span class="mu">${f.o.sl[1].split('–')[1]}まで · 徒歩${f.s.w}分</span>`:'<span class="mu">いまの料金なし</span>'}</button>
@@ -250,7 +251,7 @@ function B(){const s=S.find(x=>x.id===st.shop),t=total();const c30=rank('30',nul
 /* ---------- Small sheets, shared ---------- */
 function pop(){const k=st.pop;if(!k)return'';let h,b,f='',full='';
   if(k==='who'){h='だれと行く？';b=`<div class="rowx"><span class="lbl f1">人数</span>${step('n',st.n,st.n+'名',1,20)}</div><p class="mu">1名は1名料金、2名以上はグループ料金で計算</p><div class="lbl">区分</div><div class="chips">${tys('ty',st.ty)}</div>${st.look==='c'?`<button class="second" style="width:100%" data-act="pop:lang">${I('globe')}言語</button>`:''}`}
-  if(k==='lang'){h='言語';b=`<div class="chips">${chip('lang','ja','日本語',1)}${chip('lang','en','English')}${chip('lang','zh','繁體中文')}</div>`}
+  if(k==='set'){h='設定';b=`<div class="lbl rowx" style="gap:6px">${I('globe')}言語 · Language</div><div class="chips">${chip('lang','ja','日本語',1)}${chip('lang','en','English')}${chip('lang','zh','繁體中文')}</div><div class="lbl" style="margin-top:12px">テーマの色</div><div class="chips">${Object.entries(TH).map(([k,[n,hu,c]])=>chip('theme',k,`<i class="sw" style="--hue:${hu};--chr:${c}"></i>${n}`,st.theme===k)).join('')}</div>`}
   if(k==='filter'){h='絞り込み';b=`<div class="lbl">ブランド</div><div class="chips">${Object.keys(BR).map(q=>chip('fb',q,D(q,1)+BR[q][0]+' '+S.filter(s=>s.b===q).length,st.fb.includes(q))).join('')}</div><div class="lbl">機種</div><div class="chips">${['DAM','JOYSOUND'].map(q=>chip('fm',q,q+'系すべて',st.fm.includes(q))).join('')}</div><div class="lbl">上限料金 <span class="mu" style="font-weight:500">いまの30分・${who()}</span></div><div class="chips">${[0,200,300,500].map(q=>chip('cap',q,q?q+'円以下':'指定なし',(st.cap||0)===q)).join('')}</div>`;f=`<div class="foot"><button class="second" data-act="reset">リセット</button><button class="main" data-act="close" ${shown().length?'':'disabled style="opacity:.45"'}>${shown().length}店を表示</button></div>`}
   if(k==='search'){full='full';h='店舗を検索';b=`<label class="inp">${I('search')}<input id="q" type="search" placeholder="店名・地名・チェーン名" value="${st.q.replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`)}" aria-label="店舗を検索" autocomplete="off"></label><div id="hits">${hits()}</div>`}
   return`<div class="veil" data-act="close"></div><section class="pop ${full}" role="dialog" aria-label="${h}"><header><h2>${h}</h2>${ib('close','x','閉じる')}</header><div class="scroll pad col g12" style="padding-bottom:20px">${b}</div>${f}</section>`}
@@ -265,7 +266,7 @@ const glide=()=>{size();const t0=performance.now(),f=()=>{lay();performance.now(
 let tm,back0=null;
 function toast(m){app.querySelector('.toast')?.remove();app.insertAdjacentHTML('beforeend',`<div class="toast" role="status">${m}</div>`);clearTimeout(tm);tm=setTimeout(()=>app.querySelector('.toast')?.remove(),2600)}
 function draw(){const keep={};app.querySelectorAll('[data-keep]').forEach(e=>keep[e.dataset.keep]=e.scrollTop);const cx=app.querySelector('.car')?.scrollLeft,chx=[...app.querySelectorAll('.chips.x')].map(e=>e.scrollLeft),op=[...app.querySelectorAll('details')].map(d=>d.open),had=app.querySelector('.pop'),ps=had?.querySelector('.scroll').scrollTop;
-  app.dataset.look=st.look;app.className=(st.dark?'dk':'lt')+(st.go?' go':'');
+  app.dataset.look=st.look;{const[,h,c]=TH[st.theme];app.style.setProperty('--hue',h);app.style.setProperty('--chr',c)}app.className=(st.dark?'dk':'lt')+(st.go?' go':'');
   app.innerHTML=B()+pop();size();
   if(!st.go){app.querySelectorAll('[data-keep]').forEach(e=>keep[e.dataset.keep]&&(e.scrollTop=keep[e.dataset.keep]));app.querySelectorAll('details').forEach((d,i)=>d.open=!!op[i]);app.querySelectorAll('.chips.x').forEach((e,i)=>e.scrollLeft=chx[i]||0);const c=app.querySelector('.car');if(c&&cx)c.scrollLeft=cx}
   if(had){const p=app.querySelector('.pop');if(p){p.style.animation='none';app.querySelector('.veil').style.animation='none';p.querySelector('.scroll').scrollTop=ps}}
@@ -287,7 +288,7 @@ const X={
  cmpplan(){hist.length=0;go(st.look==='a'?'home':'list',{...LIST,view:LV(.4),chain:null,at:'plan',mode:st.plan.mode==='free'?'free':'30'});if(st.look==='b')hist.push(['home'])},
  fan(v){st.open=v;const s=S.find(x=>x.g===v);st.view={x:s.x,y:s.y,z:.95}},loc(){st.view={x:250,y:600,z:.8}},area(){st.area=false;return`${shown().length}店を表示しています`},zin(){st.view.z=Math.min(1.6,st.view.z*1.35)},zout(){st.view.z=Math.max(.45,st.view.z/1.35)},
  fb(v){const i=st.fb.indexOf(v);i<0?st.fb.push(v):st.fb.splice(i,1)},fm(v){const i=st.fm.indexOf(v);i<0?st.fm.push(v):st.fm.splice(i,1)},cap(v){st.cap=+v||null},reset(){st.fb=[];st.fm=[];st.cap=null;st.chain=null},
- close(){st.pop=null},lang(v){return v==='ja'?'':'英語・中国語は次の段階で描きます'},site(){return'見本のため開きません'},grip(){if(!moved){st.h=(st.h+1)%3;glide()}moved=false}};
+ close(){st.pop=null},theme(v){st.theme=v;save()},lang(v){return v==='ja'?'':'英語・中国語は次の段階で描きます'},site(){return'見本のため開きません'},grip(){if(!moved){st.h=(st.h+1)%3;glide()}moved=false}};
 app.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const[a,arg]=b.dataset.act.split(':');
   if(st.look==='b'&&st.scr==='home'){const r=b.getBoundingClientRect(),q=app.getBoundingClientRect();for(const[k,v]of[['--t',r.top-q.top],['--l',r.left-q.left],['--rr',q.right-r.right],['--bb',q.bottom-r.bottom]])app.style.setProperty(k,Math.max(0,v)+'px')}
   if(a==='grip')return X.grip();let m;if(a==='pop'){st.pop=arg}else m=X[a]?.(b.dataset.v);draw();if(a==='pop'&&arg==='search')app.querySelector('#q')?.focus({preventScroll:true});if(m)toast(m)});
