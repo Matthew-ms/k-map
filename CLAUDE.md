@@ -41,7 +41,8 @@ See DECISIONS.md (why things are the way they are).
 
 ### UI rules (redesign 2026-10, each with its reason)
 - Colour channels never mix: chain colours (Jankara red, Big Echo blue, Manekineko amber, Karaoke-kan green) appear
-  only on pins and chain badges; actions, prices and いま are ink (`--accent`, inverted in dark mode); warnings are
+  only on pins and chain badges; buttons and what is chosen are the theme colour (`--action`, blue by default; since
+  2026-12-24), prices and いま are ink; warnings are
   amber and always written out. Reason: Jankara's red used to also be the action, price and いま colour, so a red
   thing could mean four things.
 - Every tap target is at least 44 px (`--tap`), every text input at least 16 px. Reason: the audit found pins at

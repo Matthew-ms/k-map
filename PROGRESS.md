@@ -84,15 +84,31 @@
   appears once its page has a map; no address lookup. A priced shop without a position, or one outside Japan, still
   blocks. Test failed with the rule broken on purpose.
 
+- **UI redesign part 1, Base (2026-12-24, branch `claude/redesign-1-base-488b4b`, not pushed).** The app keeps its screens, in named
+  colours (5 themes, light and dark), Nunito + Zen Maru Gothic, drawn icons and shared pieces (`ui.js`). Every panel and small sheet
+  is one step back for ←, Escape, Android's Back and the edge swipe. New: `store.js`, `geo.js`, `scripts/check-ui.js`.
+  Two bugs of the old app are gone: sheets no longer reopen scrolled down, and Escape goes one step, not all.
+  Checked: 73 tests; `check-ui.js` 29 of 29, and each check failed once with its function broken on purpose; lowest text contrast 4.80
+  (4.5 needed; the marks were 2.15 and 3.30); pictures in 3 languages, light and dark, 375 and 320 px, blue, violet and pink, and 1,200 px wide;
+  longest name, 20 people, no shop, no location, no price now, empty area; Android emulator (touch, Back, edge swipe, keyboard, map tiles);
+  values saved by the old version read back; offline after one visit.
+  **Not verified on the owner's phone** (planned after parts 3 and 6): iOS Safari, the iPhone's edge swipe, home-screen mode, touch feel.
+  Not measured: screen readers. Typing on the emulator lost letters, but the same happened in the old version (the test tool).
+
 ## Next
+- UI redesign leftovers after part 1 (numbers used in the report): 1 plan card hides a long shop name at 320 px, as before (part 2);
+  2 search and language buttons are 40 px wide at 320 px, as before (part 2); 3 outlines on the old header, map buttons, plan card and
+  the shop card's two icon buttons (parts 2–4); 4 `planSummary` in app.js and `LANG_SHORT` in i18n.js are unused, take out in parts 5 and 2;
+  5 the phone's bar and icon screen are still red (part 6); 6 zoom button tooltips are English (part 3);
+  7 the old colour names in style.css go one part at a time, none after part 6; 8 offline the pins don't merge into bubbles: that add-on is not saved, as before.
 - UI redesign (branch `ui-redesign`, local only, no app code changed): audit and function list in `docs/ui-functions.md`, three looks in
   `docs/ui-preview.html` (made-up prices, simplified price rules, drawn map). Checked in Chromium at 375 and 320 px, light and dark; not on a real
   phone. The owner picked look 2, the tile board (2026-12-23). Every screen in that look is in `docs/ui-board.html` (57 states,
   3 languages, light and dark, 5 theme colours); where each function lives: `docs/ui-functions.md` section 5; the plan: `docs/ui-plan.md`.
   The owner OK'd the plan (2026-12-23). The common rules and six briefs are in `docs/briefs/redesign-*.md`; every function F1–F73 has a
-  part (checked by script). The owner OK'd the briefs and the start of part 1 (2026-12-23). **Part 1 (Base) is being built** in its own session, branch `redesign-1-base`; each later part needs its own yes. Not checked: a real phone, iOS Safari, real map
+  part (checked by script). The owner OK'd the briefs and the start of part 1 (2026-12-23). **Part 1 (Base) is built** (see Done); part 2 (Home) needs the owner's yes. Of the drawing, not checked: a real phone, iOS Safari, real map
   tiles, the phone's keyboard; F18, F71 and F73 can't be drawn and are tested in the app.
-  Bugs found in today's app, not fixed: sheets reopen at the old scroll position; a first load without data or map library shows no message.
+  Bug found in today's app, not fixed (part 2): a first load without data or map library shows no message.
 - Year-end prices: pushed 2026-12-07 (69e6d1f); the live site serves the new code and data (checked: files, and a
   screenshot of the live 四条大宮 card on a fake 12/20). Test on the phone: 四条大宮駅前店 (Jankara) card, and the plan
   set to 12/20; 恵比寿南 (Big Echo) card. The 12-14 crawl failed (fixed, see Done); the all-chains run by hand on

@@ -46,7 +46,7 @@ function periodLine(s, ymd) {
     : t('{from}〜{to}は期間限定の料金です。プランでその日を選ぶと反映されます。', range));
 }
 const OUT = 'target="_blank" rel="noopener"'; // links to other sites
-const officialLink = s => mainButton(`${t('公式サイトで料金を見る')}${icon('ext')}`, `href="${esc(s.price_url ?? s.source_url)}" ${OUT}`);
+const officialLink = s => secondButton(`${t('公式サイトで料金を見る')}${icon('ext')}`, `href="${esc(s.price_url ?? s.source_url)}" ${OUT}`);
 // The shop's own page and Google Maps: 44 px icon buttons beside the name (they used to take a 67 px row above prices).
 const iconLink = (href, label, title, name) => `<a class="icon-link" href="${esc(href)}" ${OUT} aria-label="${title}" title="${title}">${icon(name)}${label}</a>`;
 const shopLink = s => iconLink(s.source_url, t('公式'), t('店舗ページを開く'), 'ext');

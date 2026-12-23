@@ -38,7 +38,7 @@ C:\Users\matth\claude-workflow\docs\ui-redesign-playbook.md
 
 Keep **separate colour channels**, and never let one carry another's meaning:
 
-1. **Action** (buttons, prices, いま): ink (`--accent`, inverted in dark mode).
+1. **Action** (buttons, what is chosen): the theme colour (`--action`). Prices and いま are ink.
 2. **Worry** (warnings): amber, used only where a state needs attention, and
    always written out.
 3. **Identity** (which chain): Jankara red, Big Echo blue, Manekineko amber,
@@ -68,7 +68,7 @@ for a real warning.
   default freezes today's answer; a worked-out one lets a better default reach
   everything nobody chose.
 
-## The new look: tile board (picked 2026-12-23, not built yet)
+## The new look: tile board (picked 2026-12-23; part 1 of 6 built 2026-12-24)
 
 Until its part of `docs/ui-plan.md` is built, a screen follows the rules above; after that, this section wins. Drawing:
 `docs/ui-board.html`. Style list: C:\Users\matth\claude-workflow\ui\STYLE.md (whole-app style S2).
@@ -86,6 +86,12 @@ Until its part of `docs/ui-plan.md` is built, a screen follows the rules above; 
 - **Theme colour:** blue by default (on trial), or teal, violet, pink, grey. A fixed set, because every shade is worked out
   from one hue and was checked for contrast (lowest 4.58, needed 4.5). No red, amber or green: those already mean something.
 - **Shapes:** corners 18 px on tiles, 14 px on fields and chips; no outlines, except the ring on a chosen chip.
+- **Where it lives:** every colour, corner, gap and letter size has a name at the top of `style.css`; screens use only names. A theme is
+  one hue and one strength there. Every control (chip, stepper, sliding choice, button, warning line, fold, list row, small sheet, page)
+  exists once, in `ui.js`: use it, don't write a second one. `node scripts/check-ui.js` measures contrast, tap sizes and input text.
+- **Button rank:** one filled button per sheet. A link to another site is the pale second kind, so この店にする stays the only filled one.
+- **Going back:** every page, panel and small sheet is one step in the browser's history (`nav` in `ui.js`), so ←, Escape, Android's Back
+  and the iPhone's edge swipe do the same. × on a panel closes everything. A reload starts at home.
 - **Exceptions to STYLE.md:** S2 has no way between subjects except through home; here the list has its own plan and filter
   buttons, because people compare and plan back and forth.
 - **Finds used:** none.

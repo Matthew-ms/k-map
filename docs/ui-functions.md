@@ -8,8 +8,8 @@ Tick a line only after trying it in the finished app. "Text" quotes are the Japa
 ### Always on screen
 - [ ] F1 Search button (magnifier) opens / closes search
 - [ ] F2 Filter button: 絞り込み, or 絞り込み（n） filled when filters are on; opens / closes filters
-- [ ] F3 Who button: "1名・学生会員"; opens / closes who is going
-- [ ] F4 Language button (globe); its label names the current language
+- [x] F3 Who button: "1名・学生会員"; opens / closes who is going
+- [x] F4 Language button (globe); its label names the current language
 - [ ] F5 Plan card, no shop: "プラン · 店舗未選択" + "今日 20:30〜 2時間"; tap opens / closes the plan (Enter and Space too)
 - [ ] F6 Plan card, shop chosen: badge, name, time, total "約3,080円" or 料金を確認; × clears the shop
 - [ ] F7 Compare button names the count ("24店の料金を比較"); disabled at 0 shops; opens / closes the comparison
@@ -28,12 +28,12 @@ Tick a line only after trying it in the finished app. "Text" quotes are the Japa
 - [ ] F18 Plain pins when the clustering add-on does not load
 
 ### Who is going
-- [ ] F19 People 1–20 with − and + (− off at 1, + off at 20); "1名は1名料金、2名以上はグループ料金で計算"
-- [ ] F20 Price type: 学生会員 (default), 学生, 会員, シニア, 一般
-- [ ] F21 "この端末に保存されます"; saved, and every price, filter and total follows at once
+- [x] F19 People 1–20 with − and + (− off at 1, + off at 20); "1名は1名料金、2名以上はグループ料金で計算"
+- [x] F20 Price type: 学生会員 (default), 学生, 会員, シニア, 一般
+- [x] F21 "この端末に保存されます"; saved, and every price, filter and total follows at once
 
 ### Language
-- [ ] F22 日本語, English, 繁體中文; saved; redraws the open sheet. Shop names and the shops' own remarks stay Japanese
+- [x] F22 日本語, English, 繁體中文; saved; redraws the open sheet. Shop names and the shops' own remarks stay Japanese
 
 ### Filters (this visit only, applied as you tap)
 - [ ] F23 Chains, several at once, with the number in the area; chains not in the area are left out
@@ -91,13 +91,13 @@ Tick a line only after trying it in the finished app. "Text" quotes are the Japa
 - [ ] F67 "このプランの時間で比較（20:30）" opens the comparison at the plan's time
 
 ### Marks (everywhere a price shows)
-- [ ] F68 ＊ 2+ price shown for 1 person · † closest customer type · +1D one drink on top; each explained in words
+- [x] F68 ＊ 2+ price shown for 1 person · † closest customer type · +1D one drink on top; each explained in words
 
 ### Sheets and app
 - [ ] F69 Phone sheets: drag the grip (25–78%) or tap it (35 / 55 / 78%); one saved size; search stays full
 - [ ] F70 From 768 px wide the sheet is a side panel, without a grip
-- [ ] F71 Prices follow the clock (every minute)
-- [ ] F72 Light and dark follow the phone; reduced motion respected
+- [x] F71 Prices follow the clock (every minute)
+- [x] F72 Light and dark follow the phone; reduced motion respected
 - [ ] F73 Installable; opens offline with the last data
 
 ## 2. Empty, error and first-start states
@@ -123,7 +123,8 @@ Tick a line only after trying it in the finished app. "Text" quotes are the Japa
 ## 3. Stored on the phone (keep the keys and shapes)
 
 `kmap.lang` · `kmap.identity` {count, customer} (reads the older `party` too) · `kmap.plan` {date, start, mode, blocks,
-freeKey, shopId} · `kmap.view` {center, zoom} · `kmap.sheet` (share of the screen height)
+freeKey, shopId} · `kmap.view` {center, zoom} · `kmap.sheet` (share of the screen height) ·
+`kmap.theme` (new in part 1: teal / violet / pink / gray, plain text; anything else is blue)
 
 ## 4. Audit, measured
 
