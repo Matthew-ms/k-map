@@ -89,7 +89,8 @@
   `docs/ui-preview.html` (made-up prices, simplified price rules, drawn map). Checked in Chromium at 375 and 320 px, light and dark; not on a real
   phone. The owner picked look 2, the tile board (2026-12-23). Every screen in that look is in `docs/ui-board.html` (57 states,
   3 languages, light and dark, 5 theme colours); where each function lives: `docs/ui-functions.md` section 5; the plan: `docs/ui-plan.md`.
-  **Waiting for the owner's OK on the plan.** Then one brief per part, OK again, then app code. Not checked: a real phone, iOS Safari, real map
+  The owner OK'd the plan (2026-12-23). The common rules and six briefs are in `docs/briefs/redesign-*.md`; every function F1–F73 has a
+  part (checked by script). **Waiting for the owner's OK on the briefs**, then a separate yes before the first session starts. Not checked: a real phone, iOS Safari, real map
   tiles, the phone's keyboard; F18, F71 and F73 can't be drawn and are tested in the app.
   Bugs found in today's app, not fixed: sheets reopen at the old scroll position; a first load without data or map library shows no message.
 - Year-end prices: pushed 2026-12-07 (69e6d1f); the live site serves the new code and data (checked: files, and a
