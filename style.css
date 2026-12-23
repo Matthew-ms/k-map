@@ -1,19 +1,72 @@
-/* Colour channels (CLAUDE.md "UI rules"): chain colours appear ONLY on pins and chain badges; actions, prices and
-   いま are ink (--accent, inverted in dark mode); warnings are amber and always written out. */
+/* ---------- Named values (DESIGN.md "The new look") ----------
+   Every colour, corner, gap and letter size has its name here; the rest of this file uses only names.
+   A shade is a lightness, a strength and the theme's hue, so one hue makes a whole theme. No light-dark() and no
+   color-mix(): they need newer iPhones; a pale shade is the same colour with an alpha.
+   Colour jobs: action = buttons and what is chosen; due = warnings, always written out; chain colours = pins and marks. */
 :root {
-  --bg: #fff; --fg: #18181b; --muted: #52525b; --line: #e4e4e7; --chip: #f4f4f5; --frame: #e4e4e7;
-  --btn: #fff; --btn-line: #c7c7cc; --btn-shadow: 0 1px 3px rgba(0,0,0,.14); /* buttons on the frame */
-  --accent: #18181b; --on-accent: #fff; --hl: #f4f4f5; --hl-line: #18181b; --warn: #b45309;
+  --hue: 252; --chr: 1; /* blue, the default */
+  --ground: oklch(.955 calc(.014 * var(--chr)) var(--hue));
+  --surface: #fff;
+  --ink: oklch(.265 calc(.035 * var(--chr)) var(--hue));
+  --muted: oklch(.48 calc(.03 * var(--chr)) var(--hue));
+  --line: oklch(.925 calc(.012 * var(--chr)) var(--hue));
+  --tint: oklch(.265 calc(.035 * var(--chr)) var(--hue) / .07); /* fields, tracks, chips: pale ink */
+  --action: oklch(.45 calc(.125 * var(--chr)) var(--hue));
+  --on-action: #fff;
+  --action-ink: oklch(.395 calc(.098 * var(--chr)) var(--hue)); /* words on --soft */
+  --soft: oklch(.45 calc(.125 * var(--chr)) var(--hue) / .14); /* chosen, second button: pale action */
+  --due: #d98a00; --warn-bg: oklch(.699 .152 70 / .16); --warn-ink: oklch(.482 .058 69);
+  --win: oklch(.35 calc(.085 * var(--chr)) var(--hue)); --win-ink: #fff; --win-muted: oklch(.86 calc(.045 * var(--chr)) var(--hue)); /* the deep tile, light and dark alike */
+  --thumb: #fff; /* the sliding marker of a segmented choice */
+  --pin: var(--surface); --pin-ink: var(--ink); --ring: #fff; --me: #1a73e8; /* on the map */
+  --veil: #0007; --shadow-s: 0 1px 4px #0003; --shadow-l: 0 2px 20px #0004;
+
+  --radius: 18px; --r-field: calc(var(--radius) - 4px); --r-pill: 999px; /* tiles and sheets; fields, chips, buttons; sliding choice */
+  --gap-s: 4px; --gap: 8px; --gap-l: 24px; /* label to figure; heading to card; between groups */
+  --font: Nunito, "Zen Maru Gothic", "Hiragino Maru Gothic ProN", system-ui, sans-serif;
+  --mark-font: system-ui, sans-serif; /* the letters in a chain's mark */
+  --t-s: 13px; --t: 15px; --t-l: 19px; --t-input: 16px; /* 16: under it, iPhones zoom in on focus */
+  --smooth: cubic-bezier(.32, .72, 0, 1); --spring: cubic-bezier(.3, 1.5, .5, 1); /* large things; small things */
   --tap: 44px; /* minimum touch target */
   color-scheme: light dark;
+
+  /* The old names, for screens not rebuilt yet. Each part takes out the ones it no longer needs; none after part 6. */
+  --bg: var(--surface); --fg: var(--ink); --chip: var(--tint); --frame: var(--ground); --btn: var(--surface); --btn-line: var(--line);
+  --btn-shadow: var(--shadow-s); --accent: var(--action); --on-accent: var(--on-action); --hl: var(--soft); --warn: var(--warn-ink);
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #1c1c1e; --fg: #f4f4f5; --muted: #a1a1aa; --line: #3a3a3c; --chip: #2c2c2e; --frame: #0b0b0c; --btn: #2c2c2e; --btn-line: #545458; --btn-shadow: 0 1px 3px rgba(0,0,0,.6);
-    --accent: #f4f4f5; --on-accent: #18181b; --hl: #2c2c2e; --hl-line: #f4f4f5; --warn: #fbbf24; }
+  :root {
+    --ground: oklch(.205 calc(.018 * var(--chr)) var(--hue));
+    --surface: oklch(.265 calc(.022 * var(--chr)) var(--hue));
+    --ink: oklch(.955 calc(.01 * var(--chr)) var(--hue));
+    --muted: oklch(.76 calc(.025 * var(--chr)) var(--hue));
+    --line: oklch(.35 calc(.022 * var(--chr)) var(--hue));
+    --tint: oklch(.955 calc(.01 * var(--chr)) var(--hue) / .07);
+    --action: oklch(.83 calc(.09 * var(--chr)) var(--hue));
+    --on-action: oklch(.25 calc(.06 * var(--chr)) var(--hue));
+    --action-ink: oklch(.867 calc(.066 * var(--chr)) var(--hue));
+    --soft: oklch(.83 calc(.09 * var(--chr)) var(--hue) / .14);
+    --warn-ink: oklch(.827 .071 69);
+    --thumb: #ffffff2e;
+  }
 }
+/* Chinese: the phone's own font after Nunito, because Zen Maru Gothic lacks some characters. */
+:root:lang(zh-Hant) { --font: Nunito, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif; }
+/* The other themes. data-theme is set in index.html before the first paint; an unknown one matches nothing: blue. */
+[data-theme="teal"] { --hue: 205; --chr: .75; }
+[data-theme="violet"] { --hue: 300; }
+[data-theme="pink"] { --hue: 355; }
+[data-theme="gray"] { --hue: 260; --chr: .12; }
+/* Chain colours: their one place. --c the colour, --on-c the letters on it (white on amber and green measured 2.15 and 3.30). */
+[data-chain] { --c: var(--muted); --on-c: var(--surface); }
+[data-chain="jankara"] { --c: #e60012; --on-c: #fff; }
+[data-chain="bigecho"] { --c: #2563eb; --on-c: #fff; }
+[data-chain="manekineko"] { --c: #f59e0b; --on-c: #2b1a00; }
+[data-chain="karaokekan"] { --c: #16a34a; --on-c: #1c1c1e; }
+
 html, body { height: 100%; margin: 0; }
 body {
-  font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  font: 500 var(--t)/1.4 var(--font); font-variant-numeric: tabular-nums;
   color: var(--fg); background: var(--frame);
   display: flex; flex-direction: column; /* header · framed map · footer: nothing floats over the map */
 }
@@ -41,16 +94,17 @@ button { font: inherit; color: inherit; }
 #map { position: absolute; inset: 0; }
 #area-btn {
   position: absolute; z-index: 800; top: 10px; left: 50%; transform: translateX(-50%);
-  border: 0; border-radius: 999px; background: var(--bg); color: var(--fg); box-shadow: 0 2px 10px rgba(0,0,0,.25);
+  border: 0; border-radius: 999px; background: var(--bg); color: var(--fg); box-shadow: var(--shadow-l);
   padding: 0 18px; min-height: var(--tap); cursor: pointer; font-size: 14px; font-weight: 700; white-space: nowrap;
 }
 #area-btn[hidden] { display: none; }
 /* Map controls at 44 px (Leaflet's touch size is 30) */
+.leaflet-bar a, .leaflet-bar a:hover { background: var(--surface); color: var(--ink); border-color: var(--line); }
 .leaflet-touch .leaflet-bar a { width: var(--tap); height: var(--tap); line-height: var(--tap); font-size: 22px; }
 .leaflet-touch .leaflet-bar { border: 1px solid var(--btn-line); border-radius: 12px; overflow: hidden; }
 .locate-btn {
   width: var(--tap); height: var(--tap); display: grid; place-items: center; cursor: pointer;
-  background: #fff; color: #18181b; border: 1px solid var(--btn-line); border-radius: 12px;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--btn-line); border-radius: 12px;
 }
 
 /* Footer bar: plan card + compare */
@@ -71,26 +125,26 @@ button { font: inherit; color: inherit; }
 #compare-btn:disabled { opacity: .5; }
 
 /* Pins and chain badges: the chain's mark on its colour, white ring. The marker box is 44 px (the tap area);
-   the visible disc is 32 px inside it. Pins that would overlap merge into an ink count bubble (tap = zoom in). */
+   the visible disc is 32 px inside it. Pins that would overlap merge into a deep count bubble (tap = zoom in). */
 .pin-wrap { background: none; border: 0; display: grid; place-items: center; }
 .pin {
-  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--c); color: #fff;
-  border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.45); font: 800 13px/1 system-ui, sans-serif; letter-spacing: -.5px;
+  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--c); color: var(--on-c);
+  border: 2px solid var(--ring); box-shadow: var(--shadow-s); font: 800 13px/1 var(--mark-font); letter-spacing: -.5px;
 }
-.pin.big { width: 36px; height: 36px; font-size: 15px; border-width: 3px; box-shadow: 0 0 0 3px var(--c), 0 2px 8px rgba(0,0,0,.5); }
+.pin.big { width: 36px; height: 36px; font-size: 15px; border-width: 3px; box-shadow: 0 0 0 3px var(--c), var(--shadow-l); }
 .cluster {
-  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #18181b; color: #fff;
-  border: 3px solid #fff; box-sizing: border-box; box-shadow: 0 2px 6px rgba(0,0,0,.4); font: 800 15px/1 system-ui, sans-serif;
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--win); color: var(--win-ink);
+  border: 3px solid var(--ring); box-sizing: border-box; box-shadow: var(--shadow-s); font: 800 15px/1 var(--font);
 }
 .badge {
-  display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--c); color: #fff;
-  box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--line); font: 800 11px/1 system-ui, sans-serif; letter-spacing: -.5px; vertical-align: middle;
+  display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--c); color: var(--on-c);
+  font: 800 11px/1 var(--mark-font); letter-spacing: -.5px; vertical-align: middle;
 }
-.badge.sm { width: 18px; height: 18px; font-size: 9px; margin-right: 5px; box-shadow: 0 0 0 1.5px #fff; }
+.badge.sm { width: 18px; height: 18px; font-size: 9px; margin-right: 5px; }
 
 .popover {
   position: fixed; z-index: 1100; top: calc(56px + env(safe-area-inset-top)); right: 8px; width: min(300px, calc(100vw - 16px)); box-sizing: border-box;
-  background: var(--bg); border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,.25); padding: 12px 14px; font-size: 14px;
+  background: var(--bg); border-radius: 12px; box-shadow: var(--shadow-l); padding: 12px 14px; font-size: 14px;
   max-height: calc(100vh - 140px); overflow-y: auto;
 }
 .popover .label { margin: 8px 0 4px; font-weight: 600; }
@@ -104,14 +158,15 @@ button { font: inherit; color: inherit; }
 .chips-toggle .badge.sm { margin-right: 0; }
 #toast {
   position: fixed; z-index: 1200; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: calc(100vw - 32px);
-  background: #333; color: #fff; padding: 10px 14px; border-radius: 8px; font-size: 13px;
+  background: var(--ink); color: var(--ground); padding: 10px 14px; border-radius: 8px; font-size: 13px;
 }
+.me-dot { fill: var(--me); fill-opacity: 1; stroke: var(--ring); stroke-width: 3; }
 #toast[hidden] { display: none; }
 
 /* Panel: bottom sheet on phones, side panel on desktop */
 #panel {
   position: fixed; z-index: 1000; left: 0; right: 0; bottom: 0; max-height: 78vh; display: flex; flex-direction: column;
-  background: var(--bg); border-radius: 16px 16px 0 0; box-shadow: 0 -4px 24px rgba(0,0,0,.2);
+  background: var(--bg); border-radius: 16px 16px 0 0; box-shadow: var(--shadow-l);
   box-sizing: border-box; font-size: 14px; line-height: 1.5;
 }
 #panel[hidden] { display: none; }
@@ -152,7 +207,7 @@ button { font: inherit; color: inherit; }
 /* Segmented control: pick one of two to four; the chosen segment is a raised thumb, no gaps between segments */
 .toggle { display: inline-flex; flex-wrap: nowrap; padding: 3px; border-radius: 12px; background: var(--chip); margin: 0 6px 8px 0; vertical-align: top; }
 .toggle button { border: 0; background: none; padding: 0 14px; cursor: pointer; min-height: var(--tap); white-space: nowrap; border-radius: 10px; color: var(--muted); font-weight: 600; }
-.toggle button[aria-pressed="true"] { background: var(--bg); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+.toggle button[aria-pressed="true"] { background: var(--thumb); color: var(--fg); box-shadow: var(--shadow-s); }
 
 /* Shop card: name with two icon links, then the price right now, type chips and one 2-column table */
 .card-head { display: flex; gap: 6px; align-items: flex-start; }

@@ -4,7 +4,8 @@
 //   node scripts/screenshot.js --url=https://matthew-ms.github.io/k-map/
 // Options: --url (default: serve this folder on a free local port), --device (Playwright device name, default
 // "iPhone 13"), --lang=ja,en,zh-Hant, --time (fake clock, ISO with offset), --shop (part of a shop name for the
-// card; default the Jankara nearest Namba), --customer (saved price type, e.g. general; default the app's own), --out (default screenshots/), --leaflet=<dir with leaflet.js and
+// card; default the Jankara nearest Namba), --customer (saved price type, e.g. general; default the app's own),
+// --scheme=dark, --theme=teal (or violet, pink, gray), --size=320x568, --out (default screenshots/), --leaflet=<dir with leaflet.js and
 // leaflet.css> (when cdnjs is blocked). Exits 1 on a page error or a failed request other than map tiles.
 import { readFile, mkdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -17,6 +18,8 @@ const out = resolve(arg('out', join(ROOT, 'screenshots')));
 const time = arg('time');
 const customer = arg('customer');
 const leaflet = arg('leaflet');
+const theme = arg('theme');
+const [width, height] = arg('size', '').split('x').map(Number);
 const NAMBA = [34.6695, 135.5015];
 
 // The card's shop: by name, or the Jankara nearest Namba (it has prices; pin-only chains show none).
@@ -34,10 +37,11 @@ await mkdir(out, { recursive: true });
 const problems = [];
 let tilesFailed = 0;
 
-for (const lang of langs) {
-  const ctx = await browser.newContext({ ...device, locale: 'ja-JP', timezoneId: 'Asia/Tokyo',
+await Promise.all(langs.map(async lang => { // side by side
+  const ctx = await browser.newContext({ ...device, ...(width ? { viewport: { width, height } } : {}), colorScheme: arg('scheme', 'light'), locale: 'ja-JP', timezoneId: 'Asia/Tokyo',
     geolocation: { latitude: NAMBA[0], longitude: NAMBA[1] }, permissions: ['geolocation'] });
   await ctx.addInitScript(l => localStorage.setItem('kmap.lang', l), lang);
+  if (theme) await ctx.addInitScript(v => localStorage.setItem('kmap.theme', v), theme);
   if (customer) await ctx.addInitScript(c => localStorage.setItem('kmap.identity', JSON.stringify({ count: 1, customer: c })), customer);
   const page = await ctx.newPage();
   if (time) await page.clock.setFixedTime(new Date(time));
@@ -50,9 +54,13 @@ for (const lang of langs) {
   page.on('requestfailed', r => /tile\.openstreetmap/.test(r.url()) ? tilesFailed++
     : problems.push(`[${lang}] request failed: ${r.url()} (${r.failure()?.errorText})`));
 
+  // Escape is one step back, so press it until nothing is open.
+  const home = async () => {
+    for (let i = 0; i < 9 && await page.locator('#panel:not([hidden]), [role=dialog], .popover').count(); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(50); }
+  };
   const shot = async (name, action) => {
     try {
-      await page.keyboard.press('Escape'); // closes the panel and popovers
+      await home();
       if (action) await action();
       await page.waitForTimeout(400);
       const file = join(out, `${lang}-${name}.png`);
@@ -69,11 +77,12 @@ for (const lang of langs) {
     await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y + dy, { steps: 8 }); await page.mouse.up();
   };
   await shot('compare-small', async () => { await page.click('#compare-btn'); await dragGrip(400); });
-  await page.keyboard.press('Escape');
+  await home();
   await page.click('#compare-btn'); await dragGrip(-1000); // the size is saved: leave it full for the other screens
   await shot('plan', () => page.click('#plan-card'));
   await shot('filter', () => page.click('#filter-btn'));
   await shot('me', () => page.click('#me-btn'));
+  await shot('language', () => page.click('#lang-btn'));
   await shot('search', async () => { await page.click('#search-btn'); await page.fill('.search-input', '難波'); });
   // A result opens the card and zooms the map to the shop (it may be outside the searched area).
   await shot('search-card', async () => {
@@ -99,7 +108,7 @@ for (const lang of langs) {
     await pin.first().dispatchEvent('click', {}, { timeout: 5000 }); // a real tap could land on a neighbouring pin
   });
   await ctx.close();
-}
+}));
 await browser.close();
 server?.close();
 

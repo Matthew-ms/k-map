@@ -3,8 +3,7 @@ import { t, LANGS, getLang, setLang, trWords, dayText, dateText, yenText, walkTe
 import { loadMe, saveMe, loadPlan, savePlan, nowParts, loadView, saveView, loadSheet, saveSheet } from './store.js';
 import { distance } from './geo.js';
 
-const BRAND_COLORS = { jankara: '#e60012', bigecho: '#2563eb', manekineko: '#f59e0b', karaokekan: '#16a34a' };
-const BRAND_MARKS = { jankara: 'ジ', bigecho: 'BE', manekineko: 'ま', karaokekan: '館' }; // pin badges
+const BRAND_MARKS = { jankara: 'ジ', bigecho: 'BE', manekineko: 'ま', karaokekan: '館' }; // on pins and badges; their colours are in style.css
 const BRAND_NAMES = { jankara: 'ジャンカラ', bigecho: 'ビッグエコー', manekineko: 'まねきねこ', karaokekan: 'カラオケ館' };
 const CUSTOMER_KEYS = ['student_member', 'student', 'member', 'senior', 'general'];
 const CUSTOMER_JA = { student_member: '学生会員', student: '学生', member: '会員', senior: 'シニア', general: '一般' };
@@ -47,7 +46,7 @@ function periodLine(s, ymd) {
   return `<p class="warn">${s.prices.some(r => r.dates && coversDay(r, ymd)) ? t('期間限定の料金（{from}〜{to}）です。', range)
     : t('{from}〜{to}は期間限定の料金です。プランでその日を選ぶと反映されます。', range)}</p>`;
 }
-const badge = (s, small) => `<span class="badge${small ? ' sm' : ''}" style="--c:${BRAND_COLORS[s.brand] ?? '#666'}" aria-hidden="true">${BRAND_MARKS[s.brand] ?? '?'}</span>`;
+const badge = (s, small) => `<span class="badge${small ? ' sm' : ''}" data-chain="${esc(s.brand)}" aria-hidden="true">${BRAND_MARKS[s.brand] ?? '?'}</span>`;
 const officialLink = s => `<a class="official-btn" href="${esc(s.price_url ?? s.source_url)}" target="_blank" rel="noopener">${t('公式サイトで料金を見る')} ↗</a>`;
 // The shop's own page and Google Maps: 44 px icon buttons beside the name (they used to take a 67 px row above prices).
 const iconLink = (href, label, title, path) => `<a class="icon-link" href="${esc(href)}" target="_blank" rel="noopener" aria-label="${title}" title="${title}">
@@ -103,7 +102,7 @@ const sheet = $('panel'), panel = $('panel-body'), grip = $('grip'), compareBtn 
 
 // Badge pins: the chain's mark on its colour inside a white ring, in a 44 px tap box. The planned shop's pin is bigger.
 const pinIcon = (s, big) => L.divIcon({ className: 'pin-wrap', iconSize: [44, 44],
-  html: `<span class="pin${big ? ' big' : ''}" style="--c:${BRAND_COLORS[s.brand] ?? '#666'}">${BRAND_MARKS[s.brand] ?? '?'}</span>` });
+  html: `<span class="pin${big ? ' big' : ''}" data-chain="${esc(s.brand)}">${BRAND_MARKS[s.brand] ?? '?'}</span>` });
 for (const s of shops) s.pin = L.marker([s.lat, s.lng], { icon: pinIcon(s, false), title: s.name, keyboard: false }).on('click', () => openCard(s));
 // Pins closer than a fingertip merge into a count bubble; tapping it zooms in, and shops in one building fan out.
 // Without the clustering add-on (CDN blocked), plain pins: overlapping, but the map still works.
@@ -211,7 +210,7 @@ function locate() {
   if (!navigator.geolocation) return showToast(t('この端末では位置情報を使えません'));
   navigator.geolocation.getCurrentPosition(pos => {
     userPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-    userDot ??= L.circleMarker(userPos, { radius: 8, color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1, interactive: false }).addTo(map);
+    userDot ??= L.circleMarker(userPos, { radius: 8, className: 'me-dot', interactive: false }).addTo(map);
     userDot.setLatLng(userPos);
     map.setView(userPos, Math.max(map.getZoom(), 16));
     rerender();

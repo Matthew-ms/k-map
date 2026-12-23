@@ -193,6 +193,74 @@ for (const [w, h] of [[375, 812], [320, 568]]) for (const lang of ['ja', 'en', '
     assert.deepEqual([...new Set(bad)], []);
   });
 
+// Contrast of every text on screen, and of every named pair, from the browser's own computed colours: 4.5 or more.
+const contrasts = page => page.evaluate(() => {
+  const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+  const paint = layers => { ctx.clearRect(0, 0, 1, 1); for (const c of layers) { ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); } return [...ctx.getImageData(0, 0, 1, 1).data]; };
+  const light = ([r, g, b]) => [r, g, b].map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [.2126, .7152, .0722][i], 0);
+  const ratio = (layers, colour) => { const a = light(paint(layers)), b = light(paint([...layers, colour])); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); };
+  const out = [], probe = document.createElement('i'); document.body.append(probe);
+  const named = v => { probe.style.color = v.startsWith('--') ? `var(${v})` : v; return getComputedStyle(probe).color; };
+  for (const [fg, ...bgs] of [['--ink', '--ground'], ['--ink', '--surface'], ['--ink', '--ground', '--tint'], ['--ink', '--surface', '--soft'], ['--muted', '--ground'], ['--muted', '--surface'],
+    ['--muted', '--ground', '--tint'], ['--muted', '--surface', '--tint'], ['--action', '--ground'], ['--action', '--surface'], ['--on-action', '--action'], ['--action-ink', '--ground', '--soft'],
+    ['--action-ink', '--surface', '--soft'], ['--warn-ink', '--ground'], ['--warn-ink', '--surface'], ['--warn-ink', '--ground', '--warn-bg'], ['--warn-ink', '--surface', '--warn-bg'],
+    ['--win-ink', '--win'], ['--win-muted', '--win'], ['--pin-ink', '--pin'], ['--ground', '--ink']]) out.push([ratio(bgs.map(named), named(fg)), `${fg} on ${bgs.join(' + ')}`]);
+  probe.remove();
+  for (const e of document.querySelectorAll('body *')) {
+    if (![...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) || !e.getClientRects().length || e.closest('script, style, :disabled, .leaflet-control-attribution')) continue;
+    const layers = [];
+    for (let p = e; p; p = p.parentElement) { const c = getComputedStyle(p).backgroundColor; layers.unshift(c); if (paint([c])[3] === 255) break; }
+    out.push([ratio(layers, getComputedStyle(e).color), `${e.className || e.tagName} "${e.textContent.trim().slice(0, 16)}"`]);
+  }
+  return out;
+});
+const lowest = {}; // per theme, printed at the end
+for (const theme of ['blue', 'teal', 'violet', 'pink', 'gray'])
+  check(`Contrast ${theme}: every text at least 4.5, light and dark`, ['style.css', '--muted: oklch(.48', '--muted: oklch(.6'], async o => {
+    const page = await o({ saved: { 'kmap.theme': theme, 'kmap.plan': JSON.stringify({ date: '2026-12-24', start: '20:00', mode: 'time', blocks: 4, freeKey: null, shopId: 'jankara-222' }) }, context: { reducedMotion: 'reduce' } });
+    const bad = [];
+    let low = 99;
+    for (const [k, go] of Object.entries(SCREENS)) {
+      if (go) { await page.reload(); await page.waitForFunction(() => document.querySelector('#compare-btn')?.textContent); await go(page); }
+      for (const colorScheme of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+        for (const [r, what] of await contrasts(page)) { low = Math.min(low, r); if (r < 4.5) bad.push(`${r.toFixed(2)} ${colorScheme} ${k}: ${what}`); }
+      }
+    }
+    lowest[theme] = low.toFixed(2);
+    assert.deepEqual([...new Set(bad)], []);
+  });
+
+check('Theme: kmap.theme picks it before the first paint, an unknown one is blue', ['index.html', "localStorage.getItem('kmap.theme')", 'null'], async o => {
+  const look = async theme => {
+    const page = await o({ saved: theme ? { 'kmap.theme': theme } : {} });
+    assert.equal(await saved(page, 'theme'), theme ?? null); // never written by itself
+    return page.evaluate(() => getComputedStyle(document.querySelector('#compare-btn')).backgroundColor);
+  };
+  const seen = [];
+  for (const theme of [undefined, 'teal', 'violet', 'pink', 'gray']) seen.push(await look(theme));
+  assert.equal(new Set(seen).size, 5, 'five different button colours');
+  assert.equal(await look('green'), seen[0]);
+  assert.equal(await look('blue'), seen[0]);
+  const html = await readFile(join(ROOT, 'index.html'), 'utf8');
+  assert.ok(html.indexOf('kmap.theme') < html.indexOf('rel="stylesheet"'), 'set before any stylesheet');
+});
+
+check('Letters: Nunito and Zen Maru Gothic, the phone\'s own font for Chinese, figures of one width', ['style.css', 'tabular-nums', 'normal'], async o => {
+  const page = await o();
+  await page.evaluate(() => document.fonts.ready);
+  const look = () => page.evaluate(() => { const s = getComputedStyle(document.body), used = f => [...document.fonts].some(x => x.family.replaceAll('"', '') === f && x.status === 'loaded');
+    const w = t => { const e = document.createElement('b'); e.textContent = t; document.body.append(e); const x = e.getBoundingClientRect().width; e.remove(); return x; };
+    return { family: s.fontFamily, nunito: used('Nunito'), zen: used('Zen Maru Gothic'), ones: w('1111'), eights: w('8888') }; });
+  const ja = await look();
+  assert.ok(ja.nunito && ja.zen, 'both fonts loaded');
+  assert.equal(ja.ones, ja.eights);
+  await page.click('#lang-btn'); await page.click('[data-lang="zh-Hant"]');
+  const zh = await look();
+  assert.match(zh.family, /^Nunito, "PingFang TC"/);
+  assert.doesNotMatch(zh.family, /Zen Maru/);
+});
+
 // ---------- Run ----------
 const wanted = checks.filter(c => !only.length || only.some(w => c.name.includes(w)));
 
@@ -218,5 +286,6 @@ await Promise.all(Array.from({ length: 4 }, async () => {
   }
 }));
 await browser.close();
+if (Object.keys(lowest).length && !faults) console.log(`Lowest contrast: ${Object.entries(lowest).map(x => x.join(' ')).join(', ')}`);
 console.log(`${wanted.length - failed} of ${wanted.length} ${faults ? 'faults caught' : 'checks passed'} in ${Math.round((Date.now() - started) / 1000)} s`);
 process.exit(failed ? 1 : 0);
