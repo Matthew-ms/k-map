@@ -87,27 +87,32 @@ addEventListener('resize', fadeAll);
 document.fonts?.ready.then(fadeAll); // the letters change the widths
 
 // ---- Layers: a small sheet ("small") or a full page ("page") over everything ----
+// An "ask" is a small sheet that only its own button closes: no ×, no closing beside it, Escape does nothing.
 // draw() gives { title, body, foot }; tap(button) gets every tap inside. What is behind is inert, so focus stays inside.
 let layers = [], tapped = null;
 document.addEventListener('click', e => { tapped = e.target.closest?.('button, a, [role=button]') ?? null; }, true);
 const onlyTop = () => { for (const e of document.body.children) if (e.id !== 'toast') e.inert = layers.length > 0 && e !== layers.at(-1); };
+// A page grows out of what was tapped.
+export function growFrom(el) {
+  const from = tapped?.getBoundingClientRect();
+  if (from) for (const [k, v] of [['t', from.top], ['r', innerWidth - from.right], ['b', innerHeight - from.bottom], ['l', from.left]]) el.style.setProperty(`--from-${k}`, `${Math.max(0, v)}px`);
+}
 export function openLayer(kind, draw, tap, still) {
-  const el = document.createElement('div');
+  const el = document.createElement('div'), ask = kind === 'ask';
   el.className = `layer ${kind}${still ? ' still' : ''}`;
   const rest = '<div class="layer-body"></div><div class="foot"></div>';
   el.innerHTML = kind === 'page' ? `<section class="page"><header>${iconButton('back', '', 'data-back')}<h1 tabindex="-1"></h1></header>${rest}</section>`
-    : `<div class="veil" data-back></div><section class="pop" role="dialog" aria-modal="true"><header><h2 tabindex="-1"></h2>${iconButton('x', '', 'data-back')}</header>${rest}</section>`;
+    : `<div class="veil" ${ask ? '' : 'data-back'}></div><section class="pop" role="dialog" aria-modal="true"><header><h2 tabindex="-1"></h2>${ask ? '' : iconButton('x', '', 'data-back')}</header>${rest}</section>`;
   const [box, title, body, foot] = ['section', 'h1, h2', '.layer-body', '.foot'].map(q => el.querySelector(q));
   el.redraw = () => {
     const d = draw();
     title.textContent = d.title;
     box.setAttribute('aria-label', d.title);
-    el.querySelector('header .ib').setAttribute('aria-label', kind === 'page' ? t('戻る') : t('閉じる'));
+    el.querySelector('header .ib')?.setAttribute('aria-label', kind === 'page' ? t('戻る') : t('閉じる'));
     redraw(body, d.body);
     redraw(foot, d.foot ?? '');
   };
-  const from = tapped?.getBoundingClientRect(); // a page grows out of what was tapped
-  if (from) for (const [k, v] of [['t', from.top], ['r', innerWidth - from.right], ['b', innerHeight - from.bottom], ['l', from.left]]) el.style.setProperty(`--from-${k}`, `${Math.max(0, v)}px`);
+  growFrom(el);
   document.body.append(el);
   el.redraw();
   el.addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.back === undefined) tap?.(b); });
@@ -172,7 +177,8 @@ export const nav = {
     write('replaceState');
   },
   back() { if (trail.length && !busy) steps(1); },
-  home() { if (trail.length && !busy) steps(trail.length); },
+  // Closes everything over the last view that is a page of its own ({ page: true }), or over home.
+  home() { const n = trail.length - 1 - trail.findLastIndex(v => v.page); if (n && !busy) steps(n); },
 };
 function focusAgain(el) {
   if (el && !el.isConnected) { const name = nameOf(el); el = name && document.querySelector(name); } // redrawn since

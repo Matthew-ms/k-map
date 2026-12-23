@@ -1,14 +1,34 @@
 import { slotTable, currentPrice, whichDay, jst, estimate, slotName, nameNote, lastEntry, CUSTOMER_SUBS, rankNow, daySet, coversDay, inSpecial } from './price.js';
 import { t, LANGS, getLang, setLang, trWords, dayText, dateText, yenText, walkText } from './i18n.js';
-import { loadMe, saveMe, loadPlan, savePlan, nowParts, loadView, saveView, loadSheet, saveSheet } from './store.js';
-import { distance } from './geo.js';
-import { esc, icon, chip, chipRow, seg, stepper, mainButton, secondButton, warnLine, fold, chainMark, listRow, emptyState, iconButton, press, say, redraw, openLayer, closeLayer, nav } from './ui.js';
+import { firstStart, saveSeen, saveTheme, loadMe, saveMe, loadPlan, savePlan, nowParts, loadView, saveView, loadSheet, saveSheet } from './store.js';
+import { distance, boundsAt, inBounds, areaName } from './geo.js';
+import { esc, icon, chip, chipRow, seg, stepper, mainButton, secondButton, warnLine, fold, chainMark, listRow, emptyState, iconButton, press, say, redraw, growFrom, openLayer, closeLayer, nav } from './ui.js';
 
 const BRAND_NAMES = { jankara: 'ジャンカラ', bigecho: 'ビッグエコー', manekineko: 'まねきねこ', karaokekan: 'カラオケ館' };
 const CUSTOMER_KEYS = ['student_member', 'student', 'member', 'senior', 'general'];
 const CUSTOMER_JA = { student_member: '学生会員', student: '学生', member: '会員', senior: 'シニア', general: '一般' };
 const DAY_JA = { weekend_holiday: '土日祝', sun_holiday: '日祝', fri_sun_hol_eve: '金土日祝祝前', fri_sat_hol_eve: '金土祝前' };
 const HALF_MS = 30 * 60e3;
+const $ = id => document.getElementById(id);
+const isNew = firstStart(); // asked before anything is saved
+
+// ---- Shop data: a wrong answer (404, half a file) counts as not loaded, and then only the retry button goes on ----
+// Without the holidays the wrong day's prices would show, so both files are needed.
+async function loadData() {
+  try {
+    const [shops, holidays] = await Promise.all(['data/shops.json', 'data/holidays.json'].map(async u => { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); }));
+    return Array.isArray(shops) && shops.length && holidays ? { shops, holidays } : null;
+  } catch { return null; }
+}
+let data;
+while (!(data = await loadData())) {
+  $('fail').innerHTML = `${icon('warn')}<h1>${t('データを読み込めませんでした')}</h1><p>${t('通信を確認して、もう一度お試しください。')}</p>${mainButton(t('もう一度読み込む'))}`;
+  $('home').hidden = !($('fail').hidden = false);
+  await new Promise(again => ($('fail').querySelector('button').onclick = again));
+  $('home').hidden = !($('fail').hidden = true);
+}
+const { shops, holidays } = data;
+const byId = id => shops.find(s => s.id === id);
 
 // ---- Words in the current language ----
 const custName = c => t(CUSTOMER_JA[c]);
@@ -23,8 +43,11 @@ const hm = d => { const m = jst(d).min; return `${Math.floor(m / 60)}:${String(m
 const hoursText = h => (h === '24h' ? t('24時間営業') : h ?? '');
 
 // A price with its marks: ＊ 2名以上 price shown for 1名, † closest customer type, +1D drink ordered separately.
-const cell = (r, unit = false) => !r ? '' : r.yen == null ? esc(r.text)
-  : `${unit ? yenText(r.yen) : r.yen.toLocaleString()}${r.fallback ? '＊' : ''}${r.substitute ? '†' : ''}${r.drinks_included === false ? '<span class="d1">+1D</span>' : ''}`;
+const signs = r => `${r.fallback ? '＊' : ''}${r.substitute ? '†' : ''}`;
+const drinkSign = r => (r.drinks_included === false ? '<span class="d1">+1D</span>' : '');
+const cell = (r, unit = false) => !r ? '' : r.yen == null ? esc(r.text) : `${unit ? yenText(r.yen) : r.yen.toLocaleString()}${signs(r)}${drinkSign(r)}`;
+// The same price as a large figure: small currency, ＊ † raised. +1D goes on the line under it.
+const figure = r => `${yenText(r.yen).replace(/[円¥]/, '<small>$&</small>')}<sup>${signs(r)}</sup>`;
 const marksOf = rows => ({ fallback: rows.some(r => r?.fallback), substitute: new Set(rows.map(r => r?.substitute).filter(Boolean)), drink: rows.some(r => r && r.drinks_included === false) });
 const markNotes = m => [
   m.fallback && t('＊1名料金の記載なし・2名以上の料金を表示'),
@@ -76,8 +99,9 @@ const meLabel = () => t('{n}名・{type}', { n: me.count, type: custName(me.cust
 const plan = loadPlan();
 const planStart = () => new Date(`${plan.date}T${plan.start}:00+09:00`);
 const durationLabel = b => (b === 1 ? t('30分') : t('{h}時間', { h: b / 2 }));
-// Footer card: "今日 20:30〜 2時間" (the full date range didn't fit a phone's footer).
-const planShort = () => `${plan.date === jst(new Date()).ymd ? t('今日') : dateText(plan.date)} ${hm(planStart())}〜 ${plan.mode === 'free' ? t('フリータイム') : durationLabel(plan.blocks)}`;
+// Plan tile: "今日 20:30〜 2時間", in two pieces so the line can break between them.
+const planShort = () => [`${plan.date === jst(new Date()).ymd ? t('今日') : dateText(plan.date)} ${hm(planStart())}〜`, plan.mode === 'free' ? t('フリータイム') : durationLabel(plan.blocks)]
+  .map(x => `<span class="piece">${esc(x)}</span>`).join(' ');
 const planSummary = () => {
   const s = planStart();
   return plan.mode === 'free'
@@ -85,37 +109,78 @@ const planSummary = () => {
     : t('{date} {start}〜{end}（{dur}）', { date: dateText(plan.date), start: hm(s), end: hm(new Date(s.getTime() + plan.blocks * HALF_MS)), dur: durationLabel(plan.blocks) });
 };
 
-// ---- Map (inside the frame between the header and the footer) ----
+// ---- Map: one Leaflet map, whose box moves between the home tile and the map page ----
+// Nothing outside makeMap() uses the map library: without it everything but the map itself still works (`map` is null).
+const sheet = $('panel'), panel = $('panel-body'), grip = $('grip'), areaBtn = $('area-btn'), mapBox = $('map'), mapPage = $('map-page');
 const still = matchMedia('(prefers-reduced-motion: reduce)'); // then the map jumps instead of flying
-const map = L.map('map', { zoomControl: false, zoomAnimation: !still.matches, fadeAnimation: !still.matches, markerZoomAnimation: !still.matches });
-L.control.zoom({ zoomInText: icon('plus'), zoomOutText: icon('minus') }).addTo(map);
-const moveMap = (center, zoom) => map.setView(center, zoom, still.matches ? { animate: false } : undefined);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 19,
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-}).addTo(map);
-
-const [shops, holidays] = await Promise.all(['data/shops.json', 'data/holidays.json'].map(u => fetch(u).then(r => r.json())));
-const byId = id => shops.find(s => s.id === id);
-const $ = id => document.getElementById(id);
-const sheet = $('panel'), panel = $('panel-body'), grip = $('grip'), compareBtn = $('compare-btn'), areaBtn = $('area-btn'), meBtn = $('me-btn'),
-  filterBtn = $('filter-btn'), langBtn = $('lang-btn'), searchBtn = $('search-btn'), planCard = $('plan-card');
-
-// Badge pins: the chain's mark on its colour inside a white ring, in a 44 px tap box. The planned shop's pin is bigger.
-const pinIcon = (s, big) => L.divIcon({ className: 'pin-wrap', iconSize: [44, 44],
-  html: chainMark(s.brand, `pin${big ? ' big' : ''}`) });
-for (const s of shops) s.pin = L.marker([s.lat, s.lng], { icon: pinIcon(s, false), title: s.name, keyboard: false }).on('click', () => go({ type: 'card', shop: s.id }));
-// Pins closer than a fingertip merge into a count bubble; tapping it zooms in, and shops in one building fan out.
-// Without the clustering add-on (CDN blocked), plain pins: overlapping, but the map still works.
-const pins = (L.markerClusterGroup ? L.markerClusterGroup({ maxClusterRadius: 40, showCoverageOnHover: false, spiderfyOnMaxZoom: true, animate: !still.matches,
-  iconCreateFunction: c => L.divIcon({ className: 'pin-wrap', iconSize: [48, 48],
-    html: `<span class="cluster" aria-label="${t('{n}店舗（拡大）', { n: c.getChildCount() })}">${c.getChildCount()}</span>` }) }) : L.layerGroup()).addTo(map);
-let bigPin = null;
-function markPlannedPin() {
-  const s = plan.shopId && byId(plan.shopId);
-  if (bigPin && bigPin !== s) bigPin.pin.setIcon(pinIcon(bigPin, false)).setZIndexOffset(0);
-  if (s) s.pin.setIcon(pinIcon(s, true)).setZIndexOffset(1000);
-  bigPin = s || null;
+const wide = matchMedia('(min-width: 768px)'); // the map stays beside the board
+const FOCUS_ZOOM = 17;
+function makeMap() {
+  const lmap = L.map(mapBox, { zoomControl: false, zoomAnimation: !still.matches, fadeAnimation: !still.matches, markerZoomAnimation: !still.matches });
+  L.control.zoom({ zoomInText: icon('plus'), zoomOutText: icon('minus') }).addTo(lmap);
+  const move = (center, zoom) => lmap.setView(center, zoom, still.matches ? { animate: false } : undefined);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  }).addTo(lmap);
+  // Badge pins: the chain's mark on its colour inside a white ring, in a 44 px tap box. The planned shop's pin is bigger.
+  const pinIcon = (s, big) => L.divIcon({ className: 'pin-wrap', iconSize: [44, 44], html: chainMark(s.brand, `pin${big ? ' big' : ''}`) });
+  const pinOf = new Map(shops.map(s => [s, L.marker([s.lat, s.lng], { icon: pinIcon(s, false), title: s.name, keyboard: false }).on('click', () => go({ type: 'card', shop: s.id }))]));
+  // Pins closer than a fingertip merge into a count bubble; tapping it zooms in, and shops in one building fan out.
+  // Without the clustering add-on (CDN blocked), plain pins: overlapping, but the map still works.
+  const pins = (L.markerClusterGroup ? L.markerClusterGroup({ maxClusterRadius: 40, showCoverageOnHover: false, spiderfyOnMaxZoom: true, animate: !still.matches,
+    iconCreateFunction: c => L.divIcon({ className: 'pin-wrap', iconSize: [48, 48],
+      html: `<span class="cluster" aria-label="${t('{n}店舗（拡大）', { n: c.getChildCount() })}">${c.getChildCount()}</span>` }) }) : L.layerGroup()).addTo(lmap);
+  let bigPin = null, focusPin = null, dot, ref, quietUntil = 0, drawn;
+  // "Search this area" appears only when the user really changed the view: zoomed, or moved the centre by
+  // more than 10% of the screen. Programmatic moves reset the reference; a resize (e.g. a phone's address
+  // bar sliding away) keeps the centre and zoom, so it doesn't count.
+  const setRef = () => (ref = { center: lmap.getCenter(), zoom: lmap.getZoom() });
+  // A time window, not a counter: an interrupted or zero-length pan never fires moveend, which would leave a counter stuck.
+  const quietly = fn => { quietUntil = Date.now() + 700; fn(); };
+  lmap.on('moveend', () => {
+    if (Date.now() < quietUntil) { setRef(); return; }
+    if (!ref) return;
+    const size = lmap.getSize();
+    const shift = lmap.latLngToContainerPoint(ref.center).distanceTo(size.divideBy(2));
+    if (lmap.getZoom() !== ref.zoom || shift > Math.min(size.x, size.y) * 0.1) areaBtn.hidden = false;
+  });
+  lmap.on('click', closeSheet);
+  const clearFocus = () => { focusPin?.remove(); focusPin = null; };
+  return {
+    clearFocus,
+    get view() { setRef(); return ref; },
+    show({ center, zoom }) { quietly(() => { lmap.invalidateSize({ pan: false }); lmap.setView(center, zoom, { animate: false }); }); areaBtn.hidden = true; }, // after its box moved
+    draw(list, planned) {
+      const now = getLang() + list.map(s => s.id); // the same shops: left alone, or the minute clock would shut an opened group
+      if (now !== drawn) {
+        drawn = now;
+        pins.clearLayers();
+        pins.addLayers ? pins.addLayers(list.map(s => pinOf.get(s))) : list.forEach(s => pins.addLayer(pinOf.get(s)));
+      }
+      if (bigPin === planned) return;
+      if (bigPin) pinOf.get(bigPin).setIcon(pinIcon(bigPin, false)).setZIndexOffset(0);
+      if (planned) pinOf.get(planned).setIcon(pinIcon(planned, true)).setZIndexOffset(1000);
+      bigPin = planned;
+    },
+    me(pos) {
+      dot ??= L.circleMarker(pos, { radius: 8, className: 'me-dot', interactive: false }).addTo(lmap);
+      dot.setLatLng(pos);
+      move(pos, Math.max(lmap.getZoom(), 16));
+    },
+    // Opening a shop (pin, search, comparison, plan) zooms the map to street level with the shop above the sheet
+    // (phone), its pin drawn large on top: visible even inside a count bubble, filtered out, or outside
+    // the searched area. Outside it, the comparison keeps its shops; "search this area" appears instead (owner's choice).
+    focus(s) {
+      const z = Math.max(lmap.getZoom(), FOCUS_ZOOM), size = lmap.getSize();
+      const target = L.point(size.x / 2, wide.matches ? size.y / 2 : Math.max(40, (size.y - sheet.offsetHeight) / 2));
+      const center = lmap.unproject(lmap.project([s.lat, s.lng], z).add(size.divideBy(2)).subtract(target), z); // puts the shop at target
+      clearFocus();
+      focusPin = L.marker([s.lat, s.lng], { icon: pinIcon(s, true), zIndexOffset: 2000, keyboard: false }).addTo(lmap);
+      quietly(() => move(center, z));
+      if (!inBounds(area, s)) areaBtn.hidden = false;
+    },
+  };
 }
 
 // 30分 price for my identity at this moment (null when no 30分 slot is running, e.g. closed)
@@ -136,84 +201,88 @@ function passes(s) {
 }
 
 // The shop set = what was on screen at the last "search this area", narrowed by the filters.
-let area, inArea = [], shown = [], userPos = null, view = null, quietUntil = 0;
-function refresh() {
-  shown = inArea.filter(passes);
-  pins.clearLayers();
-  pins.addLayers ? pins.addLayers(shown.map(s => s.pin)) : shown.forEach(s => pins.addLayer(s.pin));
-  markPlannedPin();
-  renderChrome();
-  if (view?.type === 'compare') openCompare();
-}
-// Header and footer texts (also redrawn when the language changes)
-function renderChrome() {
-  compareBtn.textContent = t('{n}店の\n料金を比較', { n: shown.length }); // names its result; the line break is set per language
-  compareBtn.disabled = !shown.length;
-  const active = filters.brands.size + filters.machines.size + (filters.maxYen != null);
-  filterBtn.textContent = active ? t('絞り込み（{n}）', { n: active }) : t('絞り込み');
-  filterBtn.classList.toggle('on', !!active);
-  meBtn.textContent = meLabel();
-  meBtn.setAttribute('aria-label', t('人数と区分を変更'));
-  langBtn.innerHTML = icon('globe');
-  langBtn.setAttribute('aria-label', `${t('言語')}: ${LANGS[getLang()]}`);
-  searchBtn.innerHTML = icon('search');
-  searchBtn.setAttribute('aria-label', t('店舗を検索'));
-  grip.setAttribute('aria-label', t('シートの大きさを変える'));
-  areaBtn.textContent = t('このエリアで検索');
-  renderPlanBar();
-}
-function searchArea() {
-  area = map.getBounds();
-  inArea = shops.filter(s => area.contains([s.lat, s.lng]));
+// spot: that area's middle and zoom. The area is as large as the map page shows, wherever the map is now: the home tile
+// is a third as tall and would lose most shops.
+let spot, area, inArea = [], shown = [], userPos = null, view = null;
+function setArea(where) {
+  spot = where;
+  area = boundsAt(spot.center, spot.zoom, { x: $('map-wrap').clientWidth, y: $('map-wrap').clientHeight });
+  inArea = shops.filter(s => inBounds(area, s));
   areaBtn.hidden = true;
-  setRef();
-  saveView({ center: map.getCenter(), zoom: map.getZoom() });
   refresh();
 }
-// "Search this area" appears only when the user really changed the view: zoomed, or moved the centre by
-// more than 10% of the screen. Programmatic moves reset the reference; a resize (e.g. a phone's address
-// bar sliding away) keeps the centre and zoom, so it doesn't count.
-let ref;
-const setRef = () => (ref = { center: map.getCenter(), zoom: map.getZoom() });
-// A time window, not a counter: an interrupted or zero-length pan never fires moveend, which would leave a counter stuck.
-const quietly = fn => { quietUntil = Date.now() + 700; fn(); };
-map.on('moveend', () => {
-  if (Date.now() < quietUntil) { setRef(); return; }
-  if (!ref) return;
-  const size = map.getSize();
-  const shift = map.latLngToContainerPoint(ref.center).distanceTo(size.divideBy(2));
-  if (map.getZoom() !== ref.zoom || shift > Math.min(size.x, size.y) * 0.1) areaBtn.hidden = false;
-});
-// Open where the user last searched; first visit: Namba/Shinsaibashi.
-const lastView = loadView();
-map.invalidateSize(); // the frame's size is known only after layout
-quietly(() => map.setView(lastView?.center ?? [34.6695, 135.5015], lastView?.zoom ?? 15));
-searchArea();
-areaBtn.onclick = searchArea;
-setInterval(refresh, 60_000); // "now" prices move with the clock
+function refresh() {
+  shown = inArea.filter(passes);
+  map?.draw(shown, byId(plan.shopId) ?? null);
+  renderHome();
+  if (view?.type === 'compare') openCompare();
+}
+// What could be paid at a moment, cheapest first; at the same price the nearer shop first (when the location is known).
+// Home and the comparison both use this, so they never disagree.
+function rankShown(mode, now) {
+  const r = rankNow(shown, { mode, party: party(), customer: me.customer, now, holidays });
+  r.ranked.sort((a, b) => a.main.row.yen - b.main.row.yen || (walkMeters(a.shop) ?? 0) - (walkMeters(b.shop) ?? 0));
+  return r;
+}
+// Why the list is empty although a price was asked for: [what, what to do]
+const noShops = () => (inArea.length ? [t('条件に合う店舗がありません。')] : [t('この範囲に店舗がありません'), t('地図を動かして「このエリアで検索」を押してください。')]);
+const untilText = e => t('〜{time}', { time: slotText(e.slot).split('–')[1] });
+
+// ---- Home: the board of tiles ----
+// The tiles stay where they are and only their contents change, so the focus and a finger on one survive the minute clock.
+const label = (id, name, text) => { const b = $(id); fill(b, icon(name)); b.setAttribute('aria-label', text); return b; };
+const fill = (el, html) => { if (el.drawn !== html) el.innerHTML = el.drawn = html; };
+function placeName() { // the commonest city or ward in the area
+  const n = {};
+  for (const s of inArea) { const a = areaName(s.address); if (a) n[a] = (n[a] ?? 0) + 1; }
+  return Object.keys(n).sort((a, b) => n[b] - n[a])[0] ?? 'K-map';
+}
+function renderHome() {
+  const now = new Date(), { ranked } = rankShown('30min', now), best = ranked[0], free = rankShown('free', now).ranked[0], mapText = t('地図 {n}店', { n: shown.length });
+  const active = filters.brands.size + filters.machines.size + (filters.maxYen != null);
+  $('area-name').textContent = placeName();
+  label('search-btn', 'search', t('店舗を検索'));
+  fill(label('filter-btn', 'filter', active ? t('絞り込み（{n}）', { n: active }) : t('絞り込み')), icon('filter') + (active ? `<span class="count">${active}</span>` : ''));
+  label('settings-btn', 'gear', t('設定'));
+  grip.setAttribute('aria-label', t('シートの大きさを変える'));
+  const head = name => `<span class="tile-head"><b>${name}</b>${icon('go')}</span>`;
+  const [what, todo = ''] = shown.length ? [t('いま使えるこのプランの料金がありません。')] : noShops();
+  fill($('t-now'), `<span class="tile-head"><b>${t('いま最安')}</b><span class="chip"><span>${esc(meLabel())}</span>${icon('down')}</span></span>
+    ${best ? `<span class="now-line"><span class="huge">${figure(best.main.row)}</span><span class="per">${t('/30分')}</span>
+      <span class="next">${ranked.slice(1, 3).map((x, i) => `<span><i>${i + 2}</i><span class="name">${esc(x.shop.name)}</span><b>${x.main.row.yen.toLocaleString()}<sup>${signs(x.main.row)}</sup></b>${drinkSign(x.main.row)}</span>`).join('')}</span></span>
+      <span class="shop-line">${chainMark(best.shop.brand, 'small')}<b class="name">${esc(best.shop.name)}</b>${drinkSign(best.main.row)}<span class="sub">${[walk(best.shop), `<span class="unit">${t('/30分')}</span>`].filter(Boolean).join(' ')}</span></span>`
+    : `<span class="nothing"><b>${what}</b><span class="sub todo">${todo}</span></span>`}`);
+  $('t-now').title = t('人数と区分を変更');
+  fill($('t-map-btn'), `<span class="chip">${icon('map')}${mapText}</span>`);
+  $('map-title').textContent = mapText;
+  label('map-back', 'back', t('戻る'));
+  label('loc-btn', 'loc', t('現在地')).title = t('現在地');
+  areaBtn.textContent = t('このエリアで検索');
+  if (!map) fill(mapBox, `<p class="no-map">${icon('warn')}${t('地図を読み込めませんでした')}</p>`);
+  fill($('t-free'), head(t('フリータイム')) + (free ? `<span class="mid">${figure(free.main.row)}</span><span class="shop-line"><b class="name">${esc(free.shop.name)}</b>${drinkSign(free.main.row)}</span>
+    <span class="sub">${[untilText(free.main.entry), walk(free.shop)].filter(Boolean).map(x => `<span class="piece">${x}</span>`).join(' · ')}</span>` : `<span class="sub">${t('受付できるものなし')}</span>`));
+  const s = byId(plan.shopId), total = s && hasPrices(s) ? planTotal(s).total : null;
+  fill($('t-plan'), head(t('プラン')) + (s ? `${total != null ? `<span class="mid">${t('約{yen}', { yen: yenText(total) }).replace(/[^\d,]+/g, '<small>$&</small>')}</span>` : `<span class="when">${t('料金を確認')}</span>`}
+    <span class="shop-line">${chainMark(s.brand, 'small')}<b class="name">${esc(s.name)}</b></span><span class="sub">${planShort()}</span>`
+    : `<span class="when">${planShort()}</span><span class="sub todo">${t('店を選ぶと合計が出ます')}</span>`));
+  for (const b of document.querySelectorAll('.tile.ch')) {
+    const brand = b.dataset.chain, n = shown.filter(x => x.brand === brand).length, row = ranked.find(x => x.shop.brand === brand)?.main.row;
+    fill(b, `${chainMark(brand)}<span class="from">${row ? `${row.yen.toLocaleString()}<sup>${signs(row)}</sup>〜` : '–'}</span><span class="sub">${t('{n}店', { n })}</span>${row ? drinkSign(row) : ''}`);
+    b.setAttribute('aria-label', [brandName(brand), row && `${row.yen.toLocaleString()}${signs(row)}${row.drinks_included === false ? ' +1D' : ''}〜`, t('{n}店', { n })].filter(Boolean).join(' · '));
+    b.disabled = !n;
+    b.onclick = () => openList({ mode: '30min', brand });
+  }
+}
+// A list tile always starts at the prices right now
+const openList = change => go({ type: 'compare', cmp: { at: 'now', ...change } });
 
 // ---- Current location → walking time ----
-let userDot;
-const LocateControl = L.Control.extend({
-  onAdd() {
-    const b = L.DomUtil.create('button', 'locate-btn');
-    b.type = 'button';
-    b.innerHTML = icon('loc');
-    L.DomEvent.disableClickPropagation(b);
-    b.onclick = locate;
-    return b;
-  },
-});
-new LocateControl({ position: 'topleft' }).addTo(map);
-const labelLocate = () => document.querySelectorAll('.locate-btn').forEach(b => { b.title = t('現在地'); b.setAttribute('aria-label', t('現在地')); });
-
 function locate() {
   if (!navigator.geolocation) return say(t('この端末では位置情報を使えません'));
   navigator.geolocation.getCurrentPosition(pos => {
     userPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-    userDot ??= L.circleMarker(userPos, { radius: 8, className: 'me-dot', interactive: false }).addTo(map);
-    userDot.setLatLng(userPos);
-    moveMap(userPos, Math.max(map.getZoom(), 16));
+    map?.me(userPos);
+    renderHome();
     rerender();
   }, () => say(t('位置情報を取得できませんでした。ブラウザの設定で位置情報を許可してください。')), { enableHighAccuracy: true, timeout: 10000 });
 }
@@ -236,25 +305,49 @@ function applyIdentity(b) {
   refresh(); // the max-price filter and the plan total depend on who is going
   return true;
 }
-// ---- Small sheets: who is going, and the language ----
+// ---- Small sheets: who is going, settings, and the first start ----
+const THEMES = { blue: '青', teal: '青緑', violet: '紫', pink: 'ピンク', gray: 'グレー' };
+const themeNow = () => (THEMES[document.documentElement.dataset.theme] ? document.documentElement.dataset.theme : 'blue');
+const savedNote = () => `<p class="meta">${t('この端末に保存されます')}</p>`;
+const whoBody = () => `<div class="line"><span class="label">${t('人数')}</span>${countStepper()}</div><p class="meta">${t('1名は1名料金、2名以上はグループ料金で計算')}</p>
+  <p class="label">${t('区分')}</p>${customerChips()}`;
+const langBody = () => `<p class="label">${icon('globe')}${t('言語')}${getLang() === 'en' ? '' : ' · Language'}</p>${chipRow(Object.entries(LANGS).map(([k, v]) => chip(`data-lang="${k}"`, v, getLang() === k)))}`;
+function applyLang(b) {
+  if (!b.dataset.lang) return false;
+  setLang(b.dataset.lang);
+  refresh();
+  if (view?.type !== 'compare') rerender(); // refresh() redraws the comparison itself
+  return true;
+}
 const SMALL = {
   who: {
-    draw: () => ({ title: t('だれと行く？'), body: `<div class="line"><span class="label">${t('人数')}</span>${countStepper()}</div><p class="meta">${t('1名は1名料金、2名以上はグループ料金で計算')}</p>
-      <p class="label">${t('区分')}</p>${customerChips()}<p class="meta">${t('この端末に保存されます')}</p>` }),
+    draw: () => ({ title: t('だれと行く？'), body: whoBody() + savedNote() }),
     tap: b => { if (applyIdentity(b)) { small.el.redraw(); rerender(); } },
   },
-  lang: {
-    draw: () => ({ title: t('言語'), body: chipRow(Object.entries(LANGS).map(([k, v]) => chip(`data-lang="${k}"`, v, getLang() === k))) }),
-    tap: b => { if (!b.dataset.lang) return; setLang(b.dataset.lang); labelLocate(); renderChrome(); rerender(); nav.back(); },
+  settings: {
+    draw: () => ({ title: t('設定'), body: `${langBody()}<p class="label">${t('テーマの色')}</p>${chipRow(Object.entries(THEMES).map(([k, name]) =>
+      chip(`data-pick="${k}"`, `<i class="swatch" data-theme="${k}"></i>${t(name)}`, themeNow() === k)))}${savedNote()}` }),
+    tap: b => {
+      if (b.dataset.pick) saveTheme(document.documentElement.dataset.theme = b.dataset.pick);
+      else if (!applyLang(b)) return;
+      small.el.redraw();
+    },
   },
 };
-meBtn.onclick = () => go({ type: 'who' });
-langBtn.onclick = () => go({ type: 'lang' });
+// Before anything was ever saved: the language and who is going, because every price depends on it.
+function askFirst() {
+  const el = openLayer('ask', () => ({ title: 'K-map', body: `${langBody()}<h3>${t('だれと行く？')}</h3>${whoBody()}<p class="meta">${t('あとから変更できます')}</p>`, foot: mainButton(t('いまの料金を見る'), 'data-start') }), b => {
+    if (b.dataset.start === undefined) { if (applyLang(b) || applyIdentity(b)) el.redraw(); return; }
+    saveSeen();
+    closeLayer(el);
+    $('area-name').focus({ preventScroll: true });
+  });
+}
 
 // Filters: a sheet with 44 px chips (the popover was 672 px tall with 19 machine chips and a 13 px slider).
 // Machines start as the two families; single models fold away. Filters apply as you tap; the pinned button
 // says how many shops are left and closes the sheet.
-const brands = [...new Set(shops.map(s => s.brand))];
+const brands = Object.keys(BRAND_NAMES);
 const machines = [...new Set(shops.flatMap(s => s.machines))].sort();
 const families = [...new Set(machines.map(family))].filter(f => !machines.includes(f));
 const PRICE_CAPS = [null, 200, 300, 500]; // いまの30分, per person
@@ -293,7 +386,6 @@ function openFilters() {
     openFilters();
   };
 }
-filterBtn.onclick = () => toggle('filters');
 
 // ---- Search by name: all shops in Japan, not only the searched area ----
 // Full/half width, case, katakana/hiragana and spaces don't matter. Kana doesn't find kanji (なんば ≠ 難波): the data
@@ -331,35 +423,17 @@ function openSearch() {
   draw();
   if (!searchQ) input.focus(); // coming back to earlier results: no keyboard over them
 }
-searchBtn.onclick = () => toggle('search');
 
-// ---- Plan: the footer card is always there; tap it to edit ----
+// ---- Plan: opened from its tile ----
 // Total for the chosen plan at a shop: { e, total } — total is null when some part has no listed price.
 function planTotal(s) {
   const e = estimateFor(s);
   return { e, total: e.perPerson != null ? e.perPerson * me.count : null };
 }
-function renderPlanBar() {
-  const s = plan.shopId && byId(plan.shopId);
-  const total = s && hasPrices(s) ? planTotal(s).total : null;
-  // What the plan is, in one glance (who is going is already on the header button).
-  planCard.innerHTML = s
-    ? `<span class="pc-main"><b>${chainMark(s.brand, 'small')}${esc(s.name)}</b><span class="meta">${esc(planShort())}</span></span>
-      <span class="pc-total">${total != null ? t('約{yen}', { yen: yenText(total) }) : t('料金を確認')}</span>
-      ${iconButton('x', t('店舗の選択を解除'), 'data-clear')}`
-    : `<span class="pc-main"><span class="pc-label">${t('プラン')} · ${t('店舗未選択')}</span><b>${esc(planShort())}</b></span>`;
-  planCard.setAttribute('aria-label', t('プランを開く'));
-}
-planCard.onclick = e => {
-  if (e.target.closest('[data-clear]')) { plan.shopId = null; savePlan(plan); refresh(); rerender(); return; }
-  toggle('plan');
-};
-planCard.onkeydown = e => { if (e.target === planCard && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); planCard.click(); } };
-
 // The total first and large (it used to sit last, partly off screen), then the cheaper-plan hint right under it.
 function planHero(s) {
   if (!s) return `<div class="plan-hero">${warnLine(t('店舗が未選択です。地図のピンから店舗を開き「この店にする」を押してください。'))}</div>`;
-  const shopLine = `<button class="shop-link plan-shop" data-id="${esc(s.id)}">${chainMark(s.brand, 'small')}${esc(s.name)}</button>${walk(s) ? ` <span class="meta">${walk(s)}</span>` : ''}`;
+  const shopLine = `<div class="plan-line"><button class="shop-link plan-shop" data-id="${esc(s.id)}">${chainMark(s.brand, 'small')}${esc(s.name)}</button>${walk(s) ? ` <span class="meta">${walk(s)}</span>` : ''}${iconButton('x', t('店舗の選択を解除'), 'data-clear')}</div>`;
   if (!hasPrices(s)) return `<div class="plan-hero">${shopLine}${periodLine(s, plan.date) || warnLine(s.price_error ? t('この店舗の料金表はアプリで読み取れないため掲載していません。') : t('この店舗の料金はアプリに掲載していません（公式サイトの料金表が画像・PDFのため）。'))}${officialLink(s)}</div>`;
   const { e, total } = planTotal(s);
   const per = e.perPerson;
@@ -425,6 +499,7 @@ function openPlan() {
     if (!b) return;
     if (b.dataset.comparePlan !== undefined) { cmp.at = 'plan'; return go({ type: 'compare', cmp: { ...cmp } }); }
     if (applyIdentity(b)) return openPlan();
+    if (b.dataset.clear !== undefined) { plan.shopId = null; planChanged(); return refresh(); } // the pin shrinks too
     if (b.dataset.now !== undefined) Object.assign(plan, nowParts()); // today, this minute
     else if (b.dataset.mode) plan.mode = b.dataset.mode;
     else if (b.dataset.blocks) plan.blocks = Math.min(24, Math.max(1, plan.blocks + +b.dataset.blocks));
@@ -435,7 +510,7 @@ function openPlan() {
 }
 function planChanged() {
   savePlan(plan);
-  renderPlanBar();
+  renderHome();
   openPlan();
 }
 
@@ -560,37 +635,15 @@ function openCard(s) {
     savePlan(plan);
     refresh();
     openCard(s);
-    if (!chosen) say(t('「{name}」をプランに設定しました', { name: s.name }));
+    if (!chosen) say(t('「{name}」をプランに設定しました', { name: s.name }), { label: t('プランを開く'), run: () => go({ type: 'plan' }) });
   };
 }
-// Opening a shop (pin, search, comparison, plan) zooms the map to street level with the shop beside (desktop) or
-// above (phone) the panel, its pin drawn large on top: visible even inside a count bubble, filtered out, or outside
-// the searched area. Outside it, the comparison keeps its shops; "search this area" appears instead (owner's choice).
-const FOCUS_ZOOM = 17;
-let focusPin = null;
-const clearFocus = () => { focusPin?.remove(); focusPin = null; };
-function focusShop(s) {
-  const z = Math.max(map.getZoom(), FOCUS_ZOOM), size = map.getSize();
-  const target = innerWidth >= 768 ? L.point((size.x - sheet.offsetWidth) / 2, size.y / 2) : L.point(size.x / 2, Math.max(40, (size.y - sheet.offsetHeight) / 2));
-  const center = map.unproject(map.project([s.lat, s.lng], z).add(size.divideBy(2)).subtract(target), z); // puts the shop at target
-  clearFocus();
-  focusPin = L.marker([s.lat, s.lng], { icon: pinIcon(s, true), zIndexOffset: 2000, keyboard: false }).addTo(map);
-  quietly(() => moveMap(center, z));
-  if (area && !area.contains([s.lat, s.lng])) areaBtn.hidden = false;
-}
-
 // ---- Comparison: what you could pay at a moment (right now, or the plan's start), cheapest first ----
 // One list: each chain's cheapest carries a チェーン最安 tag (a separate per-chain section repeated the same rows:
 // 31 rows for 24 shops, 4.2 screens). The controls stay at the top while the list scrolls.
 const cmp = { mode: '30min', brand: null, at: 'now' };
 function openCompare() {
-  const atPlan = cmp.at === 'plan', at = atPlan ? planStart() : new Date();
-  const rank = mode => {
-    const r = rankNow(shown, { mode, party: party(), customer: me.customer, now: at, holidays });
-    // Same price: the nearer shop first (when the location is known).
-    r.ranked.sort((a, b) => a.main.row.yen - b.main.row.yen || (walkMeters(a.shop) ?? 0) - (walkMeters(b.shop) ?? 0));
-    return r;
-  };
+  const atPlan = cmp.at === 'plan', at = atPlan ? planStart() : new Date(), rank = mode => rankShown(mode, at);
   const { ranked, none } = rank(cmp.mode);
   const total = { '30min': cmp.mode === '30min' ? ranked.length : rank('30min').ranked.length, free: cmp.mode === 'free' ? ranked.length : rank('free').ranked.length };
   const list = ranked.filter(x => !cmp.brand || x.shop.brand === cmp.brand);
@@ -612,10 +665,10 @@ function openCompare() {
       ${seg('at', [['now', t('いま {time}', { time: hm(new Date()) })], ['plan', t('プランの時刻')]], cmp.at, t('いつの料金'))}
       ${seg('mode', [['30min', t('30分')], ['free', t('フリータイム')]].map(([k, v]) => [k, `${v} · ${t('{n}店', { n: total[k] })}`]), cmp.mode, t('プラン'))}
       ${chipRow([chip('data-brand=""', `${t('全て')} ${ranked.length}`, !cmp.brand),
-        ...brands.filter(b => counts[b]).map(b => chip(`data-brand="${b}"`, `${chainMark(b, 'small')}${esc(brandName(b))} ${counts[b]}`, cmp.brand === b))], { scroll: true })}
+        ...brands.filter(b => counts[b] || b === cmp.brand).map(b => chip(`data-brand="${b}"`, `${chainMark(b, 'small')}${esc(brandName(b))} ${counts[b]}`, cmp.brand === b))], { scroll: true })}
     </div>
     ${list.length ? list.map(row).join('')
-    : emptyState(shown.length ? (atPlan ? t('この時間に使えるこのプランの料金がありません。') : t('いま使えるこのプランの料金がありません。')) : t('条件に合う店舗がありません。'))}
+    : emptyState(shown.length ? (atPlan ? t('この時間に使えるこのプランの料金がありません。') : t('いま使えるこのプランの料金がありません。')) : noShops().join('<br>'))}
     ${noneShown.length ? fold(atPlan ? t('この時間に料金のない店舗（{n}）', { n: noneShown.length }) : t('いま料金のない店舗（{n}）', { n: noneShown.length }), `<ul class="no-price">${noneShown.map(x => `<li>${chainMark(x.shop.brand, 'small')}<button class="shop-link" data-id="${esc(x.shop.id)}">${esc(x.shop.name)}</button>
         <span class="meta">${x.reason === 'special' ? t('特別料金期間・店頭で確認') : x.reason === 'no_prices' ? t('料金は公式サイトで') : cmp.mode === '30min' ? t('営業時間外など') : t('受付時間外など')}</span></li>`).join('')}</ul>`) : ''}
     <ul class="notes"><li>${esc(meLabel())} · ${t('1人あたり（円・税込）')}</li>${markNotes(marks)}<li>${t('対象は「このエリアで検索」した範囲の店舗。地図を動かして検索し直すと変わります')}</li></ul>`);
@@ -625,45 +678,74 @@ function openCompare() {
   panel.querySelectorAll('.row, .shop-link').forEach(b => b.onclick = () => go({ type: 'card', shop: b.dataset.id }));
 }
 function setCmp(change) { Object.assign(cmp, change); nav.keep({ cmp: { ...cmp } }); openCompare(); }
-compareBtn.onclick = () => toggle('compare');
 
 // ---- What is open (ui.js keeps the steps; this makes the screen match them) ----
-const closeButton = () => iconButton('x', t('閉じる'), 'data-home'); // closes everything; ← goes one step
+const MAP_PAGE = { type: 'map', page: true };
+const closeButton = () => iconButton('x', t('閉じる'), 'data-home'); // back to the map page or home; ← goes one step
 const go = v => nav.open(v, { scroll: panel.scrollTop });
 const toggle = type => (view?.type === type ? nav.back() : go({ type }));
+// The empty map was tapped: the sheet over it goes, the map stays.
+function closeSheet() { if (view) wide.matches ? nav.home() : go(MAP_PAGE); }
+// Home or the map page, and the map's box in the one that is seen. In the tile it is zoomed out one step, so the third of
+// the height still shows most of the area.
+const needsMap = () => nav.trail.some(v => ['map', 'compare', 'card'].includes(v.type));
+async function place(atOnce) {
+  const on = needsMap(), was = document.body.classList.contains('on-map');
+  if (on !== was) {
+    if (on) growFrom(mapPage);
+    mapPage.classList.toggle('still', !!atOnce);
+    mapPage.classList.toggle('leaving', !on && !atOnce);
+    document.body.classList.toggle('on-map', on);
+  }
+  if (was && !on && !wide.matches) { // the map leaves its page after the page has shrunk into the tile
+    await Promise.allSettled(mapPage.getAnimations().map(a => a.finished));
+    mapPage.classList.remove('leaving');
+    if (needsMap()) return;
+  }
+  const tile = !on && !wide.matches, box = $(tile ? 't-map' : 'map-wrap');
+  if (mapBox.parentElement === box && map?.placed) return;
+  box.prepend(mapBox);
+  mapBox.inert = tile;
+  if (!map) return;
+  map.placed = true;
+  map.show({ ...spot, zoom: spot.zoom - (tile ? 1 : 0) });
+}
 let small = null; // the small sheet that is open: { type, el }
 function show({ back = false, still = false, changed = false }) {
+  place(still);
   const { trail } = nav, top = trail.at(-1), at = trail.findLastIndex(v => !SMALL[v.type]), open = trail[at];
   if (small?.type !== top?.type) {
     if (small) closeLayer(small.el, still);
     small = SMALL[top?.type] ? { type: top.type, el: openLayer('small', SMALL[top.type].draw, SMALL[top.type].tap, still) } : null;
   }
-  if (!open) return closePanel();
+  if (!open || open.type === 'map') {
+    closePanel();
+    if (open && !back && !small) $('map-title').focus({ preventScroll: true });
+    return;
+  }
   if (keyOf(open) === panel.dataset.view && !changed) return; // only a small sheet over it came or went
-  view = { type: open.type, shop: open.shop && byId(open.shop), from: trail[at - 1]?.type };
+  view = { type: open.type, shop: open.shop && byId(open.shop), from: trail[at - 1]?.page ? null : trail[at - 1]?.type };
   if (open.cmp) Object.assign(cmp, open.cmp);
   DRAW[view.type]();
   panel.scrollTop = back ? open.scroll ?? 0 : 0;
-  if (view.type === 'card') focusShop(view.shop);
+  if (view.type === 'card') map?.focus(view.shop);
   if (!back && !panel.contains(document.activeElement)) panel.querySelector('h2').focus({ preventScroll: true });
 }
 const keyOf = v => v.type + (v.shop?.id ?? v.shop ?? '');
 function paint(html) {
   panel.onclick = null; // the plan and the filters set their own
-  if (view.type !== 'card') clearFocus();
+  if (view.type !== 'card') map?.clearFocus();
   sheet.hidden = false;
-  document.body.classList.add('panel-open');
   const same = panel.dataset.view === keyOf(view);
   panel.dataset.view = keyOf(view);
   redraw(panel, html.replace('<h2>', '<h2 tabindex="-1">'), same);
 }
 function closePanel() {
   view = null;
-  clearFocus();
+  map?.clearFocus();
   sheet.hidden = true;
   panel.dataset.view = '';
   panel.onclick = null;
-  document.body.classList.remove('panel-open');
 }
 
 // ---- Sheet size on phones: drag the grip, or tap it to step small → half → full (saved on this device) ----
@@ -679,7 +761,7 @@ const savedSheet = loadSheet();
 if (savedSheet) setSheet(savedSheet);
 const sheetDone = f => {
   saveSheet(f);
-  if (view?.type === 'card') focusShop(view.shop); // keep the shop's pin above the sheet's new edge
+  if (view?.type === 'card') map?.focus(view.shop); // keep the shop's pin above the sheet's new edge
 };
 let drag = null;
 grip.onpointerdown = e => { drag = { y: e.clientY, h: sheet.offsetHeight, f: null }; grip.setPointerCapture(e.pointerId); };
@@ -694,6 +776,23 @@ grip.onclick = () => {
   const now = sheet.offsetHeight / innerHeight;
   sheetDone(setSheet(SHEET_STEPS.find(s => s > now + 0.02) ?? SHEET_STEPS[0]));
 };
-map.on('click', nav.home);
-labelLocate();
+
+// ---- Start ----
+const map = window.L ? makeMap() : null;
+$('search-btn').onclick = () => toggle('search');
+$('filter-btn').onclick = () => toggle('filters');
+$('settings-btn').onclick = () => go({ type: 'settings' });
+$('t-now').onclick = () => go({ type: 'who' });
+$('t-map-btn').onclick = () => go(MAP_PAGE);
+$('t-free').onclick = () => openList({ mode: 'free', brand: null });
+$('t-plan').onclick = () => toggle('plan');
+$('loc-btn').onclick = locate;
+areaBtn.onclick = () => { setArea(map.view); saveView(spot); }; // saved only here: a start alone saves nothing
+setArea(loadView()?.center ? loadView() : { center: { lat: 34.6695, lng: 135.5015 }, zoom: 15 }); // where the last search was; the first time Namba / Shinsaibashi
+place(true);
+wide.onchange = () => place(true);
+setInterval(refresh, 60_000); // "now" prices move with the clock
 nav.start(show);
+$('home').classList.remove('loading');
+$('home').inert = false;
+if (isNew) askFirst();

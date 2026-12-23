@@ -6,13 +6,19 @@
 //   kmap.view      { center: { lat, lng }, zoom }
 //   kmap.sheet     share of the screen height, 0.25–0.78
 //   kmap.theme     teal / violet / pink / gray, plain text; read in index.html before the first paint, anything else is blue
+//   kmap.seen      true once the first-start sheet was closed
 import { jst } from './price.js';
 
 const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
-const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const setText = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const set = (k, v) => setText(k, JSON.stringify(v));
 
+// Nothing saved at all: ask before anything is saved. Storage that throws says no, or the sheet would come back every time.
+export const firstStart = () => { try { return ['lang', 'identity', 'plan', 'view', 'sheet', 'theme', 'seen'].every(k => localStorage.getItem(`kmap.${k}`) === null); } catch { return false; } };
+export const saveSeen = () => set('kmap.seen', true);
+export const saveTheme = name => setText('kmap.theme', name);
 export const loadLang = () => { try { return localStorage.getItem('kmap.lang'); } catch { return null; } };
-export const saveLang = l => { try { localStorage.setItem('kmap.lang', l); } catch {} };
+export const saveLang = l => setText('kmap.lang', l);
 
 export function loadMe(types) {
   const me = { count: 1, customer: 'student_member' }, saved = get('kmap.identity') ?? {};

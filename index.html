@@ -21,21 +21,26 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header id="topbar">
-    <span class="app-name"><img src="icon.svg" alt=""><span>K-map</span></span>
-    <button id="search-btn" class="hb"></button>
-    <button id="filter-btn" class="hb"></button>
-    <button id="me-btn" class="hb"></button>
-    <button id="lang-btn" class="hb"></button>
-  </header>
-  <main id="map-wrap">
-    <div id="map"></div>
-    <button id="area-btn" hidden></button>
+  <!-- Home. Until the shops are there the tiles are grey shapes (class "loading", style.css). -->
+  <main id="home" class="loading" inert>
+    <header><h1 id="area-name" tabindex="-1"></h1><button id="search-btn" class="ib"></button><button id="filter-btn" class="ib"></button><button id="settings-btn" class="ib"></button></header>
+    <div id="board">
+      <button id="t-now" class="tile deep"></button>
+      <div id="t-map" class="tile"><div id="map" inert></div><button id="t-map-btn"></button></div>
+      <button id="t-free" class="tile"></button>
+      <button id="t-plan" class="tile"></button>
+      <button class="tile ch" data-chain="jankara"></button>
+      <button class="tile ch" data-chain="bigecho"></button>
+      <button class="tile ch" data-chain="manekineko"></button>
+      <button class="tile ch" data-chain="karaokekan"></button>
+    </div>
   </main>
-  <footer id="bottombar">
-    <div id="plan-card" role="button" tabindex="0"></div>
-    <button id="compare-btn"></button>
-  </footer>
+  <main id="fail" role="alert" hidden></main>
+  <!-- The map page: always laid out, so its size is known, but seen only when open (or beside the board on wide screens) -->
+  <section id="map-page" aria-labelledby="map-title">
+    <header><button id="map-back" class="ib" data-back></button><h1 id="map-title" tabindex="-1"></h1></header>
+    <div id="map-wrap"><button id="area-btn" hidden></button><button id="loc-btn"></button></div>
+  </section>
   <aside id="panel" hidden><button id="grip"></button><div id="panel-body"></div></aside>
   <div id="toast" role="status"></div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>

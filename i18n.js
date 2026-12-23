@@ -2,7 +2,6 @@
 // falls back to Japanese. Shop names, addresses and the chains' own remarks are never translated.
 import { loadLang, saveLang } from './store.js';
 export const LANGS = { ja: '日本語', en: 'English', 'zh-Hant': '繁體中文' };
-export const LANG_SHORT = { ja: '日本語', en: 'EN', 'zh-Hant': '中文' };
 
 const saved = loadLang();
 let lang = LANGS[saved] ? saved : 'ja';
@@ -80,6 +79,10 @@ export function walkText(m) {
 
 export const DICT = {
   en: {
+    'いま最安': 'Cheapest now', '地図 {n}店': 'Map, {n} shops', '〜{time}': 'until {time}', '受付できるものなし': 'None open now', '店を選ぶと合計が出ます': 'Pick a shop for the total',
+    'この範囲に店舗がありません': 'No shops in this area', '地図を動かして「このエリアで検索」を押してください。': 'Move the map and tap "Search this area".', '設定': 'Settings', 'テーマの色': 'Theme colour', '青': 'Blue',
+    '青緑': 'Teal', '紫': 'Violet', 'ピンク': 'Pink', 'グレー': 'Grey', 'いまの料金を見る': "See today's prices",
+    'あとから変更できます': 'You can change this later', 'データを読み込めませんでした': 'The shop data did not load', '通信を確認して、もう一度お試しください。': 'Check your connection and try again.', 'もう一度読み込む': 'Try again', '地図を読み込めませんでした': 'The map did not load',
     '機種を選ぶ（{n}）': 'Choose models ({n})', '{n}件選択中': '{n} chosen', '{n}店を表示': 'Show {n} shops',
     戻る: 'Back', 'だれと行く？': 'Who is going?',
     '切り替える': 'Switch', 'から': 'From', '今に戻す': 'Back to now', 'このプランの時間で比較（{time}）': 'Compare at plan time ({time})',
@@ -98,8 +101,8 @@ export const DICT = {
     '{n}名・{type}': '{n} ppl · {type}',
     '{date} {start}〜 フリータイム': '{date} from {start} · free time', '{date} {start}〜{end}（{dur}）': '{date} {start}–{end} ({dur})',
     '30分': '30 min', '{h}時間': '{h} h', フリータイム: 'Free time',
-    '{n}店の\n料金を比較': 'Compare\n{n} shops', 今日: 'Today', 店舗未選択: 'no shop chosen', '{n}店舗（拡大）': '{n} shops (zoom in)', '絞り込み（{n}）': 'Filter ({n})', 絞り込み: 'Filter',
-    人数と区分を変更: 'Change people and price type', 言語: 'Language', このエリアで検索: 'Search this area',
+    今日: 'Today', '{n}店舗（拡大）': '{n} shops (zoom in)', '絞り込み（{n}）': 'Filter ({n})', 絞り込み: 'Filter',
+    プランを開く: 'Open plan', 人数と区分を変更: 'Change people and price type', 言語: 'Language', このエリアで検索: 'Search this area',
     現在地: 'My location', この端末では位置情報を使えません: 'Location is not available on this device',
     '位置情報を取得できませんでした。ブラウザの設定で位置情報を許可してください。': 'Could not get your location. Please allow location in your browser settings.',
     '1人減らす': 'One fewer person', '{n}名': '{n} people', '1人増やす': 'One more person', 人数: 'People',
@@ -109,7 +112,7 @@ export const DICT = {
     'いまの30分・{me}': '30 min right now · {me}', '{yen}以下': 'up to {yen}', 指定なし: 'No limit',
     'いま30分料金のない店舗（営業時間外など）は除外されます': 'Shops with no 30-min price right now (e.g. closed) are left out', リセット: 'Reset',
     プラン: 'Plan', '約{yen}': 'about {yen}', 料金を確認: 'Check prices',
-    店舗の選択を解除: 'Clear the chosen shop', プランを開く: 'Open plan',
+    店舗の選択を解除: 'Clear the chosen shop',
     'この店舗の料金はアプリに掲載していません（公式サイトの料金表が画像・PDFのため）。': 'This shop\'s prices are not in the app (the official price list is an image or PDF).',
     平日: 'Weekdays', '料金の掲載なし（営業時間外の可能性）': 'no price listed (possibly closed)',
     '{name}（〜{end}）なら1人{yen}で、こちらの方が安くなります。': '{name} (until {end}) is {yen} per person, which is cheaper.', 計算できません: 'Cannot calculate',
@@ -150,6 +153,10 @@ export const DICT = {
     '対象は「このエリアで検索」した範囲の店舗。地図を動かして検索し直すと変わります': 'Covers shops in the area of your last "Search this area". Move the map and search again to change it.',
   },
   'zh-Hant': {
+    'いま最安': '現在最便宜', '地図 {n}店': '地圖 {n}家', '〜{time}': '至{time}', '受付できるものなし': '目前沒有可入場的', '店を選ぶと合計が出ます': '選店後顯示總額',
+    'この範囲に店舗がありません': '此範圍沒有店舖', '地図を動かして「このエリアで検索」を押してください。': '請移動地圖並按「搜尋此區域」。', '設定': '設定', 'テーマの色': '主題顏色', '青': '藍',
+    '青緑': '藍綠', '紫': '紫', 'ピンク': '粉紅', 'グレー': '灰', 'いまの料金を見る': '看現在價格',
+    'あとから変更できます': '之後可以更改', 'データを読み込めませんでした': '無法載入店舖資料', '通信を確認して、もう一度お試しください。': '請確認網路後再試一次。', 'もう一度読み込む': '重新載入', '地図を読み込めませんでした': '無法載入地圖',
     '機種を選ぶ（{n}）': '選擇機種（{n}）', '{n}件選択中': '已選{n}項', '{n}店を表示': '顯示{n}家店',
     戻る: '返回', 'だれと行く？': '誰要去？',
     '切り替える': '切換', 'から': '起', '今に戻す': '改回現在', 'このプランの時間で比較（{time}）': '以方案時間比較（{time}）',
@@ -167,8 +174,8 @@ export const DICT = {
     '{n}名・{type}': '{n}人・{type}',
     '{date} {start}〜 フリータイム': '{date} {start}起 · 無限歡唱', '{date} {start}〜{end}（{dur}）': '{date} {start}–{end}（{dur}）',
     '30分': '30分鐘', '{h}時間': '{h}小時', フリータイム: '無限歡唱',
-    '{n}店の\n料金を比較': '比較\n{n}家店', 今日: '今天', 店舗未選択: '未選店舖', '{n}店舗（拡大）': '{n}家店（放大）', '絞り込み（{n}）': '篩選（{n}）', 絞り込み: '篩選',
-    人数と区分を変更: '變更人數與身分', 言語: '語言', このエリアで検索: '搜尋此區域',
+    今日: '今天', '{n}店舗（拡大）': '{n}家店（放大）', '絞り込み（{n}）': '篩選（{n}）', 絞り込み: '篩選',
+    プランを開く: '開啟方案', 人数と区分を変更: '變更人數與身分', 言語: '語言', このエリアで検索: '搜尋此區域',
     現在地: '目前位置', この端末では位置情報を使えません: '此裝置無法使用定位',
     '位置情報を取得できませんでした。ブラウザの設定で位置情報を許可してください。': '無法取得位置，請在瀏覽器設定中允許定位。',
     '1人減らす': '減少1人', '{n}名': '{n}人', '1人増やす': '增加1人', 人数: '人數',
@@ -178,7 +185,7 @@ export const DICT = {
     'いまの30分・{me}': '目前的30分鐘・{me}', '{yen}以下': '{yen}以下', 指定なし: '不限',
     'いま30分料金のない店舗（営業時間外など）は除外されます': '目前沒有30分鐘價格的店舖（如非營業時間）不列入', リセット: '重設',
     プラン: '方案', '約{yen}': '約{yen}', 料金を確認: '查看價格',
-    店舗の選択を解除: '取消選擇店舖', プランを開く: '開啟方案',
+    店舗の選択を解除: '取消選擇店舖',
     'この店舗の料金はアプリに掲載していません（公式サイトの料金表が画像・PDFのため）。': '此店舖的價格未收錄（官方價目表為圖片或PDF）。',
     平日: '平日', '料金の掲載なし（営業時間外の可能性）': '未列出價格（可能為非營業時間）',
     '{name}（〜{end}）なら1人{yen}で、こちらの方が安くなります。': '{name}（至{end}）每人{yen}，比較便宜。', 計算できません: '無法計算',

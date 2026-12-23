@@ -74,3 +74,17 @@ test('storage: storage that throws, or holds rubbish, gives the defaults', () =>
   assert.equal(store.loadLang(), null);
   for (const save of [store.saveLang, store.saveMe, store.savePlan, store.saveView, store.saveSheet]) save('x'); // must not throw
 });
+
+test('storage: the first start is when none of the seven names is there; storage that throws is not one', () => {
+  fresh();
+  assert.equal(store.firstStart(), true);
+  for (const k of ['lang', 'identity', 'plan', 'view', 'sheet', 'theme', 'seen']) { fresh({ [`kmap.${k}`]: 'x' }); assert.equal(store.firstStart(), false, k); }
+  fresh({ other: 'x' }); // another app on the same address
+  assert.equal(store.firstStart(), true);
+  broken = true;
+  assert.equal(store.firstStart(), false);
+  store.saveSeen(); store.saveTheme('teal'); // must not throw
+  fresh();
+  store.saveSeen(); store.saveTheme('teal');
+  assert.deepEqual(data, { 'kmap.seen': 'true', 'kmap.theme': 'teal' });
+});
