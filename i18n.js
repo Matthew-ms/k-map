@@ -81,6 +81,7 @@ export function walkText(m) {
 export const DICT = {
   en: {
     '機種を選ぶ（{n}）': 'Choose models ({n})', '{n}件選択中': '{n} chosen', '{n}店を表示': 'Show {n} shops',
+    戻る: 'Back', 'だれと行く？': 'Who is going?',
     '切り替える': 'Switch', 'から': 'From', '今に戻す': 'Back to now', 'このプランの時間で比較（{time}）': 'Compare at plan time ({time})',
     'プランの時刻': 'Plan time',
     'いまの最安': 'Cheapest right now', '{when}の最安': 'Cheapest at {when}', '1人あたり（円・税込）': 'per person (¥, tax incl.)', 'いつの料金': 'Prices at', 'いま {time}': 'Now {time}', '{date} {time}': '{date} {time}', '{n}店': '{n} shops', 'チェーン最安': 'cheapest of chain', 'この時間に使えるこのプランの料金がありません。': 'No prices for this plan at that time.', 'この時間に料金のない店舗（{n}）': 'Shops without a price at that time ({n})',
@@ -150,6 +151,7 @@ export const DICT = {
   },
   'zh-Hant': {
     '機種を選ぶ（{n}）': '選擇機種（{n}）', '{n}件選択中': '已選{n}項', '{n}店を表示': '顯示{n}家店',
+    戻る: '返回', 'だれと行く？': '誰要去？',
     '切り替える': '切換', 'から': '起', '今に戻す': '改回現在', 'このプランの時間で比較（{time}）': '以方案時間比較（{time}）',
     'プランの時刻': '方案時間',
     'いまの最安': '現在最便宜', '{when}の最安': '{when}最便宜', '1人あたり（円・税込）': '每人（日圓・含稅）', 'いつの料金': '哪個時間的價格', 'いま {time}': '現在 {time}', '{date} {time}': '{date} {time}', '{n}店': '{n}家', 'チェーン最安': '該連鎖最便宜', 'この時間に使えるこのプランの料金がありません。': '這個時間沒有此方案的價格。', 'この時間に料金のない店舗（{n}）': '這個時間沒有價格的店舖（{n}）',

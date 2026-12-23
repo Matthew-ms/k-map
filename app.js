@@ -2,8 +2,8 @@ import { slotTable, currentPrice, whichDay, jst, estimate, slotName, nameNote, l
 import { t, LANGS, getLang, setLang, trWords, dayText, dateText, yenText, walkText } from './i18n.js';
 import { loadMe, saveMe, loadPlan, savePlan, nowParts, loadView, saveView, loadSheet, saveSheet } from './store.js';
 import { distance } from './geo.js';
+import { esc, icon, chip, chipRow, seg, stepper, mainButton, secondButton, warnLine, fold, chainMark, listRow, emptyState, iconButton, press, say, redraw, openLayer, closeLayer, nav } from './ui.js';
 
-const BRAND_MARKS = { jankara: 'ジ', bigecho: 'BE', manekineko: 'ま', karaokekan: '館' }; // on pins and badges; their colours are in style.css
 const BRAND_NAMES = { jankara: 'ジャンカラ', bigecho: 'ビッグエコー', manekineko: 'まねきねこ', karaokekan: 'カラオケ館' };
 const CUSTOMER_KEYS = ['student_member', 'student', 'member', 'senior', 'general'];
 const CUSTOMER_JA = { student_member: '学生会員', student: '学生', member: '会員', senior: 'シニア', general: '一般' };
@@ -18,7 +18,6 @@ const brandName = b => t(BRAND_NAMES[b] ?? b);
 const otherLabel = c => (getLang() === 'ja' ? DAY_JA[c.day] ?? c.label : null) ?? dayText(daySet(c.day)); // c: a slot's otherCols item
 const dayName = (e, key) => (key === 'weekday' ? t('平日') : otherLabel(e.otherCols.find(c => c.key === key))); // the column that applies
 const sName = e => trWords(slotName(e));
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const slotText = s => s.replace(/(^|-)0/g, '$1').replace('-', '–');
 const hm = d => { const m = jst(d).min; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 const hoursText = h => (h === '24h' ? t('24時間営業') : h ?? '');
@@ -37,36 +36,35 @@ const hasPrices = s => s.prices.length > 0;
 // period, or the span of the shop's dated rows (in force that day, or still to come).
 function periodLine(s, ymd) {
   const sp = s.special_period;
-  if (inSpecial(s, ymd)) return `<p class="warn">${t('{from}〜{to}は特別料金です。料金は店頭でご確認ください。', { from: dateText(sp.from), to: dateText(sp.to) })}</p>`;
+  if (inSpecial(s, ymd)) return warnLine(t('{from}〜{to}は特別料金です。料金は店頭でご確認ください。', { from: dateText(sp.from), to: dateText(sp.to) }));
   const spans = s.prices.flatMap(r => r.dates ?? []).map(d => d.split('~')).filter(([a, b]) => a && b);
   if (!spans.length) return '';
   const from = spans.map(x => x[0]).sort()[0], to = spans.map(x => x[1]).sort().at(-1);
   if (ymd > to) return '';
   const range = { from: dateText(from), to: dateText(to) };
-  return `<p class="warn">${s.prices.some(r => r.dates && coversDay(r, ymd)) ? t('期間限定の料金（{from}〜{to}）です。', range)
-    : t('{from}〜{to}は期間限定の料金です。プランでその日を選ぶと反映されます。', range)}</p>`;
+  return warnLine(s.prices.some(r => r.dates && coversDay(r, ymd)) ? t('期間限定の料金（{from}〜{to}）です。', range)
+    : t('{from}〜{to}は期間限定の料金です。プランでその日を選ぶと反映されます。', range));
 }
-const badge = (s, small) => `<span class="badge${small ? ' sm' : ''}" data-chain="${esc(s.brand)}" aria-hidden="true">${BRAND_MARKS[s.brand] ?? '?'}</span>`;
-const officialLink = s => `<a class="official-btn" href="${esc(s.price_url ?? s.source_url)}" target="_blank" rel="noopener">${t('公式サイトで料金を見る')} ↗</a>`;
+const OUT = 'target="_blank" rel="noopener"'; // links to other sites
+const officialLink = s => mainButton(`${t('公式サイトで料金を見る')}${icon('ext')}`, `href="${esc(s.price_url ?? s.source_url)}" ${OUT}`);
 // The shop's own page and Google Maps: 44 px icon buttons beside the name (they used to take a 67 px row above prices).
-const iconLink = (href, label, title, path) => `<a class="icon-link" href="${esc(href)}" target="_blank" rel="noopener" aria-label="${title}" title="${title}">
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="${path}"/></svg>${label}</a>`;
-const shopLink = s => iconLink(s.source_url, t('公式'), t('店舗ページを開く'), 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6');
+const iconLink = (href, label, title, name) => `<a class="icon-link" href="${esc(href)}" ${OUT} aria-label="${title}" title="${title}">${icon(name)}${label}</a>`;
+const shopLink = s => iconLink(s.source_url, t('公式'), t('店舗ページを開く'), 'ext');
 // Live availability isn't public: link to the chain's own booking (or the shop's phone), and to Google Maps
 // (reviews, photos, directions; its "popular times" chart was missing for the shops checked on 2026-10-27).
 // The booking link sits in the card's pinned foot, next to この店にする.
-const bookLink = s => (s.booking_url ? `<a class="btn-secondary" href="${esc(s.booking_url)}" target="_blank" rel="noopener">${t('空き状況・予約')} ↗</a>`
-  : s.tel ? `<a class="btn-secondary" href="tel:${esc(s.tel)}">${t('電話で空き確認')} ☎</a>` : '');
+const bookLink = s => (s.booking_url ? secondButton(`${t('空き状況・予約')}${icon('ext')}`, `href="${esc(s.booking_url)}" ${OUT}`)
+  : s.tel ? secondButton(`${t('電話で空き確認')}${icon('tel')}`, `href="tel:${esc(s.tel)}"`) : '');
 const mapsLink = s => {
   const name = s.name.includes(BRAND_NAMES[s.brand]) ? s.name : `${BRAND_NAMES[s.brand]} ${s.name}`;
   // Street address only: the building and floor ("…ビル3〜4階") make Google show a list instead of the shop.
   const q = encodeURIComponent(`${name} ${s.address?.split(/\s+/)[0] ?? `${s.lat},${s.lng}`}`);
-  return iconLink(`https://www.google.com/maps/search/?api=1&query=${q}`, t('地図'), t('Googleマップ'), 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14');
+  return iconLink(`https://www.google.com/maps/search/?api=1&query=${q}`, t('地図'), t('Googleマップ'), 'map');
 };
 // Hand-entered prices: say where they came from and when, and warn once they're old.
 const manualNote = s => {
   const days = Math.floor((Date.now() - Date.parse(s.manual.checked_on)) / 864e5);
-  return `<p class="meta source">${t('公式の料金表から手入力 · {date}確認', { date: esc(s.manual.checked_on) })} · <a href="${esc(s.manual.source)}" target="_blank" rel="noopener">${t('料金表を開く')} ↗</a></p>${days > 90 ? `<p class="warn">${t('確認から{days}日経っています。最新の料金は公式の料金表でご確認ください。', { days })}</p>` : ''}`;
+  return `<p class="meta source">${t('公式の料金表から手入力 · {date}確認', { date: esc(s.manual.checked_on) })} · <a href="${esc(s.manual.source)}" ${OUT}>${t('料金表を開く')}${icon('ext')}</a></p>${days > 90 ? warnLine(t('確認から{days}日経っています。最新の料金は公式の料金表でご確認ください。', { days })) : ''}`;
 };
 
 // ---- My identity: how many people and which price type (saved on this device) ----
@@ -88,7 +86,10 @@ const planSummary = () => {
 };
 
 // ---- Map (inside the frame between the header and the footer) ----
-const map = L.map('map');
+const still = matchMedia('(prefers-reduced-motion: reduce)'); // then the map jumps instead of flying
+const map = L.map('map', { zoomControl: false, zoomAnimation: !still.matches, fadeAnimation: !still.matches, markerZoomAnimation: !still.matches });
+L.control.zoom({ zoomInText: icon('plus'), zoomOutText: icon('minus') }).addTo(map);
+const moveMap = (center, zoom) => map.setView(center, zoom, still.matches ? { animate: false } : undefined);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19,
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -98,15 +99,15 @@ const [shops, holidays] = await Promise.all(['data/shops.json', 'data/holidays.j
 const byId = id => shops.find(s => s.id === id);
 const $ = id => document.getElementById(id);
 const sheet = $('panel'), panel = $('panel-body'), grip = $('grip'), compareBtn = $('compare-btn'), areaBtn = $('area-btn'), meBtn = $('me-btn'),
-  filterBtn = $('filter-btn'), langBtn = $('lang-btn'), searchBtn = $('search-btn'), planCard = $('plan-card'), toast = $('toast');
+  filterBtn = $('filter-btn'), langBtn = $('lang-btn'), searchBtn = $('search-btn'), planCard = $('plan-card');
 
 // Badge pins: the chain's mark on its colour inside a white ring, in a 44 px tap box. The planned shop's pin is bigger.
 const pinIcon = (s, big) => L.divIcon({ className: 'pin-wrap', iconSize: [44, 44],
-  html: `<span class="pin${big ? ' big' : ''}" data-chain="${esc(s.brand)}">${BRAND_MARKS[s.brand] ?? '?'}</span>` });
-for (const s of shops) s.pin = L.marker([s.lat, s.lng], { icon: pinIcon(s, false), title: s.name, keyboard: false }).on('click', () => openCard(s));
+  html: chainMark(s.brand, `pin${big ? ' big' : ''}`) });
+for (const s of shops) s.pin = L.marker([s.lat, s.lng], { icon: pinIcon(s, false), title: s.name, keyboard: false }).on('click', () => go({ type: 'card', shop: s.id }));
 // Pins closer than a fingertip merge into a count bubble; tapping it zooms in, and shops in one building fan out.
 // Without the clustering add-on (CDN blocked), plain pins: overlapping, but the map still works.
-const pins = (L.markerClusterGroup ? L.markerClusterGroup({ maxClusterRadius: 40, showCoverageOnHover: false, spiderfyOnMaxZoom: true,
+const pins = (L.markerClusterGroup ? L.markerClusterGroup({ maxClusterRadius: 40, showCoverageOnHover: false, spiderfyOnMaxZoom: true, animate: !still.matches,
   iconCreateFunction: c => L.divIcon({ className: 'pin-wrap', iconSize: [48, 48],
     html: `<span class="cluster" aria-label="${t('{n}店舗（拡大）', { n: c.getChildCount() })}">${c.getChildCount()}</span>` }) }) : L.layerGroup()).addTo(map);
 let bigPin = null;
@@ -153,9 +154,9 @@ function renderChrome() {
   filterBtn.classList.toggle('on', !!active);
   meBtn.textContent = meLabel();
   meBtn.setAttribute('aria-label', t('人数と区分を変更'));
-  langBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>';
+  langBtn.innerHTML = icon('globe');
   langBtn.setAttribute('aria-label', `${t('言語')}: ${LANGS[getLang()]}`);
-  searchBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>';
+  searchBtn.innerHTML = icon('search');
   searchBtn.setAttribute('aria-label', t('店舗を検索'));
   grip.setAttribute('aria-label', t('シートの大きさを変える'));
   areaBtn.textContent = t('このエリアで検索');
@@ -197,7 +198,7 @@ const LocateControl = L.Control.extend({
   onAdd() {
     const b = L.DomUtil.create('button', 'locate-btn');
     b.type = 'button';
-    b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3" stroke="currentColor" stroke-width="2"/></svg>';
+    b.innerHTML = icon('loc');
     L.DomEvent.disableClickPropagation(b);
     b.onclick = locate;
     return b;
@@ -207,52 +208,26 @@ new LocateControl({ position: 'topleft' }).addTo(map);
 const labelLocate = () => document.querySelectorAll('.locate-btn').forEach(b => { b.title = t('現在地'); b.setAttribute('aria-label', t('現在地')); });
 
 function locate() {
-  if (!navigator.geolocation) return showToast(t('この端末では位置情報を使えません'));
+  if (!navigator.geolocation) return say(t('この端末では位置情報を使えません'));
   navigator.geolocation.getCurrentPosition(pos => {
     userPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
     userDot ??= L.circleMarker(userPos, { radius: 8, className: 'me-dot', interactive: false }).addTo(map);
     userDot.setLatLng(userPos);
-    map.setView(userPos, Math.max(map.getZoom(), 16));
+    moveMap(userPos, Math.max(map.getZoom(), 16));
     rerender();
-  }, () => showToast(t('位置情報を取得できませんでした。ブラウザの設定で位置情報を許可してください。')), { enableHighAccuracy: true, timeout: 10000 });
+  }, () => say(t('位置情報を取得できませんでした。ブラウザの設定で位置情報を許可してください。')), { enableHighAccuracy: true, timeout: 10000 });
 }
 
 // Straight-line distance × 1.25 for streets, at 80 m per minute (the usual Japanese walking-time standard).
 const walkMeters = s => (userPos ? distance(userPos, s) * 1.25 : null);
 const walk = s => { const m = walkMeters(s); return m == null ? null : walkText(m); };
 
-function showToast(msg) {
-  toast.textContent = msg;
-  toast.hidden = false;
-  clearTimeout(showToast.t);
-  showToast.t = setTimeout(() => (toast.hidden = true), 4000);
-}
+const DRAW = { compare: openCompare, plan: openPlan, filters: openFilters, search: openSearch, card: () => openCard(view.shop) };
+function rerender() { if (!view) return; const top = panel.scrollTop; DRAW[view.type](); panel.scrollTop = top; }
 
-const rerender = () => {
-  if (view?.type === 'card') openCard(view.shop, view.from);
-  else if (view?.type === 'compare') openCompare();
-  else if (view?.type === 'plan') openPlan();
-  else if (view?.type === 'filters') openFilters();
-  else if (view?.type === 'search') openSearch();
-};
-
-// ---- Small popovers under the header buttons ----
-function popover(id, render, onClick) {
-  const open = $(id);
-  document.querySelectorAll('.popover').forEach(p => p.remove());
-  if (open) return;
-  const p = document.createElement('div');
-  p.id = id;
-  p.className = 'popover';
-  p.innerHTML = render();
-  p.addEventListener('click', e => onClick(e, p));
-  document.body.append(p);
-  return p;
-}
-
-// Identity: 人数 stepper + 区分. Shared by the popover and the plan editor.
-const countStepper = () => `<div class="stepper"><button data-count="-1" aria-label="${t('1人減らす')}" ${me.count <= 1 ? 'disabled' : ''}>−</button><b>${me.count === 1 ? t('1名') : t('{n}名', { n: me.count })}</b><button data-count="1" aria-label="${t('1人増やす')}" ${me.count >= 20 ? 'disabled' : ''}>＋</button></div>`;
-const customerChips = () => `<div class="chips-toggle">${CUSTOMER_KEYS.map(k => `<button data-customer="${k}" aria-pressed="${me.customer === k}">${custName(k)}</button>`).join('')}</div>`;
+// Identity: 人数 stepper + 区分. Shared by the small sheet and the plan editor.
+const countStepper = () => stepper('count', me.count === 1 ? t('1名') : t('{n}名', { n: me.count }), { less: t('1人減らす'), more: t('1人増やす'), min: me.count <= 1, max: me.count >= 20 });
+const customerChips = () => chipRow(CUSTOMER_KEYS.map(k => chip(`data-customer="${k}"`, custName(k), me.customer === k)));
 function applyIdentity(b) {
   if (b.dataset.count) me.count = Math.min(20, Math.max(1, me.count + +b.dataset.count));
   else if (b.dataset.customer) me.customer = b.dataset.customer;
@@ -261,24 +236,20 @@ function applyIdentity(b) {
   refresh(); // the max-price filter and the plan total depend on who is going
   return true;
 }
-const renderMePanel = () => `<p class="label">${t('人数')}</p>${countStepper()}<p class="meta">${t('1名は1名料金、2名以上はグループ料金で計算')}</p>
-  <p class="label">${t('区分')}</p>${customerChips()}<p class="meta">${t('この端末に保存されます')}</p>`;
-meBtn.onclick = () => popover('me-panel', renderMePanel, (e, p) => {
-  const b = e.target.closest('button');
-  if (b && applyIdentity(b)) { p.innerHTML = renderMePanel(); rerender(); }
-});
-
-// Language
-langBtn.onclick = () => popover('lang-panel', () => `<p class="label">${t('言語')}</p><div class="lang-list">${Object.entries(LANGS).map(([k, v]) =>
-  `<button data-lang="${k}" aria-pressed="${getLang() === k}">${v}</button>`).join('')}</div>`, (e, p) => {
-  const b = e.target.closest('[data-lang]');
-  if (!b) return;
-  setLang(b.dataset.lang);
-  p.remove();
-  labelLocate();
-  renderChrome();
-  rerender();
-});
+// ---- Small sheets: who is going, and the language ----
+const SMALL = {
+  who: {
+    draw: () => ({ title: t('だれと行く？'), body: `<div class="line"><span class="label">${t('人数')}</span>${countStepper()}</div><p class="meta">${t('1名は1名料金、2名以上はグループ料金で計算')}</p>
+      <p class="label">${t('区分')}</p>${customerChips()}<p class="meta">${t('この端末に保存されます')}</p>` }),
+    tap: b => { if (applyIdentity(b)) { small.el.redraw(); rerender(); } },
+  },
+  lang: {
+    draw: () => ({ title: t('言語'), body: chipRow(Object.entries(LANGS).map(([k, v]) => chip(`data-lang="${k}"`, v, getLang() === k))) }),
+    tap: b => { if (!b.dataset.lang) return; setLang(b.dataset.lang); labelLocate(); renderChrome(); rerender(); nav.back(); },
+  },
+};
+meBtn.onclick = () => go({ type: 'who' });
+langBtn.onclick = () => go({ type: 'lang' });
 
 // Filters: a sheet with 44 px chips (the popover was 672 px tall with 19 machine chips and a 13 px slider).
 // Machines start as the two families; single models fold away. Filters apply as you tap; the pinned button
@@ -289,28 +260,27 @@ const families = [...new Set(machines.map(family))].filter(f => !machines.includ
 const PRICE_CAPS = [null, 200, 300, 500]; // いまの30分, per person
 let modelsOpen = false;
 function openFilters() {
-  view = { type: 'filters' };
-  const chip = (kind, value, label, on, pre = '') => `<button data-${kind}="${esc(value)}" aria-pressed="${on}">${pre}${esc(label)}</button>`;
+  const pick = (kind, value, label, on, pre = '') => chip(`data-${kind}="${esc(value)}"`, pre + esc(label), on);
   const inBrand = b => inArea.filter(s => s.brand === b).length;
   const models = machines.filter(m => !families.includes(m));
   const pickedModels = models.filter(m => filters.machines.has(m)).length;
-  panel.innerHTML = `
-    <div class="panel-head"><h2>${t('絞り込み')}</h2><button class="reset-link" data-reset>${t('リセット')}</button><button class="close" aria-label="${t('閉じる')}">×</button></div>
+  paint(`
+    <div class="panel-head"><h2>${t('絞り込み')}</h2><button class="reset-link" data-reset>${t('リセット')}</button>${closeButton()}</div>
     <p class="label">${t('ブランド')}</p>
-    <div class="chips-toggle">${brands.filter(inBrand).map(b => chip('brand', b, `${brandName(b)} ${inBrand(b)}`, filters.brands.has(b), badge({ brand: b }, true))).join('')}</div>
+    ${chipRow(brands.filter(inBrand).map(b => pick('brand', b, `${brandName(b)} ${inBrand(b)}`, filters.brands.has(b), chainMark(b, 'small'))))}
     <p class="label">${t('機種')}</p>
-    <div class="chips-toggle">${families.map(f => chip('machine', f, t('{f}系すべて', { f }), filters.machines.has(f))).join('')}</div>
-    <details class="models" ${modelsOpen || pickedModels ? 'open' : ''}><summary>${t('機種を選ぶ（{n}）', { n: models.length })}${pickedModels ? ` · ${t('{n}件選択中', { n: pickedModels })}` : ''}</summary>
-      <div class="chips-toggle">${models.map(m => chip('machine', m, m, filters.machines.has(m))).join('')}</div></details>
+    ${chipRow(families.map(f => pick('machine', f, t('{f}系すべて', { f }), filters.machines.has(f))))}
+    ${fold(`${t('機種を選ぶ（{n}）', { n: models.length })}${pickedModels ? ` · ${t('{n}件選択中', { n: pickedModels })}` : ''}`,
+      chipRow(models.map(m => pick('machine', m, m, filters.machines.has(m)))), { cls: 'models', open: modelsOpen || pickedModels })}
     <p class="label">${t('上限料金')} <span class="meta">${t('いまの30分・{me}', { me: esc(meLabel()) })}</span></p>
-    <div class="chips-toggle">${PRICE_CAPS.map(y => chip('cap', y ?? '', y == null ? t('指定なし') : t('{yen}以下', { yen: yenText(y) }), filters.maxYen === y)).join('')}</div>
+    ${chipRow(PRICE_CAPS.map(y => pick('cap', y ?? '', y == null ? t('指定なし') : t('{yen}以下', { yen: yenText(y) }), filters.maxYen === y)))}
     ${filters.maxYen != null ? `<p class="meta">${t('いま30分料金のない店舗（営業時間外など）は除外されます')}</p>` : ''}
-    <div class="sheet-foot"><button class="btn-primary" data-done ${shown.length ? '' : 'disabled'}>${t('{n}店を表示', { n: shown.length })}</button></div>`;
+    <div class="sheet-foot">${mainButton(t('{n}店を表示', { n: shown.length }), `data-done ${shown.length ? '' : 'disabled'}`)}</div>`);
   panel.querySelector('.models').ontoggle = e => (modelsOpen = e.target.open);
   panel.onclick = e => {
     const b = e.target.closest('button');
-    if (!b || b.classList.contains('close')) return;
-    if (b.dataset.done !== undefined) return closePanel();
+    if (!b) return;
+    if (b.dataset.done !== undefined) return nav.back();
     if (b.dataset.reset !== undefined) { filters.brands.clear(); filters.machines.clear(); filters.maxYen = null; }
     else if (b.dataset.cap !== undefined) filters.maxYen = b.dataset.cap ? +b.dataset.cap : null;
     else {
@@ -322,49 +292,46 @@ function openFilters() {
     refresh();
     openFilters();
   };
-  wirePanel();
 }
-filterBtn.onclick = () => (view?.type === 'filters' ? closePanel() : openFilters());
+filterBtn.onclick = () => toggle('filters');
 
 // ---- Search by name: all shops in Japan, not only the searched area ----
 // Full/half width, case, katakana/hiragana and spaces don't matter. Kana doesn't find kanji (なんば ≠ 難波): the data
 // has no readings. Every word must appear in the name, chain or address; name matches come first, then the nearest.
-const fold = s => s.normalize('NFKC').toLowerCase().replace(/\s+/g, '').replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+const plain = s => s.normalize('NFKC').toLowerCase().replace(/\s+/g, '').replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
 const SEARCH_MAX = 30;
 let searchQ = '';
 function openSearch() {
-  view = { type: 'search' };
-  panel.innerHTML = `
+  paint(`
     <div class="cmp-head">
-      <div class="panel-head"><h2>${t('店舗を検索')}</h2><button class="close" aria-label="${t('閉じる')}">×</button></div>
+      <div class="panel-head"><h2>${t('店舗を検索')}</h2>${closeButton()}</div>
       <input type="search" class="search-input" value="${esc(searchQ)}" placeholder="${t('店名・地名・チェーン名')}" aria-label="${t('店舗を検索')}" enterkeyhint="search" autocomplete="off">
     </div>
-    <div class="search-results"></div>`;
+    <div class="search-results"></div>`);
   const input = panel.querySelector('.search-input'), results = panel.querySelector('.search-results');
   const city = s => s.address?.split(/\s+/)[0].replace(/[0-9０-９].*$/, ''); // up to the street number
   const draw = () => {
     searchQ = input.value;
-    const words = searchQ.split(/\s+/).map(fold).filter(Boolean);
+    const words = searchQ.split(/\s+/).map(plain).filter(Boolean);
     if (!words.length) return (results.innerHTML = `<p class="meta">${t('全国{n}店舗から探せます', { n: shops.length })}</p>`);
     const hits = [];
     for (const s of shops) {
-      const name = fold(`${s.name}${BRAND_NAMES[s.brand]}${brandName(s.brand)}`), all = name + fold(s.address ?? '');
+      const name = plain(`${s.name}${BRAND_NAMES[s.brand]}${brandName(s.brand)}`), all = name + plain(s.address ?? '');
       if (words.every(w => all.includes(w))) hits.push({ s, rank: words.every(w => name.includes(w)) ? 0 : 1 });
     }
     hits.sort((a, b) => a.rank - b.rank || (walkMeters(a.s) ?? 0) - (walkMeters(b.s) ?? 0));
     results.innerHTML = !hits.length ? `<p class="meta">${t('見つかりませんでした。漢字の地名や住所の一部（例：梅田、中央区）でも探せます')}</p>`
-      : `<div class="rank-list">${hits.slice(0, SEARCH_MAX).map(({ s }) => `<button class="rank-row" data-id="${esc(s.id)}">${badge(s)}
-          <span class="rr-main"><b>${esc(s.name)}</b><span class="meta">${[esc(brandName(s.brand)), esc(city(s)), walk(s)].filter(Boolean).join(' · ')}</span></span></button>`).join('')}</div>
+      : `${hits.slice(0, SEARCH_MAX).map(({ s }) => listRow({ attrs: `data-id="${esc(s.id)}"`, lead: chainMark(s.brand), title: esc(s.name),
+          meta: [esc(brandName(s.brand)), esc(city(s)), walk(s)].filter(Boolean).join(' · ') })).join('')}
         ${hits.length > SEARCH_MAX ? `<p class="meta">${t('ほか{n}店舗。もう少し詳しく入力してください', { n: hits.length - SEARCH_MAX })}</p>` : ''}`;
   };
   input.oninput = draw;
   input.onkeydown = e => e.key === 'Enter' && input.blur(); // put the keyboard away to see the results
-  results.onclick = e => { const b = e.target.closest('.rank-row'); if (b) openCard(byId(b.dataset.id)); };
+  results.onclick = e => { const b = e.target.closest('.row'); if (b) go({ type: 'card', shop: b.dataset.id }); };
   draw();
-  wirePanel();
   if (!searchQ) input.focus(); // coming back to earlier results: no keyboard over them
 }
-searchBtn.onclick = () => (view?.type === 'search' ? closePanel() : openSearch());
+searchBtn.onclick = () => toggle('search');
 
 // ---- Plan: the footer card is always there; tap it to edit ----
 // Total for the chosen plan at a shop: { e, total } — total is null when some part has no listed price.
@@ -377,33 +344,33 @@ function renderPlanBar() {
   const total = s && hasPrices(s) ? planTotal(s).total : null;
   // What the plan is, in one glance (who is going is already on the header button).
   planCard.innerHTML = s
-    ? `<span class="pc-main"><b>${badge(s, true)}${esc(s.name)}</b><span class="meta">${esc(planShort())}</span></span>
+    ? `<span class="pc-main"><b>${chainMark(s.brand, 'small')}${esc(s.name)}</b><span class="meta">${esc(planShort())}</span></span>
       <span class="pc-total">${total != null ? t('約{yen}', { yen: yenText(total) }) : t('料金を確認')}</span>
-      <button class="pc-clear" aria-label="${t('店舗の選択を解除')}">×</button>`
+      ${iconButton('x', t('店舗の選択を解除'), 'data-clear')}`
     : `<span class="pc-main"><span class="pc-label">${t('プラン')} · ${t('店舗未選択')}</span><b>${esc(planShort())}</b></span>`;
   planCard.setAttribute('aria-label', t('プランを開く'));
 }
 planCard.onclick = e => {
-  if (e.target.closest('.pc-clear')) { plan.shopId = null; savePlan(plan); refresh(); rerender(); return; }
-  view?.type === 'plan' ? closePanel() : openPlan();
+  if (e.target.closest('[data-clear]')) { plan.shopId = null; savePlan(plan); refresh(); rerender(); return; }
+  toggle('plan');
 };
-planCard.onkeydown = e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), openPlan());
+planCard.onkeydown = e => { if (e.target === planCard && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); planCard.click(); } };
 
 // The total first and large (it used to sit last, partly off screen), then the cheaper-plan hint right under it.
 function planHero(s) {
-  if (!s) return `<div class="plan-hero"><p class="warn">${t('店舗が未選択です。地図のピンから店舗を開き「この店にする」を押してください。')}</p></div>`;
-  const shopLine = `<button class="shop-link plan-shop" data-id="${esc(s.id)}">${badge(s, true)}${esc(s.name)}</button>${walk(s) ? ` <span class="meta">${walk(s)}</span>` : ''}`;
-  if (!hasPrices(s)) return `<div class="plan-hero">${shopLine}${periodLine(s, plan.date) || `<p class="warn">${s.price_error ? t('この店舗の料金表はアプリで読み取れないため掲載していません。') : t('この店舗の料金はアプリに掲載していません（公式サイトの料金表が画像・PDFのため）。')}</p>`}${officialLink(s)}</div>`;
+  if (!s) return `<div class="plan-hero">${warnLine(t('店舗が未選択です。地図のピンから店舗を開き「この店にする」を押してください。'))}</div>`;
+  const shopLine = `<button class="shop-link plan-shop" data-id="${esc(s.id)}">${chainMark(s.brand, 'small')}${esc(s.name)}</button>${walk(s) ? ` <span class="meta">${walk(s)}</span>` : ''}`;
+  if (!hasPrices(s)) return `<div class="plan-hero">${shopLine}${periodLine(s, plan.date) || warnLine(s.price_error ? t('この店舗の料金表はアプリで読み取れないため掲載していません。') : t('この店舗の料金はアプリに掲載していません（公式サイトの料金表が画像・PDFのため）。'))}${officialLink(s)}</div>`;
   const { e, total } = planTotal(s);
   const per = e.perPerson;
   return `<div class="plan-hero">${shopLine}${periodLine(s, plan.date)}
       <p class="total">${total != null ? t('約{yen}', { yen: yenText(total) }) : t('計算できません')}</p>
       <p class="meta">${per != null ? t('1人 {yen} × {n}名', { yen: yenText(per), n: me.count }) + ' · ' : ''}${esc(custName(me.customer))}</p>
-      ${e.mode === 'time' && e.missing ? `<p class="warn">${t('一部の時間帯に料金の掲載がありません。掲載分のみ：1人 {yen}', { yen: yenText(e.partial) })}</p>` : ''}
-      ${e.mode === 'free' && !e.pick ? `<p class="warn">${e.options.length ? t('この開始時刻から使えるフリータイムがありません（最終受付を過ぎています）。') : t('この開始時刻から使えるフリータイムがありません。')}</p>` : ''}
+      ${e.mode === 'time' && e.missing ? warnLine(t('一部の時間帯に料金の掲載がありません。掲載分のみ：1人 {yen}', { yen: yenText(e.partial) })) : ''}
+      ${e.mode === 'free' && !e.pick ? warnLine(e.options.length ? t('この開始時刻から使えるフリータイムがありません（最終受付を過ぎています）。') : t('この開始時刻から使えるフリータイムがありません。')) : ''}
     </div>
     ${e.mode === 'time' && e.cheaperFree ? `<div class="hint"><span>${t('{name}（〜{end}）なら1人{yen}で、こちらの方が安くなります。', { name: esc(sName(e.cheaperFree.entry)), end: slotText(e.cheaperFree.entry.slot).split('–')[1], yen: yenText(e.cheaperFree.row.yen) })}</span>
-      <button class="use-free" data-free="${esc(e.cheaperFree.key)}">${t('切り替える')}</button></div>` : ''}`;
+      ${secondButton(t('切り替える'), `data-free="${esc(e.cheaperFree.key)}"`)}</div>` : ''}`;
 }
 // How the estimate was made, below the controls.
 function planBreakdown(s) {
@@ -421,43 +388,42 @@ function planBreakdown(s) {
 }
 
 function openPlan() {
-  view = { type: 'plan' };
   const s = plan.shopId && byId(plan.shopId);
   const e = s && hasPrices(s) && plan.mode === 'free' ? estimateFor(s) : null;
   // The visit as a sentence of chips; the phone's own date / time picker opens under each chip (16 px: no zoom).
-  const picker = (id, type, value, text, extra = '') => `<label class="chip-picker"><span>${text}</span><input type="${type}" id="${id}" value="${value}" ${extra} aria-label="${type === 'date' ? t('日付') : t('開始')}"></label>`;
-  panel.innerHTML = `
-    <div class="panel-head"><h2>${t('プラン')}</h2><button class="close" aria-label="${t('閉じる')}">×</button></div>
+  const picker = (id, type, value, text, extra = '') => `<label class="chip"><span>${text}</span><input type="${type}" id="${id}" value="${value}" ${extra} aria-label="${type === 'date' ? t('日付') : t('開始')}"></label>`;
+  paint(`
+    <div class="panel-head"><h2>${t('プラン')}</h2>${closeButton()}</div>
     ${planHero(s)}
-    <div class="toggle plan-mode" role="group" aria-label="${t('利用方法')}">${[['time', t('時間で指定')], ['free', t('フリータイム')]].map(([k, v]) => `<button data-mode="${k}" aria-pressed="${plan.mode === k}">${v}</button>`).join('')}</div>
+    ${seg('mode', [['time', t('時間で指定')], ['free', t('フリータイム')]], plan.mode, t('利用方法'))}
     <div class="plan-sentence">
       ${getLang() === 'en' ? `<span>${t('から')}</span>` : ''}
       ${picker('plan-date', 'date', plan.date, esc(dateText(plan.date)), `min="${jst(new Date()).ymd}"`)}
       ${picker('plan-start', 'time', plan.start, esc(hm(planStart())))}
       ${getLang() === 'en' ? '' : `<span>${t('から')}</span>`}
-      ${plan.mode === 'time' ? `<span class="stepper"><button data-blocks="-1" aria-label="${t('30分減らす')}" ${plan.blocks <= 1 ? 'disabled' : ''}>−</button><b>${durationLabel(plan.blocks)}</b><button data-blocks="1" aria-label="${t('30分増やす')}" ${plan.blocks >= 24 ? 'disabled' : ''}>＋</button></span>` : ''}
+      ${plan.mode === 'time' ? stepper('blocks', durationLabel(plan.blocks), { less: t('30分減らす'), more: t('30分増やす'), min: plan.blocks <= 1, max: plan.blocks >= 24 }) : ''}
       <button class="now-link" data-now>${t('今に戻す')}</button>
     </div>
     ${plan.mode === 'free' ? (e ? (e.options.length ? `<div class="free-options">${e.options.map(o => `
         <button data-free="${esc(o.key)}" aria-pressed="${e.pick?.key === o.key}" ${o.late ? 'class="late" disabled' : ''}>
           <span><b>${esc(sName(o.entry))}</b> ${slotText(o.entry.slot)}<br><span class="meta">${o.last ? t('最終受付 {time}', { time: slotText(o.last) }) : ''}${o.late ? ` · ${t('受付終了')}` : ''}${o.row.slot_note ? ` · ${esc(o.row.slot_note)}` : ''}</span></span>
           <span class="fo-price">${cell(o.row, true)}<span class="meta">${t('/人')}</span></span>
-        </button>`).join('')}</div>` : `<p class="warn">${t('この開始時刻に使えるフリータイムの掲載がありません。')}</p>`)
+        </button>`).join('')}</div>` : warnLine(t('この開始時刻に使えるフリータイムの掲載がありません。')))
       : `<p class="meta">${t('店舗を選ぶと、使えるフリータイムが表示されます。')}</p>`) : ''}
-    <div class="plan-people"><span class="label">${t('人数')}</span>${countStepper()}</div>
+    <div class="line"><span class="label">${t('人数')}</span>${countStepper()}</div>
     ${customerChips()}
     ${planBreakdown(s)}
-    <div class="sheet-foot"><button class="btn-primary" data-compare-plan>${t('このプランの時間で比較（{time}）', { time: hm(planStart()) })}</button></div>`;
+    <div class="sheet-foot">${mainButton(t('このプランの時間で比較（{time}）', { time: hm(planStart()) }), 'data-compare-plan')}</div>`);
   for (const id of ['plan-date', 'plan-start']) {
     const input = panel.querySelector(`#${id}`);
     input.onclick = () => input.showPicker?.(); // desktop browsers open the picker only from its icon otherwise
     input.onchange = ev => { if (!ev.target.value) return; plan[id === 'plan-date' ? 'date' : 'start'] = ev.target.value; planChanged(); }; // a cleared picker gives ''
   }
-  panel.querySelector('.plan-shop')?.addEventListener('click', () => openCard(s));
+  panel.querySelector('.plan-shop')?.addEventListener('click', () => go({ type: 'card', shop: s.id }));
   panel.onclick = ev => {
     const b = ev.target.closest('button');
-    if (!b || b.classList.contains('close') || b.classList.contains('shop-link')) return;
-    if (b.dataset.comparePlan !== undefined) { cmp.at = 'plan'; return openCompare(); }
+    if (!b) return;
+    if (b.dataset.comparePlan !== undefined) { cmp.at = 'plan'; return go({ type: 'compare', cmp: { ...cmp } }); }
     if (applyIdentity(b)) return openPlan();
     if (b.dataset.now !== undefined) Object.assign(plan, nowParts()); // today, this minute
     else if (b.dataset.mode) plan.mode = b.dataset.mode;
@@ -466,7 +432,6 @@ function openPlan() {
     else return;
     planChanged();
   };
-  wirePanel();
 }
 function planChanged() {
   savePlan(plan);
@@ -538,7 +503,7 @@ function cardTable(shop, p, col) {
   };
   const marks = marksOf(rows.flatMap(r => [r.weekday[col], ...r.otherCols.map(c => r[c.key][col])]));
   if (col === mine && mine !== me.customer) marks.substitute.add(mine);
-  if (!rows.length) return `${nowHero(shop, p, col, mine)}<p class="warn">${t('今日の料金は掲載されていません。')}</p>`;
+  if (!rows.length) return nowHero(shop, p, col, mine) + warnLine(t('今日の料金は掲載されていません。'));
   // Big Echo year-end tables price by date: today's column is named by the date, and there is no 休日 column
   const byDate = rows.every(r => !r.otherCols.length && Object.values(r.weekday).every(x => x.dates && x.day_label));
   return `${nowHero(shop, p, col, mine)}${holidayLine(rows)}<table class="prices mine">
@@ -549,9 +514,9 @@ function cardTable(shop, p, col) {
     <ul class="notes">${markNotes(marks)}</ul>`;
 }
 
-function openCard(s, from = ['compare', 'search'].includes(view?.type) ? view.type : null) {
-  const fresh = view?.type !== 'card' || view.shop !== s; // redrawing the same card (language, この店にする) leaves the map alone
-  view = { type: 'card', shop: s, from };
+const BACK_TO = { compare: () => t('比較に戻る'), search: () => t('検索に戻る') }; // from anywhere else: 戻る
+function openCard(s) {
+  const { from } = view;
   const hasSolo = s.prices.some(p => p.party === 'solo');
   const { present, mine } = myColumn(s);
   let p = hasSolo ? party() : 'group', col = mine ?? present[0];
@@ -562,51 +527,41 @@ function openCard(s, from = ['compare', 'search'].includes(view?.type) ? view.ty
   const headings = [...new Set(s.prices.map(x => nameNote(x) && `${sName(x)}（${slotText(x.slot)}）：${t('公式の表記')}「${x.name}」`).filter(Boolean))];
   const notes = [...s.notes, ...slotNotes, ...headings];
   const hours = [hoursText(s.hours), w].filter(Boolean).join(' · ');
-  const typeChips = () => present.map(c => `<button data-col="${c}" aria-pressed="${c === col}">${esc(custLabel(s, c))}${c === mine && mine !== me.customer ? '†' : ''}${c === me.customer ? t('（あなた）') : ''}</button>`).join('');
-  panel.innerHTML = `
-    <div class="panel-head">${from ? `<button class="back">← ${from === 'search' ? t('検索に戻る') : t('比較に戻る')}</button>` : ''}<button class="close" aria-label="${t('閉じる')}">×</button></div>
+  const typeChips = present.map(c => chip(`data-col="${c}"`, `${esc(custLabel(s, c))}${c === mine && mine !== me.customer ? '†' : ''}${c === me.customer ? t('（あなた）') : ''}`, c === col));
+  paint(`
+    <div class="panel-head">${from ? `<button class="back" data-back>${icon('back')}${BACK_TO[from]?.() ?? t('戻る')}</button>` : ''}${closeButton()}</div>
     <div class="card-head">
       <div class="ch-main">
-        <p class="brand">${badge(s, true)}${esc(brandName(s.brand))}</p>
+        <p class="brand">${chainMark(s.brand, 'small')}${esc(brandName(s.brand))}</p>
         <h2>${esc(s.name)}</h2>
-        ${hours.length > 24 ? `<button class="hours meta" aria-expanded="false"><span>${esc(hours)}</span></button>` : `<p class="meta">${esc(hours)}</p>`}
+        ${hours.length > 24 ? `<button class="hours meta" aria-expanded="false"><span>${esc(hours)}</span>${icon('down')}</button>` : `<p class="meta">${esc(hours)}</p>`}
       </div>
       ${mapsLink(s)}${shopLink(s)}
     </div>
     ${periodLine(s, jst(new Date()).ymd)}
     ${!hasPrices(s) ? `${inSpecial(s, jst(new Date()).ymd) ? '' : `<p class="meta">${s.price_error ? t('この店舗の料金表はアプリで読み取れないため掲載していません。') : t('この店舗の料金表は公式サイトで画像・PDFとして公開されているため、アプリには掲載していません。')}</p>`}${s.price_url && s.price_url !== s.source_url ? officialLink(s) : ''}` : `
-    <div class="card-controls">
-      ${hasSolo ? `<div class="toggle party-toggle" role="group" aria-label="${t('料金表の人数')}">${[['solo', t('1名')], ['group', t('2名以上')]].map(([k, v]) => `<button data-party="${k}" aria-pressed="${p === k}">${v}</button>`).join('')}</div>` : ''}
-      ${present.length > 1 ? `<div class="chips-toggle type-chips" role="group" aria-label="${t('区分')}">${typeChips()}</div>` : ''}
+    <div class="card-controls side">
+      ${hasSolo ? seg('party', [['solo', t('1名')], ['group', t('2名以上')]], p, t('料金表の人数')) : ''}
+      ${present.length > 1 ? chipRow(typeChips, { attrs: `role="group" aria-label="${t('区分')}"` }) : ''}
     </div>
     <div class="price-area">${cardTable(s, p, col)}</div>
     <p class="meta">${t('料金（円・税込）')}${s.prices.every(x => x.drinks_included) ? ` · ${t('ドリンク飲み放題')}` : ''}</p>`}
     ${s.machines.length ? `<ul class="chips">${s.machines.map(m => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
-    ${notes.length ? `<details class="notes-fold"><summary>${t('お店からの注意（{n}）', { n: notes.length })}</summary><ul class="notes">${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></details>` : ''}
+    ${notes.length ? fold(t('お店からの注意（{n}）', { n: notes.length }), `<ul class="notes">${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>`) : ''}
     ${hasPrices(s) ? (s.manual ? manualNote(s) : `<p class="meta source">${t('料金は{date}時点 · 最終確認 {checked}', { date: esc(s.prices_as_of), checked: esc(s.fetched_at) })}</p>`) : ''}
-    <div class="sheet-foot"><button class="choose btn-primary" aria-pressed="${chosen}">${chosen ? `✓ ${t('選択中')}` : t('この店にする')}</button>${bookLink(s)}</div>`;
-  const redraw = () => (panel.querySelector('.price-area').innerHTML = cardTable(s, p, col));
-  panel.querySelectorAll('.party-toggle button').forEach(b => b.onclick = () => {
-    p = b.dataset.party;
-    panel.querySelectorAll('.party-toggle button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    redraw();
-  });
-  panel.querySelectorAll('.type-chips button').forEach(b => b.onclick = () => {
-    col = b.dataset.col;
-    panel.querySelectorAll('.type-chips button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    redraw();
-  });
+    <div class="sheet-foot">${mainButton(chosen ? `${icon('check')}${t('選択中')}` : t('この店にする'), `data-choose aria-pressed="${chosen}"`)}${bookLink(s)}</div>`);
+  const drawPrices = () => (panel.querySelector('.price-area').innerHTML = cardTable(s, p, col));
+  panel.querySelectorAll('[data-party]').forEach(b => b.onclick = () => { p = b.dataset.party; press(b); drawPrices(); });
+  panel.querySelectorAll('[data-col]').forEach(b => b.onclick = () => { col = b.dataset.col; press(b); drawPrices(); });
   const hoursBtn = panel.querySelector('.hours');
   if (hoursBtn) hoursBtn.onclick = () => hoursBtn.setAttribute('aria-expanded', hoursBtn.getAttribute('aria-expanded') !== 'true');
-  panel.querySelector('.choose').onclick = () => {
+  panel.querySelector('[data-choose]').onclick = () => {
     plan.shopId = chosen ? null : s.id;
     savePlan(plan);
     refresh();
-    openCard(s, from);
-    if (!chosen) showToast(t('「{name}」をプランに設定しました', { name: s.name }));
+    openCard(s);
+    if (!chosen) say(t('「{name}」をプランに設定しました', { name: s.name }));
   };
-  wirePanel();
-  if (fresh) focusShop(s);
 }
 // Opening a shop (pin, search, comparison, plan) zooms the map to street level with the shop beside (desktop) or
 // above (phone) the panel, its pin drawn large on top: visible even inside a count bubble, filtered out, or outside
@@ -620,7 +575,7 @@ function focusShop(s) {
   const center = map.unproject(map.project([s.lat, s.lng], z).add(size.divideBy(2)).subtract(target), z); // puts the shop at target
   clearFocus();
   focusPin = L.marker([s.lat, s.lng], { icon: pinIcon(s, true), zIndexOffset: 2000, keyboard: false }).addTo(map);
-  quietly(() => map.setView(center, z));
+  quietly(() => moveMap(center, z));
   if (area && !area.contains([s.lat, s.lng])) areaBtn.hidden = false;
 }
 
@@ -629,7 +584,6 @@ function focusShop(s) {
 // 31 rows for 24 shops, 4.2 screens). The controls stay at the top while the list scrolls.
 const cmp = { mode: '30min', brand: null, at: 'now' };
 function openCompare() {
-  view = { type: 'compare' };
   const atPlan = cmp.at === 'plan', at = atPlan ? planStart() : new Date();
   const rank = mode => {
     const r = rankNow(shown, { mode, party: party(), customer: me.customer, now: at, holidays });
@@ -647,55 +601,67 @@ function openCompare() {
   const win = o => (cmp.mode === '30min' ? slotText(o.entry.slot)
     : `〜${slotText(o.entry.slot).split('–')[1]}${o.last ? ` ${t('受付〜{time}', { time: slotText(o.last) })}` : ''}`);
   const unit = cmp.mode === '30min' ? t('/30分') : t('/人');
-  const row = (x, i) => `<button class="rank-row" data-id="${esc(x.shop.id)}">
-      <span class="rank">${i + 1}</span>${badge(x.shop)}
-      <span class="rr-main"><b>${esc(x.shop.name)}</b>
-        <span class="meta">${[walk(x.shop), `${esc(sName(x.main.entry))} ${win(x.main)}`].filter(Boolean).join(' · ')}${best(x) ? ` · <span class="tag">${t('チェーン最安')}</span>` : ''}${plan.shopId === x.shop.id ? ` · <span class="tag">${t('選択中')}</span>` : ''}</span></span>
-      <span class="rr-price">${cell(x.main.row, true)}<span class="meta">${unit}</span></span>
-    </button>`;
+  const row = (x, i) => listRow({ attrs: `data-id="${esc(x.shop.id)}"`, lead: `<span class="rank">${i + 1}</span>${chainMark(x.shop.brand)}`, title: esc(x.shop.name),
+    meta: `${[walk(x.shop), `${esc(sName(x.main.entry))} ${win(x.main)}`].filter(Boolean).join(' · ')}${best(x) ? ` · <span class="tag">${t('チェーン最安')}</span>` : ''}${plan.shopId === x.shop.id ? ` · <span class="tag">${t('選択中')}</span>` : ''}`,
+    end: `<span class="rr-price">${cell(x.main.row, true)}<span class="meta">${unit}</span></span>` });
   const noneShown = none.filter(x => !cmp.brand || x.shop.brand === cmp.brand);
   const planAt = t('{date} {time}', { date: dateText(plan.date), time: hm(planStart()) });
-  panel.innerHTML = `
+  paint(`
     <div class="cmp-head">
-      <div class="panel-head"><h2>${atPlan ? t('{when}の最安', { when: planAt }) : t('いまの最安')}</h2><button class="close" aria-label="${t('閉じる')}">×</button></div>
-      <div class="toggle when" role="group" aria-label="${t('いつの料金')}">${[['now', t('いま {time}', { time: hm(new Date()) })], ['plan', t('プランの時刻')]].map(([k, v]) => `<button data-at="${k}" aria-pressed="${cmp.at === k}">${v}</button>`).join('')}</div>
-      <div class="toggle modes" role="group" aria-label="${t('プラン')}">${[['30min', t('30分')], ['free', t('フリータイム')]].map(([k, v]) => `<button data-mode="${k}" aria-pressed="${cmp.mode === k}">${v} · ${t('{n}店', { n: total[k] })}</button>`).join('')}</div>
-      <div class="chips-toggle brand-chips">
-        <button data-brand="" aria-pressed="${!cmp.brand}">${t('全て')} ${ranked.length}</button>
-        ${brands.filter(b => counts[b]).map(b => `<button data-brand="${b}" aria-pressed="${cmp.brand === b}">${badge({ brand: b }, true)}${esc(brandName(b))} ${counts[b]}</button>`).join('')}
-      </div>
+      <div class="panel-head"><h2>${atPlan ? t('{when}の最安', { when: planAt }) : t('いまの最安')}</h2>${closeButton()}</div>
+      ${seg('at', [['now', t('いま {time}', { time: hm(new Date()) })], ['plan', t('プランの時刻')]], cmp.at, t('いつの料金'))}
+      ${seg('mode', [['30min', t('30分')], ['free', t('フリータイム')]].map(([k, v]) => [k, `${v} · ${t('{n}店', { n: total[k] })}`]), cmp.mode, t('プラン'))}
+      ${chipRow([chip('data-brand=""', `${t('全て')} ${ranked.length}`, !cmp.brand),
+        ...brands.filter(b => counts[b]).map(b => chip(`data-brand="${b}"`, `${chainMark(b, 'small')}${esc(brandName(b))} ${counts[b]}`, cmp.brand === b))], { scroll: true })}
     </div>
-    ${list.length ? `<div class="rank-list">${list.map((x, i) => row(x, i)).join('')}</div>`
-    : `<p class="meta">${shown.length ? (atPlan ? t('この時間に使えるこのプランの料金がありません。') : t('いま使えるこのプランの料金がありません。')) : t('条件に合う店舗がありません。')}</p>`}
-    ${noneShown.length ? `<details class="none-list"><summary>${atPlan ? t('この時間に料金のない店舗（{n}）', { n: noneShown.length }) : t('いま料金のない店舗（{n}）', { n: noneShown.length })}</summary><ul class="no-price">${noneShown.map(x => `<li>${badge(x.shop, true)}<button class="shop-link" data-id="${esc(x.shop.id)}">${esc(x.shop.name)}</button>
-        <span class="meta">${x.reason === 'special' ? t('特別料金期間・店頭で確認') : x.reason === 'no_prices' ? t('料金は公式サイトで') : cmp.mode === '30min' ? t('営業時間外など') : t('受付時間外など')}</span></li>`).join('')}</ul></details>` : ''}
-    <ul class="notes"><li>${esc(meLabel())} · ${t('1人あたり（円・税込）')}</li>${markNotes(marks)}<li>${t('対象は「このエリアで検索」した範囲の店舗。地図を動かして検索し直すと変わります')}</li></ul>`;
-  panel.querySelectorAll('[data-at]').forEach(b => b.onclick = () => { cmp.at = b.dataset.at; openCompare(); });
-  panel.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { cmp.mode = b.dataset.mode; openCompare(); });
-  panel.querySelectorAll('[data-brand]').forEach(b => b.onclick = () => { cmp.brand = b.dataset.brand || null; openCompare(); });
-  panel.querySelectorAll('.rank-row, .shop-link').forEach(b => b.onclick = () => openCard(byId(b.dataset.id), 'compare'));
-  wirePanel();
+    ${list.length ? list.map(row).join('')
+    : emptyState(shown.length ? (atPlan ? t('この時間に使えるこのプランの料金がありません。') : t('いま使えるこのプランの料金がありません。')) : t('条件に合う店舗がありません。'))}
+    ${noneShown.length ? fold(atPlan ? t('この時間に料金のない店舗（{n}）', { n: noneShown.length }) : t('いま料金のない店舗（{n}）', { n: noneShown.length }), `<ul class="no-price">${noneShown.map(x => `<li>${chainMark(x.shop.brand, 'small')}<button class="shop-link" data-id="${esc(x.shop.id)}">${esc(x.shop.name)}</button>
+        <span class="meta">${x.reason === 'special' ? t('特別料金期間・店頭で確認') : x.reason === 'no_prices' ? t('料金は公式サイトで') : cmp.mode === '30min' ? t('営業時間外など') : t('受付時間外など')}</span></li>`).join('')}</ul>`) : ''}
+    <ul class="notes"><li>${esc(meLabel())} · ${t('1人あたり（円・税込）')}</li>${markNotes(marks)}<li>${t('対象は「このエリアで検索」した範囲の店舗。地図を動かして検索し直すと変わります')}</li></ul>`);
+  panel.querySelectorAll('[data-at]').forEach(b => b.onclick = () => setCmp({ at: b.dataset.at }));
+  panel.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => setCmp({ mode: b.dataset.mode }));
+  panel.querySelectorAll('[data-brand]').forEach(b => b.onclick = () => setCmp({ brand: b.dataset.brand || null }));
+  panel.querySelectorAll('.row, .shop-link').forEach(b => b.onclick = () => go({ type: 'card', shop: b.dataset.id }));
 }
-compareBtn.onclick = () => (view?.type === 'compare' ? closePanel() : openCompare());
+function setCmp(change) { Object.assign(cmp, change); nav.keep({ cmp: { ...cmp } }); openCompare(); }
+compareBtn.onclick = () => toggle('compare');
 
-// ---- Panel plumbing ----
-function wirePanel() {
-  if (view.type !== 'plan' && view.type !== 'filters') panel.onclick = null; // these sheets use one delegated handler
-  panel.querySelector('.close').onclick = closePanel;
-  const back = panel.querySelector('.back');
-  if (back) back.onclick = view.from === 'search' ? openSearch : openCompare;
+// ---- What is open (ui.js keeps the steps; this makes the screen match them) ----
+const closeButton = () => iconButton('x', t('閉じる'), 'data-home'); // closes everything; ← goes one step
+const go = v => nav.open(v, { scroll: panel.scrollTop });
+const toggle = type => (view?.type === type ? nav.back() : go({ type }));
+let small = null; // the small sheet that is open: { type, el }
+function show({ back = false, still = false, changed = false }) {
+  const { trail } = nav, top = trail.at(-1), at = trail.findLastIndex(v => !SMALL[v.type]), open = trail[at];
+  if (small?.type !== top?.type) {
+    if (small) closeLayer(small.el, still);
+    small = SMALL[top?.type] ? { type: top.type, el: openLayer('small', SMALL[top.type].draw, SMALL[top.type].tap, still) } : null;
+  }
+  if (!open) return closePanel();
+  if (keyOf(open) === panel.dataset.view && !changed) return; // only a small sheet over it came or went
+  view = { type: open.type, shop: open.shop && byId(open.shop), from: trail[at - 1]?.type };
+  if (open.cmp) Object.assign(cmp, open.cmp);
+  DRAW[view.type]();
+  panel.scrollTop = back ? open.scroll ?? 0 : 0;
+  if (view.type === 'card') focusShop(view.shop);
+  if (!back && !panel.contains(document.activeElement)) panel.querySelector('h2').focus({ preventScroll: true });
+}
+const keyOf = v => v.type + (v.shop?.id ?? v.shop ?? '');
+function paint(html) {
+  panel.onclick = null; // the plan and the filters set their own
   if (view.type !== 'card') clearFocus();
-  const key = view.type + (view.shop?.id ?? '');
-  if (panel.dataset.view !== key || sheet.hidden) panel.scrollTop = 0; // redrawing the same view keeps its scroll position
-  panel.dataset.view = key;
   sheet.hidden = false;
   document.body.classList.add('panel-open');
-  document.querySelectorAll('.popover').forEach(p => p.remove());
+  const same = panel.dataset.view === keyOf(view);
+  panel.dataset.view = keyOf(view);
+  redraw(panel, html.replace('<h2>', '<h2 tabindex="-1">'), same);
 }
 function closePanel() {
   view = null;
   clearFocus();
   sheet.hidden = true;
+  panel.dataset.view = '';
   panel.onclick = null;
   document.body.classList.remove('panel-open');
 }
@@ -728,6 +694,6 @@ grip.onclick = () => {
   const now = sheet.offsetHeight / innerHeight;
   sheetDone(setSheet(SHEET_STEPS.find(s => s > now + 0.02) ?? SHEET_STEPS[0]));
 };
-map.on('click', () => { closePanel(); document.querySelectorAll('.popover').forEach(p => p.remove()); });
-document.addEventListener('keydown', e => e.key === 'Escape' && (closePanel(), document.querySelectorAll('.popover').forEach(p => p.remove())));
+map.on('click', nav.home);
 labelLocate();
+nav.start(show);

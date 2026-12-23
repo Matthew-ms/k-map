@@ -36,11 +36,16 @@
     <div id="plan-card" role="button" tabindex="0"></div>
     <button id="compare-btn"></button>
   </footer>
-  <aside id="panel" hidden><button id="grip"></button><div id="panel-body" aria-live="polite"></div></aside>
-  <div id="toast" role="status" hidden></div>
+  <aside id="panel" hidden><button id="grip"></button><div id="panel-body"></div></aside>
+  <div id="toast" role="status"></div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
   <script type="module" src="app.js"></script>
-  <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js'); // installable + works offline</script>
+  <script>if ('serviceWorker' in navigator) { // installable + works offline
+    navigator.serviceWorker.register('sw.js');
+    // The letters arrive before the worker is in charge (first visit, or a new version): ask for them again through it, so it saves them.
+    navigator.serviceWorker.addEventListener('controllerchange', () => performance.getEntriesByType('resource')
+      .filter(r => /\/\/fonts\./.test(r.name)).forEach(r => fetch(r.name).catch(() => {})));
+  }</script>
 </body>
 </html>

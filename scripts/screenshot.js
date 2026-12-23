@@ -56,7 +56,7 @@ await Promise.all(langs.map(async lang => { // side by side
 
   // Escape is one step back, so press it until nothing is open.
   const home = async () => {
-    for (let i = 0; i < 9 && await page.locator('#panel:not([hidden]), [role=dialog], .popover').count(); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(50); }
+    for (let i = 0; i < 9 && await page.locator('#panel:not([hidden]), [role=dialog]').count(); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(50); }
   };
   const shot = async (name, action) => {
     try {
@@ -88,7 +88,7 @@ await Promise.all(langs.map(async lang => { // side by side
   await shot('search-card', async () => {
     await page.click('#search-btn');
     await page.fill('.search-input', shop.name);
-    await page.locator('.search-results .rank-row').first().click();
+    await page.locator('.search-results .row').first().click();
     await page.waitForTimeout(500);
   });
   // Last, because it re-centres the map: pins that overlap merge into count bubbles, so open the map zoomed in on

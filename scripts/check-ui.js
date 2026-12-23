@@ -1,10 +1,11 @@
 // Drives the app in a phone-sized browser and checks that its functions work (numbers: docs/ui-functions.md).
-//   node scripts/check-ui.js            # every check, four side by side
+//   node scripts/check-ui.js            # every check, up to eight side by side
 //   node scripts/check-ui.js F71 F72    # only the checks whose name holds one of these words
 //   node scripts/check-ui.js --faults   # each check must pass, then fail with its function broken on purpose
 // Fixed clock (Wed 2026-12-23 18:50 in Japan) and frozen shops (test/fixtures/ui-shops.json), so weekly data doesn't matter.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { ROOT, devices, launch, serve } from './browser.js';
 
@@ -33,21 +34,23 @@ async function open(url, { saved = {}, size = [375, 812], at = '2026-12-23T18:50
   if (!real) await ctx.route(u => !u.href.startsWith(url), async r => (/tile\.openstreetmap/.test(r.request().url())
     ? r.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: '<svg xmlns="http://www.w3.org/2000/svg"/>' })
     : r.fulfill(await fetchOnce(r.request()))));
-  await ctx.addInitScript(s => { if (!sessionStorage.seeded) { sessionStorage.seeded = 1; for (const k in s) localStorage.setItem(k, s[k]); } }, saved);
+  await ctx.addInitScript(s => { if (location.protocol.startsWith('http') && !sessionStorage.seeded) { sessionStorage.seeded = 1; for (const k in s) localStorage.setItem(k, s[k]); } }, saved);
   const page = await ctx.newPage();
   page.problems = [];
   page.on('pageerror', e => page.problems.push(`page error: ${e.message}`));
   page.on('console', m => m.type() === 'error' && !m.text().startsWith('Failed to load resource') && page.problems.push(`console: ${m.text()}`));
-  await page.clock.install({ time: new Date(at) });
+  if (!real) await page.clock.install({ time: new Date(at) }); // it also empties the browser's list of loaded files, which the offline copy needs
+  const broke = new Promise((_, no) => page.once('pageerror', e => no(new Error(`the app does not start: ${e.message}`))));
+  broke.catch(() => {});
   await page.goto(url);
-  await page.waitForFunction(() => document.querySelector('#compare-btn')?.textContent);
+  await Promise.race([broke, page.waitForFunction(() => document.querySelector('#compare-btn')?.textContent)]);
   return page;
 }
 const text = (page, sel) => page.locator(sel).first().innerText();
 const saved = (page, k) => page.evaluate(k => localStorage.getItem(k), `kmap.${k}`);
 
 // ---------- Checks ----------
-const WHO = '#me-panel', LANG = '#lang-panel';
+const LAYER = '.layer:not(.leaving)', WHO = LAYER, LANG = LAYER;
 const openWho = page => page.click('#me-btn');
 
 check('F3 F19 F20 who is going: opens, 1 to 20 people, five types', ['app.js', 'Math.min(20, ', 'Math.min(19, '], async o => {
@@ -82,14 +85,14 @@ check('F21 who is going: saved, and prices and totals follow at once', ['app.js'
 check('F4 F22 language: three, saved, redraws what is open, shop names stay', ['i18n.js', '  saveLang(l);\n', ''], async o => {
   const page = await o();
   await page.click('#compare-btn');
-  const names = await page.locator('.rank-row b').allInnerTexts();
+  const names = await page.locator('.row b').allInnerTexts();
   assert.match(await page.getAttribute('#lang-btn', 'aria-label'), /日本語/);
   for (const [k, title, own] of [['en', 'Cheapest right now', 'English'], ['zh-Hant', '現在最便宜', '繁體中文']]) {
     await page.click('#lang-btn');
     assert.deepEqual(await page.locator(`${LANG} [data-lang]`).allInnerTexts(), ['日本語', 'English', '繁體中文']);
     await page.click(`${LANG} [data-lang="${k}"]`);
     assert.equal(await text(page, '#panel h2'), title);
-    assert.deepEqual(await page.locator('.rank-row b').allInnerTexts(), names);
+    assert.deepEqual(await page.locator('.row b').allInnerTexts(), names);
     assert.equal(await page.evaluate(() => document.documentElement.lang), k);
     assert.ok((await page.getAttribute('#lang-btn', 'aria-label')).includes(own));
   }
@@ -111,7 +114,7 @@ check('F68 marks: ＊ † +1D beside the price, each explained', ['app.js', "m.d
 check('F71 prices follow the clock without a tap', ['app.js', 'setInterval(refresh, 60_000)', ''], async o => {
   const page = await o();
   await page.click('#compare-btn');
-  const list = () => page.locator('.rank-list').innerText(), before = await list();
+  const list = () => page.locator('#panel').innerText(), before = await list();
   assert.match(before, /昼/);
   await page.clock.fastForward('12:00'); // 19:02: evening prices
   await page.waitForFunction(() => /19:0\d/.test(document.querySelector('[data-at=now]').textContent));
@@ -152,6 +155,160 @@ check('Saved: values of the live version come back, and stay as they are', ['sto
   for (const k of ['lang', 'identity', 'plan', 'sheet', 'view']) assert.equal(await saved(page, k), old[`kmap.${k}`], k);
 });
 
+// What is open, as the browser's history remembers it: "compare > card".
+const trail = page => page.evaluate(() => (history.state?.trail ?? []).map(v => v.type).join(' > '));
+const waitTrail = (page, want) => page.waitForFunction(w => (history.state?.trail ?? []).map(v => v.type).join(' > ') === w, want).catch(async () => assert.equal(await trail(page), want));
+const panelOpen = page => page.locator('#panel').isVisible();
+
+check('Back: ←, Escape and Back are the same one step, and the list is where it was', ['app.js', 'back ? open.scroll ?? 0 : 0', '0'], async o => {
+  const page = await o();
+  const scroll = () => page.evaluate(() => document.querySelector('#panel-body').scrollTop);
+  for (const back of [() => page.click('#panel .back'), () => page.keyboard.press('Escape'), () => page.goBack()]) {
+    await page.click('#compare-btn');
+    assert.equal(await scroll(), 0, 'a new opening starts at the top');
+    await page.locator('.row').nth(12).click();
+    await waitTrail(page, 'compare > card');
+    assert.equal(await text(page, '#panel .back'), '比較に戻る');
+    assert.equal(await page.evaluate(() => document.activeElement.tagName), 'H2', 'the title has the focus');
+    await back();
+    await waitTrail(page, 'compare');
+    assert.ok(await scroll() > 100, 'the list is where it was');
+    assert.ok(await page.evaluate(() => document.activeElement.matches('.row')), 'the focus is on the row again');
+    await page.goBack();
+    await waitTrail(page, '');
+    assert.equal(await panelOpen(page), false);
+  }
+  await page.keyboard.press('Escape'); // nothing open: stays in the app
+  assert.equal(await text(page, '#me-btn'), '1名・学生会員');
+  await page.goBack(); // at home Back leaves the app
+  assert.ok(!page.url().startsWith('http'), page.url());
+});
+
+check('Back: every panel is one step; × closes all; the empty map too', ['ui.js', "write('pushState')", "write('replaceState')"], async o => {
+  const page = await o(), length = () => page.evaluate(() => history.length), before = await length();
+  for (const [button, type] of [['#compare-btn', 'compare'], ['#plan-card', 'plan'], ['#filter-btn', 'filters'], ['#search-btn', 'search'], ['#me-btn', 'who'], ['#lang-btn', 'lang']]) {
+    await page.click(button);
+    await waitTrail(page, type);
+    assert.equal(await length(), before + 1);
+    await page.goBack();
+    await waitTrail(page, '');
+    assert.equal(await page.locator(`#panel:visible, ${LAYER}`).count(), 0, type);
+  }
+  await page.click('#compare-btn');
+  await page.locator('.row').first().click();
+  await page.click('#panel [data-home]');
+  await waitTrail(page, '');
+  await page.click('#compare-btn');
+  await page.click('#map', { position: { x: 200, y: 30 } });
+  await waitTrail(page, '');
+});
+
+check('Back: two quick taps open one, to and fro does not pile up, a reload starts at home', ['ui.js', 'if (at >= 0) {', 'if (false) {'], async o => {
+  const page = await o();
+  await page.click('#compare-btn');
+  await page.evaluate(() => { const b = document.querySelector('.row'); b.click(); b.click(); });
+  await waitTrail(page, 'compare > card');
+  for (const [button, want] of [['#filter-btn', 'compare > card > filters'], ['#compare-btn', 'compare'], ['#filter-btn', 'compare > filters'], ['#compare-btn', 'compare'], ['#plan-card', 'compare > plan']]) {
+    await page.locator(button).dispatchEvent('click'); // the sheet covers the foot buttons
+    await waitTrail(page, want);
+  }
+  await page.locator('[data-compare-plan]').click(); // the comparison is open already: back to it, at the plan's time
+  await waitTrail(page, 'compare');
+  assert.match(await text(page, '#panel h2'), /12\/23.*の最安/);
+  await page.locator('.row').first().click();
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector('#compare-btn')?.textContent);
+  await waitTrail(page, '');
+  assert.equal(await panelOpen(page), false);
+  await page.click('#plan-card');
+  await waitTrail(page, 'plan');
+});
+
+check('Small sheet: ×, dark area, Escape and Back close it; focus inside, then back on its button', ['ui.js', "e.inert = layers.length > 0 && e !== layers.at(-1)", 'e.inert = false'], async o => {
+  const page = await o();
+  for (const close of [p => p.click(`${LAYER} header button`), p => p.click(`${LAYER} .veil`, { position: { x: 100, y: 100 } }), p => p.keyboard.press('Escape'), p => p.goBack()]) {
+    await openWho(page);
+    assert.equal(await page.getAttribute(`${LAYER} section`, 'role'), 'dialog');
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), 'だれと行く？');
+    for (let i = 0; i < 12; i++) { // the browser's own bars are the only other stop
+      await page.keyboard.press('Tab');
+      assert.ok(await page.evaluate(() => document.activeElement === document.body || !!document.activeElement.closest('.layer')), 'focus left the sheet');
+    }
+    await close(page);
+    await page.waitForFunction(() => !document.querySelector('.layer'));
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'me-btn');
+    assert.equal(await page.locator('[inert]').count(), 0);
+  }
+  // Over an open list: only the small sheet goes, and the list followed the change behind it.
+  await page.click('#compare-btn');
+  const before = await page.locator('#panel').innerText();
+  await openWho(page);
+  await page.click(`${LAYER} [data-customer="general"]`);
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.customer), 'general', 'the focus stays on the pressed chip');
+  await page.keyboard.press('Escape');
+  await waitTrail(page, 'compare');
+  assert.notEqual(await page.locator('#panel').innerText(), before);
+});
+
+check('Redraw: the minute clock keeps scroll, focus, the open fold and the chip row', ['ui.js', 'if (folds[i]) d.open = true;', ''], async o => {
+  const page = await o({ saved: { 'kmap.lang': 'en' }, size: [320, 812] });
+  await page.click('#compare-btn');
+  await page.click('#panel .fold summary');
+  const state = () => page.evaluate(() => { const p = document.querySelector('#panel-body'); return { top: p.scrollTop, side: p.querySelector('.side').scrollLeft, open: p.querySelector('.fold').open, focus: document.activeElement.dataset.id }; });
+  await page.evaluate(() => { const p = document.querySelector('#panel-body'); p.querySelector('.side').scrollLeft = 40; p.scrollTop = 300; p.querySelectorAll('.row')[6].focus({ preventScroll: true }); });
+  const before = await state(), clock = await text(page, '[data-at=now]');
+  assert.ok(before.top === 300 && before.side === 40 && before.open && before.focus, JSON.stringify(before));
+  await page.clock.fastForward('02:00');
+  await page.waitForFunction(c => document.querySelector('[data-at=now]').innerText !== c, clock);
+  assert.deepEqual(await state(), before);
+});
+
+check('Pieces: page, message with a button, sliding marker, fading edge', ['ui.js', 'if (still) return el.remove();', ''], async o => {
+  const page = await o();
+  const got = await page.evaluate(async () => {
+    const ui = await import('./ui.js'), out = {}, wait = ms => new Promise(r => setTimeout(r, ms));
+    document.querySelector('#plan-card').click(); // something to grow out of
+    const el = ui.openLayer('page', () => ({ title: 'T', body: ui.emptyState('E') + ui.warnLine('W') + ui.listRow({ attrs: '', title: 'R' }), foot: ui.mainButton('M') }));
+    const box = el.querySelector('.page'), a = box.getAnimations()[0];
+    Object.assign(out, { title: document.activeElement.textContent, back: el.querySelector('header .ib').ariaLabel, grow: a.animationName, ms: a.effect.getTiming().duration, from: getComputedStyle(el).getPropertyValue('--from-t'), behind: document.querySelector('#topbar').inert });
+    ui.closeLayer(el); out.shrinks = el.isConnected; await wait(600); out.gone = !el.isConnected;
+    let ran = 0; ui.say('<b>hi', { label: 'Undo', run: () => ran++ });
+    out.message = document.querySelector('#toast').innerText.replace(/\s+/g, ' '); document.querySelector('#toast button').click(); out.ran = ran; out.empty = document.querySelector('#toast').innerHTML;
+    return out;
+  });
+  assert.deepEqual({ ...got, from: undefined }, { title: 'T', back: '戻る', grow: 'grow', ms: 420, from: undefined, behind: true, shrinks: true, gone: true, message: '<b>hi Undo', ran: 1, empty: '' });
+  assert.ok(parseFloat(got.from) > 600, `grows out of the plan card, not from ${got.from}`);
+  // The phone's own swipe already moved the picture: gone at once, no second movement.
+  await page.keyboard.press('Escape'); await waitTrail(page, '');
+  await openWho(page);
+  assert.equal(await page.evaluate(() => { dispatchEvent(new PopStateEvent('popstate', { state: { trail: [] }, hasUAVisualTransition: true })); return document.querySelectorAll('.layer').length; }), 0);
+  await page.reload(); await page.waitForFunction(() => document.querySelector('#compare-btn')?.textContent);
+  await waitTrail(page, '');
+  await page.click('#compare-btn');
+  const slide = await page.evaluate(() => { document.querySelector('[data-at=plan]').click(); const i = document.querySelector('.seg i'); return { moving: i.getAnimations().length, at: i.parentElement.style.getPropertyValue('--at') }; });
+  assert.deepEqual(slide, { moving: 1, at: '1' });
+  const edges = () => page.evaluate(() => { const s = document.querySelector('.side').style; return [s.getPropertyValue('--fade-l'), s.getPropertyValue('--fade-r')]; });
+  assert.deepEqual(await edges(), ['0px', '28px']);
+  await page.evaluate(() => { document.querySelector('.side').scrollLeft = 9999; });
+  await page.waitForFunction(() => document.querySelector('.side').style.getPropertyValue('--fade-r') === '0px');
+  assert.equal((await edges())[0], '28px');
+});
+
+check('Offline: after one visit the app, its icons and its letters are there without a network', ['index.html', '/\\/\\/fonts\\./', '/nothing/'], async o => {
+  const page = await o({ real: true });
+  const savedFonts = () => page.evaluate(async () => { const n = []; for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) if (r.url.includes('//fonts.')) n.push(r.url); return n; });
+  await page.waitForFunction(() => document.fonts.status === 'loaded' && performance.getEntriesByType('resource').filter(r => r.name.includes('.woff2')).length > 5, null, { timeout: 20000 }); // the real network
+  const used = await page.evaluate(() => performance.getEntriesByType('resource').filter(r => r.name.includes('//fonts.')).length);
+  for (let i = 0; i < 60 && (await savedFonts()).length < used; i++) await new Promise(r => setTimeout(r, 100));
+  await page.context().setOffline(true);
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector('#compare-btn')?.textContent.includes('24'));
+  await page.click('#compare-btn');
+  assert.ok(await page.locator('#panel .row').count() > 0); // the real clock: how many depends on the hour
+  assert.ok(await page.locator('#search-btn svg path').count() > 0);
+  await page.waitForFunction(() => ['Nunito', 'Zen Maru Gothic'].every(n => [...document.fonts].some(f => f.status === 'loaded' && f.family.includes(n))));
+});
+
 check('geo.js: the area is the one Leaflet reports', ['geo.js', 'size.y / 2', 'size.y / 3'], async o => {
   const page = await o();
   const rows = await page.evaluate(async () => {
@@ -182,7 +339,7 @@ const measure = page => page.evaluate(() => {
 });
 const SCREENS = { map: null, compare: p => p.click('#compare-btn'), plan: p => p.click('#plan-card'), filters: p => p.click('#filter-btn'),
   search: p => p.click('#search-btn'), who: openWho, language: p => p.click('#lang-btn'),
-  card: async p => { await p.click('#compare-btn'); await p.locator('.rank-row').first().click(); } };
+  card: async p => { await p.click('#compare-btn'); await p.locator('.row').first().click(); } };
 for (const [w, h] of [[375, 812], [320, 568]]) for (const lang of ['ja', 'en', 'zh-Hant'])
   check(`Layout ${w} × ${h} ${lang}: no sideways scroll, 44 px to tap, 16 px inputs`, ['style.css', '--tap: 44px', '--tap: 40px'], async o => {
     const page = await o({ size: [w, h], saved: { 'kmap.lang': lang } }), bad = [];
@@ -246,7 +403,7 @@ check('Theme: kmap.theme picks it before the first paint, an unknown one is blue
   assert.ok(html.indexOf('kmap.theme') < html.indexOf('rel="stylesheet"'), 'set before any stylesheet');
 });
 
-check('Letters: Nunito and Zen Maru Gothic, the phone\'s own font for Chinese, figures of one width', ['style.css', 'tabular-nums', 'normal'], async o => {
+check('Letters: Nunito and Zen Maru Gothic, the phone\'s own font for Chinese, figures of one width', ['index.html', 'family=Nunito:wght@600;800;900&', ''], async o => {
   const page = await o();
   await page.evaluate(() => document.fonts.ready);
   const look = () => page.evaluate(() => { const s = getComputedStyle(document.body), used = f => [...document.fonts].some(x => x.family.replaceAll('"', '') === f && x.status === 'loaded');
@@ -274,7 +431,8 @@ async function run(c, broken) {
 }
 let failed = 0, next = 0;
 const started = Date.now();
-await Promise.all(Array.from({ length: 4 }, async () => {
+try { await run({ run: o => o() }); } catch (e) { console.error(e.message); process.exit(1); } // one start first: a broken app would make every check wait
+await Promise.all(Array.from({ length: Math.max(2, Math.min(8, availableParallelism() - 2)) }, async () => {
   while (next < wanted.length) {
     const c = wanted[next++];
     const error = await run(c).then(() => null, e => e);

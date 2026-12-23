@@ -2,7 +2,7 @@
 // Network first: weekly data and code updates arrive whenever there's a connection; the saved copy is the fallback.
 const CACHE = 'kmap-v13';
 const SHELL = [
-  './', 'index.html', 'app.js', 'price.js', 'store.js', 'geo.js', 'i18n.js', 'style.css', 'manifest.webmanifest', 'icon.svg',
+  './', 'index.html', 'app.js', 'ui.js', 'price.js', 'store.js', 'geo.js', 'i18n.js', 'style.css', 'manifest.webmanifest', 'icon.svg',
   'data/shops.json', 'data/holidays.json',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js',
@@ -19,5 +19,5 @@ self.addEventListener('fetch', e => {
   e.respondWith(fetch(req).then(res => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
     return res;
-  }).catch(() => caches.match(req, { ignoreSearch: true })));
+  }).catch(() => caches.match(req, { ignoreSearch: true, ignoreVary: true })));
 });
