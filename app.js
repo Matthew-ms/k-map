@@ -1,6 +1,7 @@
 import { slotTable, currentPrice, whichDay, jst, estimate, slotName, nameNote, lastEntry, CUSTOMER_SUBS, rankNow, daySet, coversDay, inSpecial } from './price.js';
 import { t, LANGS, getLang, setLang, trWords, dayText, dateText, yenText, walkText } from './i18n.js';
 import { loadMe, saveMe, loadPlan, savePlan, nowParts, loadView, saveView, loadSheet, saveSheet } from './store.js';
+import { distance } from './geo.js';
 
 const BRAND_COLORS = { jankara: '#e60012', bigecho: '#2563eb', manekineko: '#f59e0b', karaokekan: '#16a34a' };
 const BRAND_MARKS = { jankara: 'ジ', bigecho: 'BE', manekineko: 'ま', karaokekan: '館' }; // pin badges
@@ -209,7 +210,7 @@ const labelLocate = () => document.querySelectorAll('.locate-btn').forEach(b => 
 function locate() {
   if (!navigator.geolocation) return showToast(t('この端末では位置情報を使えません'));
   navigator.geolocation.getCurrentPosition(pos => {
-    userPos = L.latLng(pos.coords.latitude, pos.coords.longitude);
+    userPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
     userDot ??= L.circleMarker(userPos, { radius: 8, color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1, interactive: false }).addTo(map);
     userDot.setLatLng(userPos);
     map.setView(userPos, Math.max(map.getZoom(), 16));
@@ -218,7 +219,7 @@ function locate() {
 }
 
 // Straight-line distance × 1.25 for streets, at 80 m per minute (the usual Japanese walking-time standard).
-const walkMeters = s => (userPos ? userPos.distanceTo([s.lat, s.lng]) * 1.25 : null);
+const walkMeters = s => (userPos ? distance(userPos, s) * 1.25 : null);
 const walk = s => { const m = walkMeters(s); return m == null ? null : walkText(m); };
 
 function showToast(msg) {

@@ -6,22 +6,9 @@
 // "iPhone 13"), --lang=ja,en,zh-Hant, --time (fake clock, ISO with offset), --shop (part of a shop name for the
 // card; default the Jankara nearest Namba), --customer (saved price type, e.g. general; default the app's own), --out (default screenshots/), --leaflet=<dir with leaflet.js and
 // leaflet.css> (when cdnjs is blocked). Exits 1 on a page error or a failed request other than map tiles.
-// Needs Playwright with Chromium: preinstalled in cloud sessions; locally `npm i --no-save playwright` and
-// `npx playwright install chromium`.
-import { createServer } from 'node:http';
-import { createRequire } from 'node:module';
 import { readFile, mkdir } from 'node:fs/promises';
-import { join, extname, resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const arg = (k, d) => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
-
-let chromium, devices;
-try { ({ chromium, devices } = createRequire(import.meta.url)('playwright')); } catch {
-  console.error('Playwright not found: npm i --no-save playwright && npx playwright install chromium');
-  process.exit(2);
-}
+import { join, resolve } from 'node:path';
+import { ROOT, arg, devices, launch, serve } from './browser.js';
 
 const device = devices[arg('device', 'iPhone 13')];
 if (!device) { console.error(`Unknown device; try e.g. "iPhone 13", "Pixel 7"`); process.exit(2); }
@@ -40,26 +27,9 @@ const shop = want ? shops.find(s => s.id === want) ?? shops.find(s => s.name.inc
   : shops.filter(s => s.brand === 'jankara').sort((a, b) => dist(a) - dist(b))[0];
 if (!shop) { console.error(`No shop named like "${want}"`); process.exit(2); }
 
-// Static server for this folder (no dependency); the app is plain files.
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
-  '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
-let server, url = arg('url');
-if (!url) {
-  server = createServer(async (req, res) => {
-    const pathname = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    const file = join(ROOT, pathname.endsWith('/') ? `${pathname}index.html` : pathname); // test the URL: Windows paths use \
-    if (!file.startsWith(ROOT)) return res.writeHead(403).end();
-    let body;
-    try { body = await readFile(file); } catch { return res.writeHead(404).end(); } // read first: headers can only be sent once
-    res.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(body);
-  });
-  await new Promise(r => server.listen(0, '127.0.0.1', r));
-  url = `http://127.0.0.1:${server.address().port}/`;
-}
-
-// Cloud sessions reach the internet only through their proxy, which Chromium doesn't pick up by itself.
-const proxy = process.env.HTTPS_PROXY && { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' };
-const browser = await chromium.launch(proxy ? { proxy } : {});
+const server = arg('url') ? null : await serve();
+const url = arg('url') ?? server.url;
+const browser = await launch();
 await mkdir(out, { recursive: true });
 const problems = [];
 let tilesFailed = 0;
