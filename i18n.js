@@ -78,7 +78,7 @@ export function walkText(m) {
   return m > 4800 ? `約${km}km` : `徒歩約${min}分`;
 }
 
-const DICT = {
+export const DICT = {
   en: {
     '機種を選ぶ（{n}）': 'Choose models ({n})', '{n}件選択中': '{n} chosen', '{n}店を表示': 'Show {n} shops',
     '切り替える': 'Switch', 'から': 'From', '今に戻す': 'Back to now', 'このプランの時間で比較（{time}）': 'Compare at plan time ({time})',
@@ -107,7 +107,7 @@ const DICT = {
     ブランド: 'Chain', 機種: 'Machine', '{f}系すべて': 'All {f}', 上限料金: 'Max price',
     'いまの30分・{me}': '30 min right now · {me}', '{yen}以下': 'up to {yen}', 指定なし: 'No limit',
     'いま30分料金のない店舗（営業時間外など）は除外されます': 'Shops with no 30-min price right now (e.g. closed) are left out', リセット: 'Reset',
-    プラン: 'Plan', '約{yen}': 'about {yen}', 料金を確認: 'Check prices', 店舗を選ぶと金額を表示: 'Pick a shop to see the total',
+    プラン: 'Plan', '約{yen}': 'about {yen}', 料金を確認: 'Check prices',
     店舗の選択を解除: 'Clear the chosen shop', プランを開く: 'Open plan',
     'この店舗の料金はアプリに掲載していません（公式サイトの料金表が画像・PDFのため）。': 'This shop\'s prices are not in the app (the official price list is an image or PDF).',
     平日: 'Weekdays', '料金の掲載なし（営業時間外の可能性）': 'no price listed (possibly closed)',
@@ -175,7 +175,7 @@ const DICT = {
     ブランド: '品牌', 機種: '機種', '{f}系すべて': '全部{f}', 上限料金: '價格上限',
     'いまの30分・{me}': '目前的30分鐘・{me}', '{yen}以下': '{yen}以下', 指定なし: '不限',
     'いま30分料金のない店舗（営業時間外など）は除外されます': '目前沒有30分鐘價格的店舖（如非營業時間）不列入', リセット: '重設',
-    プラン: '方案', '約{yen}': '約{yen}', 料金を確認: '查看價格', 店舗を選ぶと金額を表示: '選擇店舖後顯示金額',
+    プラン: '方案', '約{yen}': '約{yen}', 料金を確認: '查看價格',
     店舗の選択を解除: '取消選擇店舖', プランを開く: '開啟方案',
     'この店舗の料金はアプリに掲載していません（公式サイトの料金表が画像・PDFのため）。': '此店舖的價格未收錄（官方價目表為圖片或PDF）。',
     平日: '平日', '料金の掲載なし（営業時間外の可能性）': '未列出價格（可能為非營業時間）',
