@@ -75,6 +75,8 @@ Until its part of `docs/ui-plan.md` is built, a screen follows the rules above; 
 
 - **Look:** home is a board of tiles; the deep tile holds the cheapest price now, because that is the question people open
   the app with. A tile grows into its screen.
+- **No two tiles open the same thing:** cheapest now → who is going, map → map, free time and chains → the full list, plan →
+  plan. Three tiles leading to one half-map page was needless (owner, 2026-12-23).
 - **Map and list are one screen**, the list a sheet over the map (short, half, full), so ranking and place are read
   together. No sideways swipe: that already moves the map.
 - **Typeface:** Nunito for figures and Latin, Zen Maru Gothic for Japanese, the phone's own font for Chinese.

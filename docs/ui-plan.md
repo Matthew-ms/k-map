@@ -24,7 +24,9 @@ in 3 languages, light and dark, at 375 and 320 px; the audit's numbers measured 
 
 ## 2. What you will notice is different
 
-1. The app opens on tiles, not on the map. The map is one tap away.
+1. The app opens on tiles, not on the map, and each tile has its own job (owner, 2026-12-23): cheapest now → who is going;
+   map → the map with a short list; free time and each chain → the full list, dragged down to see the map; plan → the plan.
+   The 30-minute list of all chains is two taps away: a list tile, then 30分 or 全て.
 2. Pins show the price where there is room (680 of 1,582 shops have one); others keep the chain mark.
 3. Shop and plan are full pages with a back arrow, not sheets you resize. Only the list keeps the grip, and it settles at
    three sizes instead of any height.
@@ -52,14 +54,15 @@ phone pickers under the chips, one spelling per machine, the price rules.
 
 ## 4. What is saved on the phone
 
-Nothing saved changes. Two new entries: `kmap.theme` (written only when you pick a colour) and `kmap.seen` (first-start
+Nothing saved is changed or removed; `kmap.sheet` is no longer read. Two new entries: `kmap.theme` (written only when you pick a colour) and `kmap.seen` (first-start
 sheet closed). Anyone with something saved already never sees the first-start sheet.
 
 ## 5. Open points, with my recommendation
 
 1. **First-start sheet: keep it?** Yes. The default "1 person, student member" is wrong for most new people, and every
    price depends on it. One button closes it.
-2. **List size: remember it?** Yes, as today, in the same saved value. From the map tile it always opens short.
+2. **List size: remember it?** No. The tile decides: full from a list tile, short from the map. The saved size of today's
+   app (`kmap.sheet`) is left alone but no longer read.
 3. **Typeface: Nunito + Zen Maru Gothic from Google Fonts?** Yes. Each phone then asks Google for the letters, as it already asks
    cdnjs for the map code. Without a connection the phone's own font shows until the letters have been saved once.
 4. **Real map pictures.** They are more colourful than the drawing. Soften them in light, darken them in dark; decide on

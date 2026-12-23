@@ -169,15 +169,15 @@ freeKey, shopId} · `kmap.view` {center, zoom} · `kmap.sheet` (share of the scr
 ## 5. Where each function lives in the new look (2026-12-23)
 
 Drawn in `docs/ui-board.html`. "Tried" means tried in the drawing by script (80 checks, all pass; 5 faults put in on
-purpose were all caught). It says nothing about the app: section 1 stays unticked until the app itself is tried.
+purpose were all caught; 84 checks after the tile change). It says nothing about the app: section 1 stays unticked until the app itself is tried.
 
 | Function | Where it is now | Drawing |
 |---|---|---|
 | F1, F2 | Magnifier and filter icons at the top of home; filter also above the list. The count is a badge, the word is the label for screen readers | Tried |
-| F3 | In the "cheapest now" tile, and under the list's title | Tried |
+| F3 | The "cheapest now" tile opens it; also under the list's title | Tried |
 | F4, F22 | Settings (gear) and the first-start sheet | Tried |
 | F5, F6 | Plan tile | Tried. × is on the plan page, not on the tile |
-| F7 | "地図 22店" on the map tile; the cheapest tile opens the list. At 0 shops they still open, and the screen says why it is empty | Tried |
+| F7 | "地図 22店" on the map tile; the free time and chain tiles open the full list. At 0 shops they still open, and the screen says why it is empty | Tried |
 | F8–F12, F14–F16 | Map tile, and the map behind the list | Tried. Pinch not drawn, stays Leaflet's own |
 | F13 | Map strip on top of the shop page, the shop's pin large | Tried |
 | F17 | Opens on home; the map keeps the last area | Start screen tried. Remembering the area: test in part 2 |
@@ -189,7 +189,7 @@ purpose were all caught). It says nothing about the app: section 1 stays unticke
 | F41–F57 | Shop page | Tried |
 | F58–F67 | Plan page | Tried |
 | F68 | Beside every price as now; ⓘ "料金の見方" explains them from the top of the list | Tried |
-| F69 | The list only: drag, or tap to step. Shop and plan are full pages; the other sheets fit their contents | Tried |
+| F69 | The list only: drag, or tap to step. It opens full from a tile and short from the map tile, so no size is saved. Shop and plan are full pages; the other sheets fit their contents | Tried |
 | F70 | From 768 px: 400 px column beside the map | Tried at 1,280 px |
 | F71, F73 | Same as today | **Not drawable** (the clock stands still, no saved copy). Test in part 6 |
 | F72 | Light and dark | Looked at. The phone's reduced-motion setting is tested in the app |
