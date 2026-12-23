@@ -1,5 +1,6 @@
 import { slotTable, currentPrice, whichDay, jst, estimate, slotName, nameNote, lastEntry, CUSTOMER_SUBS, rankNow, daySet, coversDay, inSpecial } from './price.js';
 import { t, LANGS, getLang, setLang, trWords, dayText, dateText, yenText, walkText } from './i18n.js';
+import { loadMe, saveMe, loadPlan, savePlan, nowParts, loadView, saveView, loadSheet, saveSheet } from './store.js';
 
 const BRAND_COLORS = { jankara: '#e60012', bigecho: '#2563eb', manekineko: '#f59e0b', karaokekan: '#16a34a' };
 const BRAND_MARKS = { jankara: 'ジ', bigecho: 'BE', manekineko: 'ま', karaokekan: '館' }; // pin badges
@@ -21,10 +22,6 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`
 const slotText = s => s.replace(/(^|-)0/g, '$1').replace('-', '–');
 const hm = d => { const m = jst(d).min; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 const hoursText = h => (h === '24h' ? t('24時間営業') : h ?? '');
-const storage = {
-  get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
-  set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
-};
 
 // A price with its marks: ＊ 2名以上 price shown for 1名, † closest customer type, +1D drink ordered separately.
 const cell = (r, unit = false) => !r ? '' : r.yen == null ? esc(r.text)
@@ -73,25 +70,12 @@ const manualNote = s => {
 };
 
 // ---- My identity: how many people and which price type (saved on this device) ----
-const ID_KEY = 'kmap.identity';
-const me = { count: 1, customer: 'student_member' };
-{
-  const saved = storage.get(ID_KEY) ?? {};
-  if (saved.party && !saved.count) saved.count = saved.party === 'group' ? 2 : 1; // older saved format
-  if (saved.count >= 1) me.count = saved.count;
-  if (CUSTOMER_JA[saved.customer]) me.customer = saved.customer;
-}
+const me = loadMe(CUSTOMER_KEYS);
 const party = () => (me.count > 1 ? 'group' : 'solo'); // 1 person pays 1名 prices
-const saveMe = () => storage.set(ID_KEY, me);
 const meLabel = () => t('{n}名・{type}', { n: me.count, type: custName(me.customer) });
 
 // ---- My plan: when, how long, which shop (saved on this device) ----
-const PLAN_KEY = 'kmap.plan';
-const pad = n => String(n).padStart(2, '0');
-const nowParts = (d = new Date()) => { const j = jst(d); return { date: j.ymd, start: `${pad(Math.floor(j.min / 60))}:${pad(j.min % 60)}` }; };
-const plan = { date: null, start: null, mode: 'time', blocks: 4, freeKey: null, shopId: null, ...storage.get(PLAN_KEY) };
-if (!plan.date || plan.date < jst(new Date()).ymd) Object.assign(plan, nowParts(new Date(Math.ceil((Date.now() + 1) / HALF_MS) * HALF_MS))); // next half hour
-const savePlan = () => storage.set(PLAN_KEY, plan);
+const plan = loadPlan();
 const planStart = () => new Date(`${plan.date}T${plan.start}:00+09:00`);
 const durationLabel = b => (b === 1 ? t('30分') : t('{h}時間', { h: b / 2 }));
 // Footer card: "今日 20:30〜 2時間" (the full date range didn't fit a phone's footer).
@@ -182,7 +166,7 @@ function searchArea() {
   inArea = shops.filter(s => area.contains([s.lat, s.lng]));
   areaBtn.hidden = true;
   setRef();
-  storage.set(VIEW_KEY, { center: map.getCenter(), zoom: map.getZoom() });
+  saveView({ center: map.getCenter(), zoom: map.getZoom() });
   refresh();
 }
 // "Search this area" appears only when the user really changed the view: zoomed, or moved the centre by
@@ -200,8 +184,7 @@ map.on('moveend', () => {
   if (map.getZoom() !== ref.zoom || shift > Math.min(size.x, size.y) * 0.1) areaBtn.hidden = false;
 });
 // Open where the user last searched; first visit: Namba/Shinsaibashi.
-const VIEW_KEY = 'kmap.view';
-const lastView = storage.get(VIEW_KEY);
+const lastView = loadView();
 map.invalidateSize(); // the frame's size is known only after layout
 quietly(() => map.setView(lastView?.center ?? [34.6695, 135.5015], lastView?.zoom ?? 15));
 searchArea();
@@ -274,7 +257,7 @@ function applyIdentity(b) {
   if (b.dataset.count) me.count = Math.min(20, Math.max(1, me.count + +b.dataset.count));
   else if (b.dataset.customer) me.customer = b.dataset.customer;
   else return false;
-  saveMe();
+  saveMe(me);
   refresh(); // the max-price filter and the plan total depend on who is going
   return true;
 }
@@ -401,7 +384,7 @@ function renderPlanBar() {
   planCard.setAttribute('aria-label', t('プランを開く'));
 }
 planCard.onclick = e => {
-  if (e.target.closest('.pc-clear')) { plan.shopId = null; savePlan(); refresh(); rerender(); return; }
+  if (e.target.closest('.pc-clear')) { plan.shopId = null; savePlan(plan); refresh(); rerender(); return; }
   view?.type === 'plan' ? closePanel() : openPlan();
 };
 planCard.onkeydown = e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), openPlan());
@@ -486,7 +469,7 @@ function openPlan() {
   wirePanel();
 }
 function planChanged() {
-  savePlan();
+  savePlan(plan);
   renderPlanBar();
   openPlan();
 }
@@ -617,7 +600,7 @@ function openCard(s, from = ['compare', 'search'].includes(view?.type) ? view.ty
   if (hoursBtn) hoursBtn.onclick = () => hoursBtn.setAttribute('aria-expanded', hoursBtn.getAttribute('aria-expanded') !== 'true');
   panel.querySelector('.choose').onclick = () => {
     plan.shopId = chosen ? null : s.id;
-    savePlan();
+    savePlan(plan);
     refresh();
     openCard(s, from);
     if (!chosen) showToast(t('「{name}」をプランに設定しました', { name: s.name }));
@@ -719,17 +702,17 @@ function closePanel() {
 
 // ---- Sheet size on phones: drag the grip, or tap it to step small → half → full (saved on this device) ----
 // Every sheet shares one size, so a shop opened from the comparison keeps it. The search sheet stays full (style.css).
-const SHEET_KEY = 'kmap.sheet', SHEET_MIN = 0.25, SHEET_MAX = 0.78, SHEET_STEPS = [0.35, 0.55, SHEET_MAX]; // of the screen height
+const SHEET_MIN = 0.25, SHEET_MAX = 0.78, SHEET_STEPS = [0.35, 0.55, SHEET_MAX]; // of the screen height
 const setSheet = f => {
   f = Math.min(SHEET_MAX, Math.max(SHEET_MIN, f));
   sheet.style.setProperty('--sheet-h', `${Math.round(f * innerHeight)}px`);
   sheet.classList.toggle('small', f < 0.5); // style.css: the comparison controls scroll away instead of filling the sheet
   return f;
 };
-const savedSheet = storage.get(SHEET_KEY);
+const savedSheet = loadSheet();
 if (savedSheet) setSheet(savedSheet);
 const sheetDone = f => {
-  storage.set(SHEET_KEY, f);
+  saveSheet(f);
   if (view?.type === 'card') focusShop(view.shop); // keep the shop's pin above the sheet's new edge
 };
 let drag = null;

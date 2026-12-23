@@ -1,15 +1,16 @@
 // UI languages. Strings are keyed by their Japanese text: Japanese needs no dictionary, and a missing translation
 // falls back to Japanese. Shop names, addresses and the chains' own remarks are never translated.
+import { loadLang, saveLang } from './store.js';
 export const LANGS = { ja: '日本語', en: 'English', 'zh-Hant': '繁體中文' };
 export const LANG_SHORT = { ja: '日本語', en: 'EN', 'zh-Hant': '中文' };
 
-let lang = 'ja';
-try { const saved = localStorage.getItem('kmap.lang'); if (LANGS[saved]) lang = saved; } catch {}
+const saved = loadLang();
+let lang = LANGS[saved] ? saved : 'ja';
 document.documentElement.lang = lang;
 export const getLang = () => lang;
 export function setLang(l) {
   lang = l;
-  try { localStorage.setItem('kmap.lang', l); } catch {}
+  saveLang(l);
   document.documentElement.lang = l;
 }
 
