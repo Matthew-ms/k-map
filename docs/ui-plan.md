@@ -1,7 +1,7 @@
 # Plan: the new look (tile board)
 
-Status 2026-12-23: **OK'd by the owner**, recommendations in section 5 included. The six briefs in `docs/briefs/` (`redesign-…`) wait
-for their own OK; no app code changes before that. The drawing is `docs/ui-board.html`,
+Status 2026-12-23: **OK'd by the owner**, recommendations in section 5 included. The six briefs in `docs/briefs/` (`redesign-…`) are
+OK'd too; each part's session starts only on the owner's yes. The drawing is `docs/ui-board.html`,
 the checklist is `docs/ui-functions.md`. Where the drawing and the app disagree about what a screen can do, the app wins.
 
 ## 1. Parts, in order
