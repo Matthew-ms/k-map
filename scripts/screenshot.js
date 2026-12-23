@@ -40,9 +40,10 @@ let tilesFailed = 0;
 await Promise.all(langs.map(async lang => { // side by side
   const ctx = await browser.newContext({ ...device, ...(width ? { viewport: { width, height } } : {}), colorScheme: arg('scheme', 'light'), locale: 'ja-JP', timezoneId: 'Asia/Tokyo',
     geolocation: { latitude: NAMBA[0], longitude: NAMBA[1] }, permissions: ['geolocation'] });
-  await ctx.addInitScript(l => localStorage.setItem('kmap.lang', l), lang);
+  await ctx.addInitScript(l => { if (!sessionStorage.first) localStorage.setItem('kmap.lang', l); }, lang);
   if (theme) await ctx.addInitScript(v => localStorage.setItem('kmap.theme', v), theme);
   if (customer) await ctx.addInitScript(c => localStorage.setItem('kmap.identity', JSON.stringify({ count: 1, customer: c })), customer);
+  ctx.setDefaultTimeout(8000);
   const page = await ctx.newPage();
   if (time) await page.clock.setFixedTime(new Date(time));
   if (leaflet) {
@@ -56,7 +57,7 @@ await Promise.all(langs.map(async lang => { // side by side
 
   // Escape is one step back, so press it until nothing is open.
   const home = async () => {
-    for (let i = 0; i < 9 && await page.locator('#panel:not([hidden]), [role=dialog]').count(); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(50); }
+    for (let i = 0; i < 9 && await page.evaluate(() => history.state?.trail?.length); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(50); }
   };
   const shot = async (name, action) => {
     try {
@@ -69,20 +70,20 @@ await Promise.all(langs.map(async lang => { // side by side
     } catch (e) { problems.push(`[${lang}] ${name}: ${e.message.split('\n')[0]}`); }
   };
   await page.goto(url, { waitUntil: 'networkidle' });
-  await shot('map');
-  await shot('compare', () => page.click('#compare-btn'));
+  await shot('home');
+  await shot('map', () => page.click('#t-map-btn'));
+  await shot('list-chain', () => page.click('[data-chain="jankara"]'));
   // The sheet dragged small: the map shows above, the controls scroll away with the list. Then back to full.
   const dragGrip = async dy => {
     const g = await page.locator('#grip').boundingBox(), x = g.x + g.width / 2, y = g.y + g.height / 2;
     await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y + dy, { steps: 8 }); await page.mouse.up();
   };
-  await shot('compare-small', async () => { await page.click('#compare-btn'); await dragGrip(400); });
-  await home();
-  await page.click('#compare-btn'); await dragGrip(-1000); // the size is saved: leave it full for the other screens
-  await shot('plan', () => page.click('#plan-card'));
+  await shot('list-small', async () => { await page.click('#t-free'); await dragGrip(400); });
+  await shot('list', async () => { await page.click('#t-free'); await dragGrip(-1000); }); // the size is saved: leave it full for the other screens
+  await shot('plan', () => page.click('#t-plan'));
   await shot('filter', () => page.click('#filter-btn'));
-  await shot('me', () => page.click('#me-btn'));
-  await shot('language', () => page.click('#lang-btn'));
+  await shot('who', () => page.click('#t-now'));
+  await shot('settings', () => page.click('#settings-btn'));
   await shot('search', async () => { await page.click('#search-btn'); await page.fill('.search-input', '難波'); });
   // A result opens the card and zooms the map to the shop (it may be outside the searched area).
   await shot('search-card', async () => {
@@ -91,11 +92,18 @@ await Promise.all(langs.map(async lang => { // side by side
     await page.locator('.search-results .row').first().click();
     await page.waitForTimeout(500);
   });
-  // Last, because it re-centres the map: pins that overlap merge into count bubbles, so open the map zoomed in on
+  // The home screen with a shop chosen, as a new visit draws it.
+  await shot('home-shop', async () => {
+    await page.evaluate(id => localStorage.setItem('kmap.plan', JSON.stringify({ shopId: id })), shop.id);
+    await page.reload({ waitUntil: 'networkidle' });
+  });
+  // After home-shop, because it re-centres the map: pins that overlap merge into count bubbles, so open the map zoomed in on
   // the shop, and if its pin is still in a bubble (same building), open the bubble nearest the centre.
   await shot('card', async () => {
     await page.evaluate(([lat, lng]) => localStorage.setItem('kmap.view', JSON.stringify({ center: { lat, lng }, zoom: 18 })), [shop.lat, shop.lng]);
     await page.reload({ waitUntil: 'networkidle' });
+    await page.click('#t-map-btn');
+    await page.waitForTimeout(500);
     const pin = page.locator(`.leaflet-marker-icon[title="${shop.name}"]`);
     for (let i = 0; i < 3 && !(await pin.count()); i++) {
       await page.evaluate(() => {
@@ -106,6 +114,10 @@ await Promise.all(langs.map(async lang => { // side by side
       await page.waitForTimeout(700);
     }
     await pin.first().dispatchEvent('click', {}, { timeout: 5000 }); // a real tap could land on a neighbouring pin
+  });
+  if (!theme && !customer) await shot('first-start', async () => { // nothing saved; the language is the browser's (Japanese here)
+    await page.evaluate(() => { localStorage.clear(); sessionStorage.first = 1; });
+    await page.reload({ waitUntil: 'networkidle' });
   });
   await ctx.close();
 }));

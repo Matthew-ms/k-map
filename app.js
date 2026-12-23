@@ -230,7 +230,7 @@ const untilText = e => t('〜{time}', { time: slotText(e.slot).split('–')[1] }
 
 // ---- Home: the board of tiles ----
 // The tiles stay where they are and only their contents change, so the focus and a finger on one survive the minute clock.
-const label = (id, name, text) => { const b = $(id); fill(b, icon(name)); b.setAttribute('aria-label', text); return b; };
+const label = (id, name, text, more = '') => { const b = $(id); fill(b, icon(name) + more); b.setAttribute('aria-label', text); return b; };
 const fill = (el, html) => { if (el.drawn !== html) el.innerHTML = el.drawn = html; };
 function placeName() { // the commonest city or ward in the area
   const n = {};
@@ -242,7 +242,7 @@ function renderHome() {
   const active = filters.brands.size + filters.machines.size + (filters.maxYen != null);
   $('area-name').textContent = placeName();
   label('search-btn', 'search', t('店舗を検索'));
-  fill(label('filter-btn', 'filter', active ? t('絞り込み（{n}）', { n: active }) : t('絞り込み')), icon('filter') + (active ? `<span class="count">${active}</span>` : ''));
+  label('filter-btn', 'filter', active ? t('絞り込み（{n}）', { n: active }) : t('絞り込み'), active ? `<span class="count">${active}</span>` : '');
   label('settings-btn', 'gear', t('設定'));
   grip.setAttribute('aria-label', t('シートの大きさを変える'));
   const head = name => `<span class="tile-head"><b>${name}</b>${icon('go')}</span>`;

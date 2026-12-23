@@ -15,7 +15,8 @@ export function setLang(l) {
 
 export function t(ja, vars = {}) {
   const s = (lang === 'ja' ? null : DICT[lang]?.[ja]) ?? ja;
-  return s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+  const out = s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+  return lang === 'en' ? out.replace(/\b1 (shops|people|ppl)\b/g, (_, w) => (w === 'shops' ? '1 shop' : '1 person')) : out;
 }
 
 // ---- Price words from the chains' tables (slot names): known words are replaced, unknown ones stay Japanese ----

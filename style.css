@@ -184,6 +184,7 @@ button { font: inherit; color: inherit; }
 .todo { font-size: var(--t-xs); word-break: auto-phrase; text-wrap: balance; }
 .shop-line { display: flex; align-items: center; gap: 6px; max-width: 100%; }
 .shop-line .sub, .shop-line .d1 { flex: none; }
+@media (min-height: 721px) { :is(#t-free, #t-plan) .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.25; } }
 .huge, .mid { font-size: var(--t-fig); font-weight: 900; line-height: 1.15; white-space: nowrap; }
 .huge { font-size: var(--t-xl); line-height: 1; letter-spacing: -2px; }
 .tile small { font-size: max(.5em, var(--t-s)); letter-spacing: 0; }
