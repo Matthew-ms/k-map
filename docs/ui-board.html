@@ -116,205 +116,606 @@ details summary .i{width:16px;height:16px;transition:transform .2s}details[open]
 
 @media(max-width:350px){#app .when{grid-template-columns:1fr}.when .col{flex-direction:row}.when .step{flex:1}#app .when .step b{white-space:nowrap}#app .row .u{flex-wrap:wrap;max-width:100px;margin-left:auto}.seg button{font-size:12.5px!important}[data-look=a] .fig .big{font-size:48px}[data-look=c] .sc .pr{font-size:28px}[data-look=c] .sc .mu{white-space:nowrap}}
 @media(max-height:680px){[data-look=b] .board{grid-template-rows:128fr 138fr 100fr 92fr!important;gap:8px!important}[data-look=a] .tl{height:26px}[data-look=a] .fig .big{font-size:46px}[data-look=b] .huge{font-size:46px}[data-look=b] .run{display:none}[data-look=b] .board .tile{padding-block:9px!important}[data-look=b] .board .mid{font-size:19px!important}[data-look=b] .board .mid br{display:none}[data-look=b] .board .mid+.mu,[data-look=b] .board .mid~.mu{display:none}}
+
+/* ===== All screens ===== */
+#menu{position:fixed;z-index:99;left:50%;translate:-50% 0;top:calc(52px + env(safe-area-inset-top));width:min(560px,100%);max-height:calc(100dvh - 60px);overflow:auto;background:#26262b;color:#fff;border-radius:14px;padding:4px 12px 16px;font:600 14px system-ui,sans-serif;box-shadow:0 10px 40px #0006}
+#menu[hidden]{display:none}#menu h3{font-size:12px;color:#a5a5b0;margin:14px 4px 4px}#menu button{font:inherit;color:#fff;background:#3a3a42;border:0;border-radius:10px;min-height:44px;padding:0 12px;margin:3px;cursor:pointer}
+@media(max-width:999px){#menu .pc{display:none}}
+.ns{white-space:nowrap}.two2 .ns{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}#app .d[style*="var(--k)"]{color:#1c1c1e}#app .second{white-space:normal;line-height:1.2;text-align:center!important}#app .when .step b{white-space:nowrap;font-size:14px;letter-spacing:-.2px}#app .when .tile{padding-inline:9px!important}.ghead .mu{line-height:1.1}.per{display:none}.cnt{position:absolute;top:3px;right:1px;min-width:18px;height:18px;border-radius:9px;background:var(--action);color:var(--on-action);font:800 12px/18px var(--num);text-align:center}.ib{position:relative}
+.segs>.seg:first-child{flex:.68}.segs{padding-bottom:8px}.seg small{display:block;font-size:12px;font-weight:600;color:var(--muted);line-height:1.1}.seg button{line-height:1.15}
+.two2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tag.pick{background:var(--soft)}
+.ghead{display:grid;grid-template-columns:1fr 64px 1fr;align-items:center;height:36px;flex:none;padding:0 6px 0 18px}.ghead .grip{height:36px}.ghead .grip::after{inset:-10px -30px -2px}.ghead .ib{justify-self:end}.ghead .mu{font-size:12px}
+.empty{display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center;padding:28px 8px}
+.pin.mine:not(.cl)>span{box-shadow:0 0 0 3px var(--action),0 2px 8px #0006;font-size:17px}.pin.mine.cl>span{box-shadow:0 0 0 3px var(--action)}.pin.mine .d{width:28px;height:28px;font-size:12px}.pin.mine{z-index:5}
+.nomap{display:grid;place-items:center;background:var(--m-block);cursor:default}.nomap span{display:flex;gap:8px;align-items:center;font-weight:700;color:var(--warn-ink)}
+.hours{display:flex!important;align-items:center;gap:6px;min-height:44px;width:100%}.hours span{flex:1}.hours .i{width:16px;height:16px}
+.tx{display:inline-flex!important;align-items:center;gap:6px;min-height:44px;font-weight:700;color:color-mix(in oklab,var(--action) 80%,var(--ink))!important}.tx .i{width:16px;height:16px}
+.hint{background:var(--soft);border-radius:var(--radius);padding:8px 8px 8px 14px;font-size:14px}.chip.fr{width:100%;min-height:64px;white-space:normal;padding-block:8px!important}.chip:disabled,.main:disabled,.tile:disabled{opacity:.5;cursor:default}
+.pshop{min-height:44px;margin-top:-6px;font-weight:700;position:relative;z-index:1}
+.sk{display:block;border-radius:8px;background:linear-gradient(100deg,var(--tint) 40%,color-mix(in oklab,var(--ink) 3%,transparent) 50%,var(--tint) 60%) 0/300% 100%;animation:shine 1.6s linear infinite,fade .2s .3s backwards}@keyframes shine{from{background-position:100% 0}to{background-position:-50% 0}}
+.fail{margin:auto;padding:24px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}.fail>.i{width:44px;height:44px;color:var(--warn-ink)}.fail h1{font-size:20px}
+.toast{display:flex;align-items:center;gap:10px}.toast button{display:flex!important;align-items:center;gap:4px;min-height:44px;margin:-8px 0;font-weight:800;white-space:nowrap;text-decoration:underline!important}
+.per{font-size:13px!important;letter-spacing:0;font-weight:700;color:var(--win-muted);margin-left:6px}.whoc{max-width:62%}.tb tr.sub td{border:0;padding-top:0}
+#app .toast{bottom:92px}.lbl{color:var(--ink)}
+@media(min-width:1000px){#app.wide{width:1100px!important;flex-direction:row}}
+#app.wide .wl{position:relative;width:400px;flex:none;display:flex;flex-direction:column;height:100%}#app.wide .wr{position:relative;flex:1}#app.wide .stage .map,#app.wide .stage .zoom,#app.wide .stage .area,#app.wide .strip .map,#app.wide .strip .area,#app.wide .grip{display:none!important}#app.wide .strip{height:60px}#app.wide .sheet{box-shadow:none}#app.wide .over .chip{box-shadow:none}#app.wide .pop{width:400px;right:auto}#app.wide .osm{bottom:4px}
+@media(max-width:350px){.whoc{max-width:56%}.segs{gap:6px}.seg button{font-size:12px!important;letter-spacing:-.3px}}
+@media(max-height:680px){.per{display:inline}.u30{display:none}[data-look=b] .board .tile .mu.ell{display:none}}
 </style>
 </head>
 <body>
-<div id="strip"><small style="flex:1;padding-left:10px">見本データ</small><button class="th" aria-label="Light / dark"><svg class="i" style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg></button></div>
-<div id="app"></div>
+<div id="strip"><button data-menu>Screens ▾</button><small>見本データ</small><button class="th" aria-label="Light / dark"><svg style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg></button></div>
+<div id="menu" hidden></div>
+<div id="app" data-look="b"></div>
 <script>
 {
+/* ---------- The app's own texts: a copy of i18n.js ---------- */
+// UI languages. Strings are keyed by their Japanese text: Japanese needs no dictionary, and a missing translation
+// falls back to Japanese. Shop names, addresses and the chains' own remarks are never translated.
+const LANGS = { ja: '日本語', en: 'English', 'zh-Hant': '繁體中文' };
+const LANG_SHORT = { ja: '日本語', en: 'EN', 'zh-Hant': '中文' };
+
+let lang = 'ja';
+try { const saved = localStorage.getItem('kmapBoard.lang'); if (LANGS[saved]) lang = saved; } catch {}
+document.documentElement.lang = lang;
+const getLang = () => lang;
+function setLang(l) {
+  lang = l;
+  try { localStorage.setItem('kmapBoard.lang', l); } catch {}
+  document.documentElement.lang = l;
+}
+
+function t(ja, vars = {}) {
+  const s = (lang === 'ja' ? null : DICT[lang]?.[ja]) ?? ja;
+  return s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+}
+
+// ---- Price words from the chains' tables (slot names): known words are replaced, unknown ones stay Japanese ----
+const WORDS = [
+  ['ショートフリータイム', 'Short free time', '短時段無限歡唱'],
+  ['ロングフリータイム', 'Long free time', '長時段無限歡唱'],
+  ['エンドレスフリータイム', 'Endless free time', '不限時無限歡唱'],
+  ['深夜フリータイム', 'Late-night free time', '深夜無限歡唱'],
+  ['夕方フリータイム', 'Evening free time', '傍晚無限歡唱'],
+  ['朝フリータイム', 'Morning free time', '早上無限歡唱'],
+  ['昼フリータイム', 'Daytime free time', '白天無限歡唱'],
+  ['夜フリータイム', 'Night free time', '晚上無限歡唱'],
+  ['深夜フリー', 'Late-night free time', '深夜無限歡唱'],
+  ['フリータイム', 'Free time', '無限歡唱'],
+  ['ナイトパック', 'Night pack', '夜間套餐'],
+  ['3時間パック', '3-hour pack', '3小時套餐'],
+  ['パック', 'pack', '套餐'],
+  ['朝うた', 'Morning (朝うた)', '早晨 (朝うた)'],
+  ['おはカラ', 'Morning (おはカラ)', '早晨 (おはカラ)'],
+  ['30分', '30 min', '30分鐘'],
+  ['深夜', 'Late-night ', '深夜'],
+  ['夕方', 'Evening ', '傍晚'],
+  ['朝', 'Morning ', '早上'],
+  ['昼', 'Day ', '白天'],
+  ['夜', 'Night ', '晚上'],
+].sort((a, b) => b[0].length - a[0].length);
+function trWords(s) {
+  if (lang === 'ja' || !s) return s;
+  const i = lang === 'en' ? 1 : 2;
+  for (const w of WORDS) s = s.split(w[0]).join(w[i]);
+  return s.replace(/\s+/g, ' ').trim();
+}
+
+// ---- Day sets → words ("fri+sat+sun+hol+eve" → 金～日・祝・祝前 / Fri–Sun, holidays, holiday eves / 週五至週日、假日、假日前一天) ----
+const MON_FIRST = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+const DAY_NAMES = { ja: '月火水木金土日'.split(''), en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], 'zh-Hant': '一二三四五六日'.split('').map(d => `週${d}`) };
+function dayText(set) {
+  const names = DAY_NAMES[lang], idx = MON_FIRST.map((d, i) => (set.includes(d) ? i : -1)).filter(i => i >= 0);
+  const runs = [];
+  for (const i of idx) (runs.at(-1)?.at(-1) === i - 1 ? runs.at(-1) : runs[runs.push([]) - 1]).push(i);
+  const range = lang === 'en' ? '–' : lang === 'ja' ? '～' : '至';
+  const parts = runs.flatMap(r => (r.length >= 3 ? [`${names[r[0]]}${range}${names[r.at(-1)]}`] : r.map(i => names[i])));
+  if (set.includes('hol')) parts.push({ ja: '祝', en: 'holidays', 'zh-Hant': '假日' }[lang]);
+  if (set.includes('eve')) parts.push({ ja: '祝前', en: 'holiday eves', 'zh-Hant': '假日前一天' }[lang]);
+  return parts.join({ ja: '・', en: ', ', 'zh-Hant': '、' }[lang]);
+}
+
+// ---- Dates, money, walking ----
+function dateText(ymd) {
+  const d = new Date(ymd), m = d.getUTCMonth() + 1, day = d.getUTCDate(), w = d.getUTCDay();
+  if (lang === 'en') return `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][w]} ${m}/${day}`;
+  return `${m}/${day}(${(lang === 'ja' ? '日月火水木金土' : '日一二三四五六')[w]})`;
+}
+const yenText = n => (lang === 'ja' ? `${n.toLocaleString()}円` : `¥${n.toLocaleString()}`);
+function walkText(m) {
+  const km = (m / 1000).toFixed(1), min = Math.max(1, Math.ceil(m / 80));
+  if (lang === 'en') return m > 4800 ? `~${km} km` : `${min} min walk`;
+  if (lang === 'zh-Hant') return m > 4800 ? `約${km}公里` : `步行約${min}分鐘`;
+  return m > 4800 ? `約${km}km` : `徒歩約${min}分`;
+}
+
+const DICT = {
+  en: {
+    '機種を選ぶ（{n}）': 'Choose models ({n})', '{n}件選択中': '{n} chosen', '{n}店を表示': 'Show {n} shops',
+    '切り替える': 'Switch', 'から': 'From', '今に戻す': 'Back to now', 'このプランの時間で比較（{time}）': 'Compare at plan time ({time})',
+    'プランの時刻': 'Plan time',
+    'いまの最安': 'Cheapest right now', '{when}の最安': 'Cheapest at {when}', '1人あたり（円・税込）': 'per person (¥, tax incl.)', 'いつの料金': 'Prices at', 'いま {time}': 'Now {time}', '{date} {time}': '{date} {time}', '{n}店': '{n} shops', 'チェーン最安': 'cheapest of chain', 'この時間に使えるこのプランの料金がありません。': 'No prices for this plan at that time.', 'この時間に料金のない店舗（{n}）': 'Shops without a price at that time ({n})',
+    学生会員: 'Student member', 学生: 'Student', 会員: 'Member', シニア: 'Senior', 一般: 'General', 学割: 'Student discount',
+    ジャンカラ: 'Jankara', ビッグエコー: 'Big Echo', まねきねこ: 'Manekineko', カラオケ館: 'Karaoke-kan',
+    '24時間営業': 'Open 24h',
+    '＊1名料金の記載なし・2名以上の料金を表示': '＊No 1-person price listed: price for 2+ shown',
+    '†{me}の料金がない店舗は、{used}の料金を表示': '†Shops without a {me} price show the {used} price',
+    '+1D：ドリンク1杯の注文が別途必要（1ドリンクオーダー制）': '+1D: one drink must be ordered on top (one-drink minimum)',
+    公式サイトで料金を見る: 'Official prices',
+    '公式の料金表から手入力 · {date}確認': 'Typed in from the official price sheet · checked {date}',
+    料金表を開く: 'Open price sheet',
+    '確認から{days}日経っています。最新の料金は公式の料金表でご確認ください。': 'Checked {days} days ago. Please confirm current prices on the official sheet.',
+    '{n}名・{type}': '{n} ppl · {type}',
+    '{date} {start}〜 フリータイム': '{date} from {start} · free time', '{date} {start}〜{end}（{dur}）': '{date} {start}–{end} ({dur})',
+    '30分': '30 min', '{h}時間': '{h} h', フリータイム: 'Free time',
+    '{n}店の\n料金を比較': 'Compare\n{n} shops', 今日: 'Today', 店舗未選択: 'no shop chosen', '{n}店舗（拡大）': '{n} shops (zoom in)', '絞り込み（{n}）': 'Filter ({n})', 絞り込み: 'Filter',
+    人数と区分を変更: 'Change people and price type', 言語: 'Language', このエリアで検索: 'Search this area',
+    現在地: 'My location', この端末では位置情報を使えません: 'Location is not available on this device',
+    '位置情報を取得できませんでした。ブラウザの設定で位置情報を許可してください。': 'Could not get your location. Please allow location in your browser settings.',
+    '1人減らす': 'One fewer person', '{n}名': '{n} people', '1人増やす': 'One more person', 人数: 'People',
+    '1名は1名料金、2名以上はグループ料金で計算': '1 person pays 1-person prices; 2 or more pay group prices',
+    区分: 'Price type', この端末に保存されます: 'Saved on this device',
+    ブランド: 'Chain', 機種: 'Machine', '{f}系すべて': 'All {f}', 上限料金: 'Max price',
+    'いまの30分・{me}': '30 min right now · {me}', '{yen}以下': 'up to {yen}', 指定なし: 'No limit',
+    'いま30分料金のない店舗（営業時間外など）は除外されます': 'Shops with no 30-min price right now (e.g. closed) are left out', リセット: 'Reset',
+    プラン: 'Plan', '約{yen}': 'about {yen}', 料金を確認: 'Check prices', 店舗を選ぶと金額を表示: 'Pick a shop to see the total',
+    店舗の選択を解除: 'Clear the chosen shop', プランを開く: 'Open plan',
+    'この店舗の料金はアプリに掲載していません（公式サイトの料金表が画像・PDFのため）。': 'This shop\'s prices are not in the app (the official price list is an image or PDF).',
+    平日: 'Weekdays', '料金の掲載なし（営業時間外の可能性）': 'no price listed (possibly closed)',
+    '{name}（〜{end}）なら1人{yen}で、こちらの方が安くなります。': '{name} (until {end}) is {yen} per person, which is cheaper.', 計算できません: 'Cannot calculate',
+    '1人 {yen} × {n}名': '{yen} per person × {n}',
+    '一部の時間帯に料金の掲載がありません。掲載分のみ：1人 {yen}': 'Some of the time has no listed price. Listed part only: {yen} per person',
+    'この開始時刻から使えるフリータイムがありません（最終受付を過ぎています）。': 'No free time can start at this time (past last entry).',
+    'この開始時刻から使えるフリータイムがありません。': 'No free time can start at this time.',
+    '目安です。部屋の追加料金・有料ドリンクコース・時間帯をまたぐ際の扱いなどで実際の金額は変わります。': 'An estimate. Room surcharges, paid drink courses and how shops count time across slots can change the real amount.',
+    '全員が「{type}」として計算。料金は{date}時点': 'Everyone counted as "{type}". Prices as of {date}',
+    閉じる: 'Close',
+    '店舗が未選択です。地図のピンから店舗を開き「この店にする」を押してください。': 'No shop chosen yet. Open a shop from a map pin and tap "Choose this shop".',
+    日付: 'Date', 開始: 'Start', 利用方法: 'How', 時間で指定: 'By duration',
+    '30分減らす': '30 min less', '30分増やす': '30 min more', '最終受付 {time}': 'last entry {time}', 受付終了: 'entry closed', '/人': '/person',
+    'この開始時刻に使えるフリータイムの掲載がありません。': 'No free time is listed for this start time.',
+    '店舗を選ぶと、使えるフリータイムが表示されます。': 'Pick a shop to see the free-time options.', いま: 'Now', 休日: 'Weekend/hol.',
+    いまの時間帯の30分料金は掲載されていません: 'No 30-min price is listed for right now',
+     比較に戻る: 'Back to comparison', 選択中: 'Chosen', この店にする: 'Choose this shop',
+    シートの大きさを変える: 'Resize the sheet', 店舗を検索: 'Search shops', '店名・地名・チェーン名': 'Shop, place or chain name', 検索に戻る: 'Back to search',
+    '全国{n}店舗から探せます': 'Search all {n} shops in Japan', 'ほか{n}店舗。もう少し詳しく入力してください': '{n} more. Type a little more to narrow it down.',
+    '見つかりませんでした。漢字の地名や住所の一部（例：梅田、中央区）でも探せます': 'No shops found. Shop names are in Japanese: try the place name in kanji or part of the address (e.g. 梅田, 中央区).',
+    料金表の人数: 'Price table for', '1名': '1 person', '2名以上': '2+ people',
+    'この店舗の料金表は公式サイトで画像・PDFとして公開されているため、アプリには掲載していません。': 'This shop publishes its prices as an image or PDF, so they are not in the app.',
+    '料金（円・税込）': 'Prices (¥, tax incl.)', ドリンク飲み放題: 'drinks included',
+     
+    '料金は{date}時点 · 最終確認 {checked}': 'Prices as of {date} · last checked {checked}',
+    店舗ページを開く: 'Open shop page', '（あなた）': ' (you)', 地図: 'Map', 公式: 'Site', 'お店からの注意（{n}）': 'Shop notes ({n})', 空き状況・予約: 'Availability & booking', 電話で空き確認: 'Call to check rooms', Googleマップ: 'Google Maps', '{plans}は{days}': '{days} for {plans}', 公式の表記: 'site wording',
+    '「{name}」をプランに設定しました': '"{name}" set as your plan',
+    '受付〜{time}': 'entry until {time}', '/30分': '/30 min',
+    全て: 'All',
+    'いま使えるこのプランの料金がありません。': 'No price for this plan right now.', '条件に合う店舗がありません。': 'No shops match.',
+    'いま料金のない店舗（{n}）': 'Shops with no price right now ({n})', 料金は公式サイトで: 'prices on the official site',
+    営業時間外など: 'closed or similar', 受付時間外など: 'entry closed or similar',
+    '{from}〜{to}は特別料金です。料金は店頭でご確認ください。': 'Special prices {from} – {to}: ask at the shop.',
+    '期間限定の料金（{from}〜{to}）です。': 'Limited-time prices ({from} – {to}).',
+    '{from}〜{to}は期間限定の料金です。プランでその日を選ぶと反映されます。': 'Limited-time prices {from} – {to}. Pick a day in your plan to see them.',
+    'この店舗の料金表はアプリで読み取れないため掲載していません。': "The app couldn't read this shop's price list, so it isn't shown.",
+    '今日の料金は掲載されていません。': 'No prices listed for today.', 特別料金期間・店頭で確認: 'special prices, ask at the shop',
+    '対象は「このエリアで検索」した範囲の店舗。地図を動かして検索し直すと変わります': 'Covers shops in the area of your last "Search this area". Move the map and search again to change it.',
+  },
+  'zh-Hant': {
+    '機種を選ぶ（{n}）': '選擇機種（{n}）', '{n}件選択中': '已選{n}項', '{n}店を表示': '顯示{n}家店',
+    '切り替える': '切換', 'から': '起', '今に戻す': '改回現在', 'このプランの時間で比較（{time}）': '以方案時間比較（{time}）',
+    'プランの時刻': '方案時間',
+    'いまの最安': '現在最便宜', '{when}の最安': '{when}最便宜', '1人あたり（円・税込）': '每人（日圓・含稅）', 'いつの料金': '哪個時間的價格', 'いま {time}': '現在 {time}', '{date} {time}': '{date} {time}', '{n}店': '{n}家', 'チェーン最安': '該連鎖最便宜', 'この時間に使えるこのプランの料金がありません。': '這個時間沒有此方案的價格。', 'この時間に料金のない店舗（{n}）': '這個時間沒有價格的店舖（{n}）',
+    学生会員: '學生會員', 学生: '學生', 会員: '會員', シニア: '長者', 一般: '一般', 学割: '學生優惠',
+    '24時間営業': '24小時營業',
+    '＊1名料金の記載なし・2名以上の料金を表示': '＊未列出1人價格，顯示2人以上的價格',
+    '†{me}の料金がない店舗は、{used}の料金を表示': '†沒有{me}價格的店舖，顯示{used}價格',
+    '+1D：ドリンク1杯の注文が別途必要（1ドリンクオーダー制）': '+1D：需另外點一杯飲料（低消一杯飲料）',
+    公式サイトで料金を見る: '官方價格',
+    '公式の料金表から手入力 · {date}確認': '依官方價目表手動輸入 · {date}確認',
+    料金表を開く: '開啟價目表',
+    '確認から{days}日経っています。最新の料金は公式の料金表でご確認ください。': '距確認已過{days}天，最新價格請以官方價目表為準。',
+    '{n}名・{type}': '{n}人・{type}',
+    '{date} {start}〜 フリータイム': '{date} {start}起 · 無限歡唱', '{date} {start}〜{end}（{dur}）': '{date} {start}–{end}（{dur}）',
+    '30分': '30分鐘', '{h}時間': '{h}小時', フリータイム: '無限歡唱',
+    '{n}店の\n料金を比較': '比較\n{n}家店', 今日: '今天', 店舗未選択: '未選店舖', '{n}店舗（拡大）': '{n}家店（放大）', '絞り込み（{n}）': '篩選（{n}）', 絞り込み: '篩選',
+    人数と区分を変更: '變更人數與身分', 言語: '語言', このエリアで検索: '搜尋此區域',
+    現在地: '目前位置', この端末では位置情報を使えません: '此裝置無法使用定位',
+    '位置情報を取得できませんでした。ブラウザの設定で位置情報を許可してください。': '無法取得位置，請在瀏覽器設定中允許定位。',
+    '1人減らす': '減少1人', '{n}名': '{n}人', '1人増やす': '增加1人', 人数: '人數',
+    '1名は1名料金、2名以上はグループ料金で計算': '1人以單人價格計算，2人以上以團體價格計算',
+    区分: '身分', この端末に保存されます: '儲存在此裝置',
+    ブランド: '品牌', 機種: '機種', '{f}系すべて': '全部{f}', 上限料金: '價格上限',
+    'いまの30分・{me}': '目前的30分鐘・{me}', '{yen}以下': '{yen}以下', 指定なし: '不限',
+    'いま30分料金のない店舗（営業時間外など）は除外されます': '目前沒有30分鐘價格的店舖（如非營業時間）不列入', リセット: '重設',
+    プラン: '方案', '約{yen}': '約{yen}', 料金を確認: '查看價格', 店舗を選ぶと金額を表示: '選擇店舖後顯示金額',
+    店舗の選択を解除: '取消選擇店舖', プランを開く: '開啟方案',
+    'この店舗の料金はアプリに掲載していません（公式サイトの料金表が画像・PDFのため）。': '此店舖的價格未收錄（官方價目表為圖片或PDF）。',
+    平日: '平日', '料金の掲載なし（営業時間外の可能性）': '未列出價格（可能為非營業時間）',
+    '{name}（〜{end}）なら1人{yen}で、こちらの方が安くなります。': '{name}（至{end}）每人{yen}，比較便宜。', 計算できません: '無法計算',
+    '1人 {yen} × {n}名': '每人 {yen} × {n}人',
+    '一部の時間帯に料金の掲載がありません。掲載分のみ：1人 {yen}': '部分時段未列出價格。僅計已列出部分：每人 {yen}',
+    'この開始時刻から使えるフリータイムがありません（最終受付を過ぎています）。': '此開始時間沒有可用的無限歡唱（已過最後入場時間）。',
+    'この開始時刻から使えるフリータイムがありません。': '此開始時間沒有可用的無限歡唱。',
+    '目安です。部屋の追加料金・有料ドリンクコース・時間帯をまたぐ際の扱いなどで実際の金額は変わります。': '僅供參考。房間加價、付費飲料方案及跨時段的計算方式可能使實際金額不同。',
+    '全員が「{type}」として計算。料金は{date}時点': '全員以「{type}」計算。價格為{date}的資料',
+    閉じる: '關閉',
+    '店舗が未選択です。地図のピンから店舗を開き「この店にする」を押してください。': '尚未選擇店舖。請從地圖圖釘開啟店舖並按「選這家」。',
+    日付: '日期', 開始: '開始', 利用方法: '方式', 時間で指定: '指定時間',
+    '30分減らす': '減少30分鐘', '30分増やす': '增加30分鐘', '最終受付 {time}': '最後入場 {time}', 受付終了: '已停止入場', '/人': '/人',
+    'この開始時刻に使えるフリータイムの掲載がありません。': '此開始時間沒有列出可用的無限歡唱。',
+    '店舗を選ぶと、使えるフリータイムが表示されます。': '選擇店舖後會顯示可用的無限歡唱。', いま: '現在', 休日: '假日',
+    いまの時間帯の30分料金は掲載されていません: '目前時段未列出30分鐘價格',
+     比較に戻る: '返回比較', 選択中: '已選擇', この店にする: '選這家',
+    シートの大きさを変える: '調整面板大小', 店舗を検索: '搜尋店舖', '店名・地名・チェーン名': '店名、地名或連鎖品牌', 検索に戻る: '返回搜尋',
+    '全国{n}店舗から探せます': '可搜尋全日本{n}家店舖', 'ほか{n}店舗。もう少し詳しく入力してください': '另有{n}家，請再輸入詳細一點。',
+    '見つかりませんでした。漢字の地名や住所の一部（例：梅田、中央区）でも探せます': '找不到。店名為日文：可輸入漢字地名或地址的一部分（例：梅田、中央区）。',
+    料金表の人数: '價目表人數', '1名': '1人', '2名以上': '2人以上',
+    'この店舗の料金表は公式サイトで画像・PDFとして公開されているため、アプリには掲載していません。': '此店舖的價目表以圖片或PDF公布，因此未收錄。',
+    '料金（円・税込）': '價格（日圓・含稅）', ドリンク飲み放題: '飲料暢飲',
+     
+    '料金は{date}時点 · 最終確認 {checked}': '價格為{date}的資料 · 最後確認 {checked}',
+    店舗ページを開く: '開啟店舖頁面', '（あなた）': '（你）', 地図: '地圖', 公式: '官網', 'お店からの注意（{n}）': '店家注意事項（{n}）', 空き状況・予約: '空房・預約', 電話で空き確認: '致電查詢空房', Googleマップ: 'Google 地圖', '{plans}は{days}': '{plans}為{days}', 公式の表記: '官網原文',
+    '「{name}」をプランに設定しました': '已將「{name}」設為方案',
+    '受付〜{time}': '入場至{time}', '/30分': '/30分鐘',
+    全て: '全部',
+    'いま使えるこのプランの料金がありません。': '目前沒有此方案的價格。', '条件に合う店舗がありません。': '沒有符合條件的店舖。',
+    'いま料金のない店舗（{n}）': '目前沒有價格的店舖（{n}）', 料金は公式サイトで: '價格請見官網',
+    営業時間外など: '非營業時間等', 受付時間外など: '非入場時間等',
+    '{from}〜{to}は特別料金です。料金は店頭でご確認ください。': '{from}〜{to}為特別價格，請於店內確認。',
+    '期間限定の料金（{from}〜{to}）です。': '期間限定價格（{from}〜{to}）。',
+    '{from}〜{to}は期間限定の料金です。プランでその日を選ぶと反映されます。': '{from}〜{to}為期間限定價格。在方案中選擇該日即可查看。',
+    'この店舗の料金表はアプリで読み取れないため掲載していません。': '本店的價目表無法由應用程式讀取，因此未刊登。',
+    '今日の料金は掲載されていません。': '未刊登今天的價格。', 特別料金期間・店頭で確認: '特別價格期間・請於店內確認',
+    '対象は「このエリアで検索」した範囲の店舗。地図を動かして検索し直すと変わります': '範圍為上次「搜尋此區域」的店舖。移動地圖重新搜尋即可變更。',
+  },
+};
+/* ---------- New texts this look needs (the rest is the app's own dictionary, above) ---------- */
+const NEW = {
+  チェーン最安: ['Chain best', '該連鎖最便宜'], いま最安: ['Cheapest now', '現在最便宜'], 設定: ['Settings', '設定'], テーマの色: ['Theme colour', '主題顏色'],
+  青: ['Blue', '藍'], 青緑: ['Teal', '藍綠'], 紫: ['Violet', '紫'], ピンク: ['Pink', '粉紅'], グレー: ['Grey', '灰'],
+  料金の見方: ['Reading the prices', '價格說明'], 'だれと行く？': ['Who is going?', '誰要去？'], 'いまの料金を見る': ["See today's prices", '看現在價格'],
+  あとから変更できます: ['You can change this later', '之後可以更改'],
+  店を選ぶと合計が出ます: ['Pick a shop for the total', '選店後顯示總額'], '{time}に安い店を選ぶ': ['Find a cheap shop for {time}', '找{time}便宜的店'],
+  この範囲に店舗がありません: ['No shops in this area', '此範圍沒有店舖'], '地図を動かして「このエリアで検索」を押してください。': ['Move the map and tap "Search this area".', '請移動地圖並按「搜尋此區域」。'],
+  データを読み込めませんでした: ['The shop data did not load', '無法載入店舖資料'], '通信を確認して、もう一度お試しください。': ['Check your connection and try again.', '請確認網路後再試一次。'],
+  もう一度読み込む: ['Try again', '重新載入'], 地図を読み込めませんでした: ['The map did not load', '無法載入地圖'],
+  近くの店舗: ['Shops nearby', '附近店舖'], 'いま 30分': ['Now, 30 min', '現在 30分鐘'], いまフリー: ['Now, free time', '現在無限歡唱'],
+  受付できるものなし: ['None open now', '目前沒有可入場的'], いつ: ['When', '時間'], '長さ・人数': ['Length, people', '時長・人數'],
+  '1人{yen}安い': ['{yen} less each', '每人省{yen}'], 計算の内訳: ['How this is worked out', '計算明細'], 拡大: ['Zoom in', '放大'], 縮小: ['Zoom out', '縮小'], 戻る: ['Back', '返回'],
+  '{name}なら1人{yen}': ['{name}: {yen} each', '{name}每人{yen}'], '〜{time}': ['until {time}', '至{time}'], '地図 {n}店': ['Map, {n} shops', '地圖 {n}家'],
+};
+for (const [k, [en, zh]] of Object.entries(NEW)) { DICT.en[k] = en; DICT['zh-Hant'][k] = zh; }
+
 /* ---------- Sample data: made-up prices ---------- */
-const BR={j:['ジャンカラ','ジ',['sm','st','me','se','ge']],b:['ビッグエコー','BE',['st','me','se','ge']],m:['まねきねこ','ま',['me','ge']],k:['カラオケ館','館',['st','me','ge']]};
-const TY={sm:'学生会員',st:'学生',me:'会員',se:'シニア',ge:'一般'},F={sm:.62,st:.7,me:.8,se:.75,ge:1},SUB={sm:['st','me'],st:['ge']};
-// id, chain, name, x, y, walk min, [night30, day30, dayFree, nightFree|0, lateFree] (一般, 平日), machines, extra
-const S=[[1,'m','心斎橋2号店',478,112,11,[260,120,900,0,1500],['JOYSOUND MAX GO','LIVE DAM Ai']],[2,'m','心斎橋店',620,182,12,[260,130,900,0,1580],['JOYSOUND X1']],
-[3,'j','心斎橋店',352,196,10,[620,340,1650,2480,2380],['JOYSOUND MAX2','LIVE DAM WAO!']],[4,'j','アメリカ村店',116,262,12,[590,320,1580,2280,2180],['LIVE DAM Ai']],
-[5,'j','宗右衛門町店',330,322,7,[680,360,1780,2680,2580],['JOYSOUND X1','LIVE DAM WAO!']],[6,'m','道頓堀店',500,438,5,[380,180,1180,1980,1780],['JOYSOUND MAX GO'],{g:'D'}],
-[7,'j','道頓堀だるま店',500,438,5,[660,360,1780,2580,2480],['LIVE DAM AiR'],{g:'D'}],[8,'j','道頓堀店',500,438,6,[660,350,1780,2580,2480],['JOYSOUND MAX2'],{g:'D'}],
-[9,'k','なんば戎橋本店',150,452,6,null,['LIVE DAM Ai'],{sp:'11/29(日)〜1/11(月)'}],[10,'m','なんばＨＩＰＳ店',330,500,3,[480,220,1280,2080,1980],['JOYSOUND X1','LIVE DAM Ai']],
-[11,'j','なんば店',160,590,4,[640,340,1680,2480,2380],['JOYSOUND MAX GO']],[12,'b','なんば戎橋店',392,600,3,[520,280,1480,2180,2280],['LIVE DAM WAO!','JOYSOUND X1']],
-[13,'b','なんばアムザ店',650,570,6,null,['LIVE DAM Ai'],{sp:'11/27(金)〜1/11(月)'}],[14,'m','千日前店',560,520,6,[500,240,1380,0,1880],['JOYSOUND MAX2']],
-[15,'m','南海通り2号店',500,700,4,[380,180,1180,1880,1680],['JOYSOUND MAX GO'],{g:'N'}],[16,'j','なんば本店',500,700,4,[770,420,1980,2880,2780],['JOYSOUND X1','JOYSOUND MAX GO','LIVE DAM WAO!','LIVE DAM Ai'],{g:'N'}],
-[17,'j','南海通なんば店',500,700,4,[640,330,1680,2480,2380],['LIVE DAM AiR'],{g:'N'}],[18,'j','なんさん通り店',610,830,8,[600,320,1580,2380,2280],['LIVE DAM Ai']],
-[19,'m','難波中央店',230,770,7,null,['JOYSOUND X1'],{np:1}],[20,'b','VIGO千日前グランドコリドー南店',668,690,7,[560,300,1580,2280,2380],['LIVE DAM WAO!']]
-].map(([id,b,n,x,y,w,p,mc,e={}])=>({id,b,n,x,y,w,p,mc,...e}));
-const SL=[['昼 30分','10:00–19:00',1,600,1140,1140,'30'],['昼フリータイム','10:00–19:00',2,600,1140,960,'f'],['夜 30分','19:00–翌5:00',0,1140,1740,1740,'30'],['夜フリータイム','18:00–23:00',3,1080,1380,1260,'f'],['深夜フリータイム','22:00–翌5:00',4,1320,1740,1620,'f']];
-const NOW=20*60+10,NOWD='2026-12-23';
+const BR = { j: ['ジャンカラ', 'ジ', ['sm', 'st', 'me', 'se', 'ge']], b: ['ビッグエコー', 'BE', ['st', 'me', 'se', 'ge']], m: ['まねきねこ', 'ま', ['me', 'ge']], k: ['カラオケ館', '館', ['st', 'me', 'ge']] };
+const TY = { sm: '学生会員', st: '学生', me: '会員', se: 'シニア', ge: '一般' }, F = { sm: .62, st: .7, me: .8, se: .75, ge: 1 }, SUB = { sm: ['st', 'me'], st: ['ge'] };
+const HOME = '大阪市中央区', NOW = 20 * 60 + 10, NOWD = '2026-12-23';
+// id, chain, name, x, y, walk min, [night30, day30, dayFree, nightFree|0, lateFree] (一般, 平日), machines, special cases
+const S = [[1, 'm', '心斎橋2号店', 478, 112, 11, [260, 120, 900, 0, 1500], ['JOYSOUND MAX GO', 'LIVE DAM Ai']], [2, 'm', '心斎橋店', 620, 182, 12, [260, 130, 900, 0, 1580], ['JOYSOUND X1'], { man: '2026-09-10' }],
+  [3, 'j', '心斎橋店', 352, 196, 10, [620, 340, 1650, 2480, 2380], ['JOYSOUND MAX2', 'LIVE DAM WAO!']], [4, 'j', 'アメリカ村店', 116, 262, 12, [590, 320, 1580, 2280, 2180], ['LIVE DAM Ai'], { lim: ['2026-12-28', '2027-01-04'] }],
+  [5, 'j', '宗右衛門町店', 330, 322, 7, [680, 360, 1780, 2680, 2580], ['JOYSOUND X1', 'LIVE DAM WAO!'], { lim: ['2026-12-19', '2027-01-03'] }], [6, 'm', '道頓堀店', 500, 438, 5, [380, 180, 1180, 1980, 1780], ['JOYSOUND MAX GO'], { g: 'D' }],
+  [7, 'j', '道頓堀だるま店', 500, 438, 5, [660, 360, 1780, 2580, 2480], ['LIVE DAM AiR'], { g: 'D' }], [8, 'j', '道頓堀店', 500, 438, 6, [660, 350, 1780, 2580, 2480], ['JOYSOUND MAX2'], { g: 'D' }],
+  [9, 'k', 'なんば戎橋本店', 150, 452, 6, [700, 380, 1800, 2600, 2500], ['LIVE DAM Ai'], { sp: ['2026-11-29', '2027-01-11'] }], [10, 'm', 'なんばＨＩＰＳ店', 330, 500, 3, [480, 220, 1280, 2080, 1980], ['JOYSOUND X1', 'LIVE DAM Ai'], { le2: 1 }],
+  [11, 'j', 'なんば店', 160, 590, 4, [640, 340, 1680, 2480, 2380], ['JOYSOUND MAX GO']], [12, 'b', 'なんば戎橋店', 392, 600, 3, [520, 280, 1480, 2180, 2280], ['LIVE DAM WAO!', 'JOYSOUND X1'], { byDate: 1 }],
+  [13, 'b', 'なんばアムザ店', 650, 570, 6, [560, 300, 1500, 2200, 2300], ['LIVE DAM Ai'], { sp: ['2026-11-27', '2027-01-11'] }], [14, 'm', '千日前店', 560, 520, 6, [0, 240, 1380, 0, 1880], ['JOYSOUND MAX2'], { hours: '10:00–19:00' }],
+  [15, 'm', '南海通り2号店', 500, 700, 4, [380, 180, 1180, 1880, 1680], ['JOYSOUND MAX GO'], { g: 'N', noTel: 1 }], [16, 'j', 'なんば本店', 500, 700, 4, [770, 420, 1980, 2880, 2780], ['JOYSOUND X1', 'JOYSOUND MAX GO', 'LIVE DAM WAO!', 'LIVE DAM Ai'], { g: 'N', hours: '月～木・日・祝 11:00～5:00 / 金・土・祝前日 11:00～7:00 / 年末年始は24時間営業' }],
+  [17, 'j', '南海通なんば店', 500, 700, 4, [640, 330, 1680, 2480, 2380], ['LIVE DAM AiR'], { g: 'N' }], [18, 'j', 'なんさん通り店', 610, 830, 8, [600, 320, 1580, 2380, 2280], ['LIVE DAM Ai'], { tx: 3 }],
+  [19, 'm', '難波中央店', 230, 770, 7, null, ['JOYSOUND X1'], { np: 1 }], [20, 'b', 'VIGO千日前グランドコリドー南店', 668, 690, 7, [560, 300, 1580, 2280, 2380], ['LIVE DAM WAO!'], { third: 1 }],
+  [21, 'k', '心斎橋筋店', 240, 60, 13, null, ['LIVE DAM Ai'], { err: 1 }], [22, 'j', '千日前南店', 700, 440, 8, null, ['JOYSOUND X1'], { nt: 1 }],
+].map(([id, b, n, x, y, w, p, mc, e = {}]) => ({ id, b, n, x, y, m: w * 80 - 20, p, mc, city: HOME, ...(b === 'm' || b === 'k' ? { man: '2026-12-01' } : {}), ...e }));
+[['梅田', '大阪市北区', 4300], ['天王寺', '大阪市天王寺区', 3500], ['三宮', '神戸市中央区', 31000], ['河原町', '京都市中京区', 43000], ['名古屋駅前', '名古屋市中村区', 138000], ['横浜', '横浜市西区', 381000], ['渋谷', '渋谷区', 397000], ['新宿', '新宿区', 400000], ['池袋', '豊島区', 404000], ['仙台', '仙台市青葉区', 611000], ['博多', '福岡市博多区', 480000], ['札幌', '札幌市中央区', 1060000]]
+  .forEach(([pl, city, m], i) => Object.keys(BR).forEach((b, j) => S.push({ id: 100 + i * 4 + j, b, n: pl + ['店', '本店', '駅前店', '東口店'][j], x: 230 + j * 105, y: 330 + ((j * 7 + i) % 4) * 75, m: m + j * 150, city, mc: ['LIVE DAM Ai'], p: b === 'k' ? null : [560 + i * 20 - (b === 'm' ? 200 : 0), 300, 1500, 2300, 2200], np: b === 'k' ? 1 : 0, man: b === 'm' ? '2026-12-01' : undefined })));
+const TOTAL = 1582;
+const MODELS = ['CROSSO', 'DAM★とも', 'JOYSOUND f1', 'JOYSOUND MAX GO', 'JOYSOUND MAX2', 'JOYSOUND MAX', 'JOYSOUND X1', 'JOYSOUND 響II', 'LIVE DAM Ai', 'LIVE DAM AiR', 'LIVE DAM STADIUM', 'LIVE DAM WAO!', 'Premier DAM', 'cyber DAM'];
+// name, window, price index, from, until, last entry, kind
+const SL = [['昼 30分', '10:00–19:00', 1, 600, 1140, 1140, '30'], ['昼フリータイム', '10:00–19:00', 2, 600, 1140, 960, 'f'], ['夜 30分', '19:00–5:00', 0, 1140, 1740, 1740, '30'], ['夜フリータイム', '18:00–23:00', 3, 1080, 1380, 1260, 'f'], ['深夜フリータイム', '22:00–5:00', 4, 1320, 1740, 1620, 'f']];
+const until = sl => sl[1].split('–')[1];
 
 /* ---------- State ---------- */
-const HV=()=>{const l=typeof st==='undefined'?'a':st.look;return l==='a'?{x:392,y:288,z:.5}:l==='c'?{x:392,y:440,z:.56}:{x:392,y:430,z:.56}};
-const TH={blue:['青',252,1],teal:['青緑',205,.75],violet:['紫',300,1],pink:['ピンク',355,1],gray:['グレー',260,.12]};
-const load=(()=>{try{return JSON.parse(sessionStorage.kmapBoard)}catch{return null}})()||{};
-let st;st={look:'b',theme:'blue',dark:false,scr:'home',shop:null,from:null,pop:null,at:'now',mode:'30',chain:null,n:1,ty:'sm',plan:{d:NOWD,s:'20:30',bl:4,mode:'time',free:null,shop:null},
- fb:[],fm:[],cap:null,q:'',col:null,party:null,h:0,open:null,view:HV(),area:false,loc:true,go:false,car:0,...load};
-const app=document.getElementById('app');
-window.__st=()=>st;const save=()=>{try{sessionStorage.kmapBoard=JSON.stringify({theme:st.theme,dark:st.dark})}catch{}};
+const TH = { blue: ['青', 252, 1], teal: ['青緑', 205, .75], violet: ['紫', 300, 1], pink: ['ピンク', 355, 1], gray: ['グレー', 260, .12] };
+const HV = () => ({ x: 392, y: 430, z: .56 });
+const fresh = () => ({ scr: 'home', shop: null, pop: null, at: 'now', mode: '30', chain: null, n: 1, ty: 'sm', plan: { d: NOWD, s: '20:30', bl: 4, mode: 'time', free: null, shop: null },
+  fb: [], fm: [], cap: null, models: false, q: '', col: null, party: null, h: 1, open: null, view: HV(), area: false, city: HOME, loc: true, state: null, nomap: false, hoursOpen: false, go: false });
+const saved = (() => { try { return JSON.parse(sessionStorage.kmapBoard) } catch { return null } })() || {};
+let st = { ...fresh(), theme: 'blue', dark: false, wide: false, ...saved };
+const app = document.getElementById('app');
+window.__st = () => st;
+const save = () => { try { sessionStorage.kmapBoard = JSON.stringify({ theme: st.theme, dark: st.dark }) } catch {} };
 
-/* ---------- Prices (same rules as the app, simplified) ---------- */
-const hol=d=>{const w=new Date(d).getUTCDay();return w===0||w>4||d==='2026-12-31'};
-const yen=n=>n.toLocaleString();
-function pr(s,k,ty=st.ty,solo=st.n===1,h=false){ if(!s.p||!s.p[k])return null;const has=BR[s.b][2];let t=ty,sub='';if(!has.includes(t)){t=(SUB[t]||[]).find(c=>has.includes(c));if(!t)return null;sub='†'}
-  return{y:Math.round(s.p[k]*F[t]*(h?1.3:1)*(solo&&s.b==='j'?1.25:1)/10)*10,mk:(solo&&s.b!=='j'?'＊':'')+sub,d1:s.b==='m'}}
-const P=(o,big)=>o?`${yen(o.y)}${big?'<small>円</small>':'円'}${o.mk?`<span class="mk">${o.mk}</span>`:''}`:'–';
-const mins=t=>+t.slice(0,2)*60+ +t.slice(3);
-const hm=m=>`${Math.floor(m/60)%24}:${String(m%60).padStart(2,'0')}`;
-const run=(sl,m)=>{if(m<300)m+=1440;return m>=sl[3]&&m<sl[4]};
-const free=(s,m,h)=>{if(m<300)m+=1440;return SL.filter(x=>x[6]==='f'&&run(x,m)&&pr(s,x[2])).map(x=>({sl:x,late:m>x[5],o:pr(s,x[2],st.ty,st.n===1,h)}))};
-const when=()=>st.at==='now'?[NOW,hol(NOWD)]:[mins(st.plan.s),hol(st.plan.d)];
-function at30(s,m,h){const sl=SL.find(x=>x[6]==='30'&&run(x,m));const o=sl&&pr(s,sl[2],st.ty,st.n===1,h);return o?{...o,sl}:null}
-const best=(s,mode=st.mode)=>{const[m,h]=when();if(mode==='30')return at30(s,m,h);const f=free(s,m,h).filter(x=>!x.late).sort((a,b)=>a.o.y-b.o.y)[0];return f?{...f.o,sl:f.sl}:null};
-const fam=m=>m.startsWith('JOY')?'JOYSOUND':'DAM';
-const shown=()=>S.filter(s=>(!st.fb.length||st.fb.includes(s.b))&&(!st.fm.length||s.mc.some(m=>st.fm.includes(fam(m))))&&(!st.cap||(at30(s,NOW,hol(NOWD))?.y??1e9)<=st.cap));
-function rank(mode=st.mode,ch=st.chain){const all=shown(),r=all.map(s=>({s,o:best(s,mode)})).filter(x=>x.o).sort((a,b)=>a.o.y-b.o.y||a.s.w-b.s.w);
-  const seen=new Set();for(const x of r)if(!seen.has(x.s.b)){seen.add(x.s.b);x.top=1}
-  return{all,r:r.filter(x=>!ch||x.s.b===ch),full:r,none:all.filter(s=>!r.some(x=>x.s===s)&&(!ch||s.b===ch))}}
-const why=s=>s.sp?'特別料金期間・店頭で確認':s.np?'料金は公式サイトで':st.mode==='30'?'営業時間外など':'受付時間外など';
-function total(s=S.find(x=>x.id===st.plan.shop)){ if(!s)return null;const p=st.plan,m=mins(p.s),h=hol(p.d);if(!s.p)return{s,none:1};
-  const fr=free(s,m,h),cheap=fr.filter(f=>!f.late).sort((a,b)=>a.o.y-b.o.y)[0];
-  if(p.mode==='free'){const f=fr.find(x=>!x.late&&x.sl[0]===p.free)||cheap;return{s,fr,pick:f,per:f?.o.y,lines:f?[[f.sl[0]+' '+f.sl[1],f.o,1]]:[]}}
-  const L=[];let per=0,miss=0,bl=[];for(let i=0;i<p.bl;i++){const o=at30(s,(m+i*30)%1440,h);bl.push(o);if(!o){miss++;continue}per+=o.y;const l=L.at(-1);l&&l[1].sl===o.sl?l[2]++:L.push([o.sl[0]+(h?' 休日':' 平日'),o,1])}
-  return{s,per:miss?null:per,part:per,miss,bl,lines:L,cheap:cheap&&!miss&&cheap.o.y<per?cheap:null}}
+/* ---------- Prices (the app's rules, simplified) ---------- */
+const hol = d => { const w = new Date(d).getUTCDay(); return w === 0 || w > 4 || d === '2026-12-31' };
+const num = n => n.toLocaleString();
+const inSp = (s, d) => s.sp && d >= s.sp[0] && d <= s.sp[1];
+const priced = (s, d = NOWD) => s.p && !inSp(s, d);
+function pr(s, k, ty = st.ty, solo = st.n === 1, h = false) {
+  if (!s.p?.[k] || s.tx === k) return null;
+  const has = BR[s.b][2]; let c = ty, sub = '';
+  if (!has.includes(c)) { c = (SUB[c] || []).find(x => has.includes(x)); if (!c) return null; sub = '†' }
+  return { y: Math.round(s.p[k] * F[c] * (h ? 1.3 : 1) * (solo && s.b === 'j' ? 1.25 : 1) / 10) * 10, mk: (solo && s.b !== 'j' ? '＊' : '') + sub, d1: s.b === 'm' };
+}
+const mk = o => (o.mk ? `<span class="mk">${o.mk}</span>` : '');
+const big = n => (getLang() === 'ja' ? `${num(n)}<small>円</small>` : `<small>¥</small>${num(n)}`);
+const P = (o, b) => (o ? (b ? big(o.y) : yenText(o.y)) + mk(o) : '–');
+const mins = s => +s.slice(0, 2) * 60 + +s.slice(3), hm = m => `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, '0')}`;
+const run = (sl, m) => { if (m < 300) m += 1440; return m >= sl[3] && m < sl[4] };
+const free = (s, m, h, d) => { if (m < 300) m += 1440; return !priced(s, d) ? [] : SL.filter(x => x[6] === 'f' && run(x, m) && pr(s, x[2])).map(x => ({ sl: x, late: m > x[5], o: pr(s, x[2], st.ty, st.n === 1, h) })) };
+const at30 = (s, m, h, d) => { const sl = SL.find(x => x[6] === '30' && run(x, m)), o = sl && priced(s, d) && pr(s, sl[2], st.ty, st.n === 1, h); return o ? { ...o, sl } : null };
+let atNow = false; // the board always shows now; the list shows now or the plan's time
+const at = () => (atNow ? 'now' : st.at);
+const when = () => (at() === 'now' ? [NOW, hol(NOWD), NOWD] : [mins(st.plan.s), hol(st.plan.d), st.plan.d]);
+const best = (s, mode = st.mode) => { const [m, h, d] = when(); if (mode === '30') return at30(s, m, h, d); const f = free(s, m, h, d).filter(x => !x.late).sort((a, b) => a.o.y - b.o.y)[0]; return f ? { ...f.o, sl: f.sl } : null };
+const fam = m => (m.startsWith('JOY') ? 'JOYSOUND' : m.includes('DAM') ? 'DAM' : m);
+const inArea = () => S.filter(s => s.city === st.city && st.state !== 'empty');
+const shown = () => inArea().filter(s => (!st.fb.length || st.fb.includes(s.b)) && (!st.fm.length || s.mc.some(m => st.fm.includes(m) || st.fm.includes(fam(m)))) && (!st.cap || (at30(s, NOW, hol(NOWD))?.y ?? 1e9) <= st.cap));
+const nFilters = () => st.fb.length + st.fm.length + (st.cap ? 1 : 0);
+function rank(mode = st.mode, ch = st.chain) {
+  const all = shown(), full = all.map(s => ({ s, o: best(s, mode) })).filter(x => x.o).sort((a, b) => a.o.y - b.o.y || a.s.m - b.s.m), seen = new Set();
+  for (const x of full) if (!seen.has(x.s.b)) { seen.add(x.s.b); x.top = 1 }
+  return { r: full.filter(x => !ch || x.s.b === ch), full, none: all.filter(s => !full.some(x => x.s === s) && (!ch || s.b === ch)) };
+}
+const why = s => t(inSp(s, when()[2]) ? '特別料金期間・店頭で確認' : !s.p && !s.nt ? '料金は公式サイトで' : st.mode === '30' ? '営業時間外など' : '受付時間外など');
+function total(s = S.find(x => x.id === st.plan.shop)) {
+  if (!s) return null; const p = st.plan, m = mins(p.s), h = hol(p.d); if (!priced(s, p.d)) return { s, none: 1 };
+  const fr = free(s, m, h, p.d), cheap = fr.filter(f => !f.late).sort((a, b) => a.o.y - b.o.y)[0];
+  if (p.mode === 'free') { const f = fr.find(x => !x.late && x.sl[0] === p.free) || cheap; return { s, fr, pick: f, per: f?.o.y, lines: f ? [`${trWords(f.sl[0])} ${f.sl[1]}：${P(f.o)}`] : [] } }
+  const L = []; let per = 0, miss = 0;
+  for (let i = 0; i < p.bl; i++) { const f = m + i * 30, o = at30(s, f % 1440, h, p.d); o ? per += o.y : miss++; const l = L.at(-1); l && l.o?.sl === o?.sl ? (l.n++, l.to = f + 30) : L.push({ from: f, to: f + 30, o, n: 1 }) }
+  return { s, per: miss ? null : per, part: per, miss, cheap: cheap && !miss && cheap.o.y < per ? cheap : null, lines: L.map(l => `${hm(l.from)}–${hm(l.to)} ${l.o ? `${trWords(l.o.sl[0])} ${t(h ? '休日' : '平日')}：${P(l.o)} × ${l.n}` : `：${t('料金の掲載なし（営業時間外の可能性）')}`}`) };
+}
 
 /* ---------- Pieces ---------- */
-const IC={search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',filter:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M10.300 3h3.400l.6 2.600 1.900 1.100 2.500-.8 1.700 3-1.900 1.800v2.200l1.900 1.800-1.700 3-2.500-.8-1.900 1.100-.6 2.600h-3.400l-.6-2.600-1.900-1.100-2.500.8-1.700-3 1.900-1.800v-2.200L3.600 8.900l1.700-3 2.500.8 1.900-1.100z"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>',back:'<path d="m15 5-7 7 7 7"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',place:'<path d="M12 21c-4-5-7-8-7-11.500a7 7 0 0 1 14 0C19 13 16 16 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',map:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>',ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>',tel:'<path d="M5 3h4l2 5-2.500 1.500a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>',loc:'<circle cx="12" cy="12" r="3.500"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="7"/>',down:'<path d="m6 9 6 6 6-6"/>',minus:'<path d="M6 12h12"/>',plus:'<path d="M6 12h12M12 6v12"/>',list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>',warn:'<path d="M12 4 2.500 20h19zM12 10v4M12 17h.01"/>',check:'<path d="m5 12 5 5 9-10"/>',go:'<path d="m9 5 7 7-7 7"/>'};
-const I=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
-const D=(b,s)=>`<span class="d${s?' s':''}${b==='m'?' dkm':''}" style="--c:var(--${b})">${BR[b][1]}</span>`;
-const ib=(act,ic,l,c='')=>`<button class="ib ${c}" data-act="${act}" aria-label="${l}">${I(ic)}</button>`;
-const seg=(act,op,v,l)=>`<div class="seg" role="group" aria-label="${l}" style="--n:${op.length};--at:${op.findIndex(o=>o[0]===v)}"><i></i>${op.map(o=>`<button data-act="${act}" data-v="${o[0]}" aria-pressed="${o[0]===v}">${o[1]}</button>`).join('')}</div>`;
-const chip=(act,v,l,on)=>`<button class="chip" data-act="${act}" data-v="${v}" aria-pressed="${!!on}">${l}</button>`;
-const who=()=>`${st.n}名・${TY[st.ty]}`;
-const segAt=()=>seg('at',[['now','いま'],['plan','プラン']],st.at,'いつの料金'),segMode=()=>seg('mode',[['30','30分'],['free','フリータイム']],st.mode,'利用方法');
-const title=()=>st.at==='now'?'いまの最安':`${dt(st.plan.d)} ${hm(mins(st.plan.s))}の最安`;
-const dt=d=>{const x=new Date(d);return`${x.getUTCMonth()+1}/${x.getUTCDate()}(${'日月火水木金土'[x.getUTCDay()]})`};
-const unit=()=>st.mode==='30'?'/30分':'/人';
-const win=o=>st.mode==='30'?`${o.sl[0]}`:`${o.sl[1].split('–')[1]}まで · 受付〜${hm(o.sl[5])}`;
-const chains=(full)=>{const c=rank().full;return`<div class="chips x">${chip('chain','',`全て ${c.length}`,!st.chain)}${Object.keys(BR).filter(b=>c.some(x=>x.s.b===b)).map(b=>chip('chain',b,D(b,1)+BR[b][0]+' '+c.filter(x=>x.s.b===b).length,st.chain===b)).join('')}</div>`};
-const row=(x,i,o={})=>`<button class="row" data-act="shop" data-v="${x.s.id}">${o.rk===0?'':`<span class="rk">${i+1}</span>`}${D(x.s.b)}<span class="f1"><span class="b7 ell" style="display:block">${x.s.n}</span><span class="mu ell" style="display:block">徒歩${x.s.w}分 · ${win(x.o)}${st.plan.shop===x.s.id?' · <b>選択中</b>':''}</span></span>${o.p===0?(x.o.d1?'<span class="d1">+1D</span>':''):`<span><span class="p" style="display:block">${P(x.o)}</span><span class="u">${x.o.d1?'<span class="d1">+1D</span>':''}${x.top&&!st.chain?'<span class="tag">チェーン最安</span>':unit()}</span></span>`}</button>`;
-const none=n=>n.length?`<details><summary>${st.at==='now'?'いま':'この時間に'}料金のない店舗（${n.length}）${I('down')}</summary>${n.map(s=>`<button class="row" data-act="shop" data-v="${s.id}">${D(s.b)}<span class="f1"><span class="b7 ell" style="display:block">${s.n}</span><span class="mu">${why(s)}</span></span></button>`).join('')}</details>`:'';
-const marks=()=>`<details><summary>＊ † +1D の意味${I('down')}</summary><ul class="list"><li>＊ 1名料金の記載なし・2名以上の料金を表示</li><li>† ${TY[st.ty]}の料金がない店舗は、近い区分の料金を表示</li><li>+1D ドリンク1杯の注文が別途必要</li></ul></details>`;
-const empty=()=>`<div class="col g12" style="padding:28px 0;align-items:center;text-align:center"><b>${shown().length?'この時間に使える料金がありません':'条件に合う店舗がありません'}</b>${shown().length?'':`<button class="second" style="flex:none" data-act="reset">絞り込みをリセット</button>`}</div>`;
-const step=(act,v,l,min,max)=>`<span class="step"><button class="ib" data-act="${act}" data-v="-1" aria-label="減らす" ${v<=min?'disabled':''}>${I('minus')}</button><b>${l}</b><button class="ib" data-act="${act}" data-v="1" aria-label="増やす" ${v>=max?'disabled':''}>${I('plus')}</button></span>`;
-const dur=()=>st.plan.bl===1?'30分':`${st.plan.bl/2}時間`;
-const planS=()=>`${st.plan.d===NOWD?'今日':dt(st.plan.d)} ${hm(mins(st.plan.s))}〜 ${st.plan.mode==='free'?'フリータイム':dur()}`;
-const pick=(ty,v,l,ic)=>`<label class="chip">${I(ic)}${l}<input type="${ty}" data-in="${ty}" value="${v}" ${ty==='date'?`min="${NOWD}"`:''} aria-label="${ty==='date'?'日付':'開始'}"></label>`;
-const tys=(act,cur,list=Object.keys(TY),s)=>list.map(t=>chip(act,t,(s?.b==='b'&&t==='st'?'学割':TY[t])+(s&&t===st.ty?'（あなた）':''),cur===t)).join('');
-/* shop card pieces */
-const col=s=>{const h=BR[s.b][2];return st.col&&h.includes(st.col)?st.col:h.includes(st.ty)?st.ty:(SUB[st.ty]||[]).find(c=>h.includes(c))||h[0]};
-const solo=()=>(st.party||(st.n===1?'solo':'group'))==='solo';
-const nowO=s=>{const o=s.p&&pr(s,0,col(s),solo(),false);return o&&{...o,mk:o.mk+(col(s)!==st.ty&&!st.col?'†':'')}};
-const links=s=>`<a class="ib" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(BR[s.b][0]+' '+s.n)}" target="_blank" rel="noopener" aria-label="Googleマップ">${I('place')}</a>${ib('site','ext','店舗ページを開く')}`;
-const special=s=>s.sp?`<div class="warn">${I('warn')}<span>${s.sp}は特別料金です。料金は店頭でご確認ください。</span></div>`:s.np?`<p class="mu">料金表は公式サイトで画像・PDFとして公開されているため、アプリには掲載していません。</p>`:'';
-const cardCtl=s=>s.p?`${s.b==='j'?`<div class="rowx">${seg('party',[['solo','1名'],['group','2名以上']],solo()?'solo':'group','料金表の人数')}</div>`:''}<div class="chips x">${tys('col',col(s),BR[s.b][2],s)}</div>`:'';
-const table=s=>!s.p?'':`<table class="tb"><thead><tr><th></th><th>平日</th><th>休日</th></tr></thead><tbody>${SL.filter(x=>pr(s,x[2],col(s))).map(x=>{const on=run(x,NOW)&&(x[6]==='30'||NOW<=x[5]);const c=h=>{const o=pr(s,x[2],col(s),solo(),h);return yen(o.y)+(o.mk?`<span class="mk">${o.mk}</span>`:'')};return`<tr><td>${x[0]} ${on?'<span class="now">いま</span>':''}<small>${x[1]}${x[6]==='f'?` · 受付〜${hm(x[5])}`:''}</small></td><td class="${on?'on':''}">${c(false)}</td><td>${c(true)}</td></tr>`}).join('')}</tbody></table><p class="mu">円・税込${s.b==='m'?' · ドリンク1杯の注文が別途必要':' · ドリンク飲み放題'} · 休日＝金・土・日・祝・祝前日</p>`;
-const extra=s=>`<div class="chips" style="gap:6px;margin-top:12px">${s.mc.map(m=>`<span class="tag" style="padding:3px 9px">${m}</span>`).join('')}</div>${s.p?`<details><summary>お店からの注意（3）${I('down')}</summary><ul class="list"><li>1名様は追加料金が発生する時間帯がございます。</li><li>土曜日の夕方フリータイムは実施しておりません。</li><li>小学生は学生会員料金の半額でご利用いただけます。</li></ul></details><p class="mu">料金は2026-12-21時点</p>`:''}`;
-const cardFoot=s=>`<div class="foot"><button class="main" data-act="choose" aria-pressed="${st.plan.shop===s.id}">${st.plan.shop===s.id?I('check')+'選択中':'この店にする'}</button>${s.b==='j'||s.b==='k'?`<button class="second" data-act="site">空き状況・予約</button>`:`<button class="second" data-act="site">${I('tel')}電話で確認</button>`}</div>`;
-/* plan pieces */
-const planMode=()=>seg('pmode',[['time','時間で指定'],['free','フリータイム']],st.plan.mode,'利用方法');
-const hint=t=>t?.cheap?`<div class="rowx" style="background:var(--soft);border-radius:var(--radius);padding:8px 8px 8px 14px"><span class="f1" style="font-size:14px"><b>${t.cheap.sl[0]}なら1人${yen(t.cheap.o.y)}円</b><br><span class="mu">${t.cheap.sl[1].split('–')[1]}まで · ${yen(t.per-t.cheap.o.y)}円安い</span></span><button class="chip" style="background:var(--ground)!important" data-act="usefree">切り替える</button></div>`:'';
-const frees=t=>st.plan.mode!=='free'?'':!t?`<p class="mu">店舗を選ぶと、使えるフリータイムが表示されます。</p>`:!t.fr?.length?`<div class="warn">${I('warn')}この開始時刻に使えるフリータイムの掲載がありません。</div>`:t.fr.map(f=>`<button class="chip" style="width:100%;min-height:60px;white-space:normal;${f.late?'opacity:.5':''}" ${f.late?'disabled':''} data-act="free" data-v="${f.sl[0]}" aria-pressed="${t.pick===f}"><span class="f1">${f.sl[0]}<br><span class="mu">${f.sl[1]} · ${f.late?'受付終了':'受付〜'+hm(f.sl[5])}</span></span><span class="num" style="font-size:19px">${P(f.o)}</span></button>`).join('');
-const calc=t=>t&&t.s.p?`<details><summary>計算の内訳${I('down')}</summary><ul class="list">${t.lines.map(l=>`<li>${l[0]}：${yen(l[1].y)}円 × ${l[2]}</li>`).join('')}${t.miss?`<li>掲載のない時間：${t.miss*30}分</li>`:''}<li>目安です。部屋の追加料金などで実際の金額は変わります。</li><li>全員が「${TY[st.ty]}」として計算</li></ul></details>`:'';
-const planFoot=()=>st.plan.shop?`<div class="foot"><button class="main" data-act="cmpplan">${hm(mins(st.plan.s))}の料金で${shown().length}店を比較</button></div>`:`<div class="foot"><button class="main" data-act="cmpplan">${hm(mins(st.plan.s))}に安い店を選ぶ</button></div>`;
-const totalTxt=t=>!t?'':t.none?'料金を確認':t.per==null?'計算できません':`約${yen(t.per*st.n)}円`;
-const planWarn=t=>!t?'':t.none?special(t.s):t.miss?`<div class="warn">${I('warn')}一部の時間帯に料金の掲載がありません。掲載分のみ：1人${yen(t.part)}円</div>`:st.plan.mode==='free'&&!t.pick&&t.fr.length?`<div class="warn">${I('warn')}最終受付を過ぎています。</div>`:'';
+const IC = { search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>', filter: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M10.300 3h3.400l.6 2.600 1.900 1.100 2.500-.8 1.700 3-1.900 1.800v2.200l1.900 1.800-1.700 3-2.500-.8-1.900 1.100-.6 2.600h-3.400l-.6-2.600-1.900-1.100-2.500.8-1.700-3 1.900-1.800v-2.200L3.600 8.900l1.700-3 2.500.8 1.900-1.100z"/>', globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.500 3 14.500 0 18M12 3c-3 3.500-3 14.500 0 18"/>', back: '<path d="m15 5-7 7 7 7"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', place: '<path d="M12 21c-4-5-7-8-7-11.500a7 7 0 0 1 14 0C19 13 16 16 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>', map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>', ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>', tel: '<path d="M5 3h4l2 5-2.500 1.500a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>', loc: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>', down: '<path d="m6 9 6 6 6-6"/>', minus: '<path d="M6 12h12"/>', plus: '<path d="M6 12h12M12 6v12"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', warn: '<path d="M12 4 2.500 20h19zM12 10v4M12 17h.01"/>', check: '<path d="m5 12 5 5 9-10"/>', go: '<path d="m9 5 7 7-7 7"/>' };
+const I = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+const D = (b, s) => `<span class="d${s ? ' s' : ''}${b === 'm' ? ' dkm' : ''}" style="--c:var(--${b})" aria-hidden="true">${BR[b][1]}</span>`;
+const bn = b => t(BR[b][0]);
+const ib = (act, ic, l, c = '', x = '') => `<button class="ib ${c}" data-act="${act}" aria-label="${t(l)}">${I(ic)}${x}</button>`;
+const filterB = () => ib('pop:filter', 'filter', nFilters() ? t('絞り込み（{n}）', { n: nFilters() }) : '絞り込み', nFilters() ? 'on' : '', nFilters() ? `<b class="cnt">${nFilters()}</b>` : '');
+const seg = (act, op, v, l) => `<div class="seg" role="group" aria-label="${t(l)}" style="--n:${op.length};--at:${op.findIndex(o => o[0] === v)}"><i></i>${op.map(o => `<button data-act="${act}" data-v="${o[0]}" aria-pressed="${o[0] === v}">${o[1]}${o[2] ? `<small>${o[2]}</small>` : ''}</button>`).join('')}</div>`;
+const chip = (act, v, l, on) => `<button class="chip" data-act="${act}" data-v="${v}" aria-pressed="${!!on}">${l}</button>`;
+const link = (l, c = 'second', ic = 'ext') => `<button class="${c}" data-act="site">${ic ? I(ic) : ''}${t(l)}</button>`; // a real link in the app
+const nl = n => (n === 1 ? t('1名') : t('{n}名', { n })), who = () => t('{n}名・{type}', { n: st.n, type: t(TY[st.ty]) });
+const warn = (h, x = '') => `<div class="warn">${I('warn')}<span>${h}${x}</span></div>`;
+const step = (act, v, l, min, max, a, b) => `<span class="step"><button class="ib" data-act="${act}" data-v="-1" aria-label="${t(a)}" ${v <= min ? 'disabled' : ''}>${I('minus')}</button><b>${l}</b><button class="ib" data-act="${act}" data-v="1" aria-label="${t(b)}" ${v >= max ? 'disabled' : ''}>${I('plus')}</button></span>`;
+const people = () => step('n', st.n, nl(st.n), 1, 20, '1人減らす', '1人増やす');
+const types = () => `<div class="chips">${Object.keys(TY).map(c => chip('ty', c, t(TY[c]), st.ty === c)).join('')}</div>`;
+const walk = s => (st.loc ? walkText(s.m) : '');
+const dots = a => a.filter(Boolean).join(' · ');
+const lab = (s, c) => (s.b === 'b' && c === 'st' ? t('学割') : t(TY[c]));
+const marks = (list, used) => `<ul class="list">${[list.some(o => o?.mk.includes('＊')) && t('＊1名料金の記載なし・2名以上の料金を表示'), list.some(o => o?.mk.includes('†')) && t('†{me}の料金がない店舗は、{used}の料金を表示', { me: t(TY[st.ty]), used }), list.some(o => o?.d1) && t('+1D：ドリンク1杯の注文が別途必要（1ドリンクオーダー制）')].filter(Boolean).map(x => `<li>${x}</li>`).join('')}</ul>`;
+const subs = () => (SUB[st.ty] || []).map(c => t(TY[c])).join('・');
+const dur = () => (st.plan.bl === 1 ? t('30分') : t('{h}時間', { h: st.plan.bl / 2 }));
+const planShort = () => `${st.plan.d === NOWD ? t('今日') : dateText(st.plan.d)} ${hm(mins(st.plan.s))}〜 ${st.plan.mode === 'free' ? t('フリータイム') : dur()}`;
+const title = () => (st.at === 'now' ? t('いまの最安') : t('{when}の最安', { when: `${dateText(st.plan.d)} ${hm(mins(st.plan.s))}` }));
+const totalTxt = x => (x.none ? t('料金を確認') : x.per == null ? t('計算できません') : t('約{yen}', { yen: yenText(x.per * st.n) }));
+function period(s, d) {
+  const r = a => ({ from: dateText(a[0]), to: dateText(a[1]) });
+  if (inSp(s, d)) return warn(t('{from}〜{to}は特別料金です。料金は店頭でご確認ください。', r(s.sp)));
+  if (!s.lim || d > s.lim[1]) return '';
+  return warn(d >= s.lim[0] ? t('期間限定の料金（{from}〜{to}）です。', r(s.lim)) : t('{from}〜{to}は期間限定の料金です。プランでその日を選ぶと反映されます。', r(s.lim)));
+}
 
 /* ---------- Map ---------- */
-const VX=[60,116,190,330,392,450,520,580,668,716],HY=[40,112,182,262,322,360,452,500,520,600,650,700,770,830,880];
-const svg=`<svg class="w" width="760" height="920" viewBox="0 0 760 920" aria-hidden="true"><g>${[...Array(21)].flatMap((_,i)=>[...Array(23)].map((_,j)=>`<rect class="bl" x="${14+(i-6)*84}" y="${12+(j-6)*84}" width="70" height="68" rx="6"/>`)).join('')}</g><g>${[...Array(20)].map((_,i)=>`<path class="rd" d="M${91+(i-6)*84} -500V1420"/>`).join('')}${[...Array(22)].map((_,i)=>`<path class="rd" d="M-500 ${88+(i-6)*84}H1260"/>`).join('')}</g><path class="wt" d="M-500 372C200 366 420 380 1260 368V404C420 414 200 400 -500 408Z"/><path class="mn" d="M259 -500V1420M-500 550H1260M679 -500V1420M-500 46H1260"/><g><text class="st" x="272" y="74">心斎橋駅</text><text class="st" x="272" y="578">なんば駅</text><text x="40" y="394">道頓堀川</text><text x="238" y="250" style="writing-mode:vertical-rl">御堂筋</text><text x="690" y="250" style="writing-mode:vertical-rl">堺筋</text><text x="30" y="535">千日前通</text></g></svg>`;
-function mapH(kind){const r=rank(),pos={};const vis=shown().filter(s=>!st.chain||s.b===st.chain);const G={};vis.forEach(s=>s.g&&(G[s.g]??=[]).push(s));
-  let h='';const lead=r.r[0]?.s,z=st.view.z,seen=[],room=s=>seen.every(q=>Math.abs(q.x-s.x)*z>78||Math.abs(q.y-s.y)*z>32)&&seen.push(s);Object.entries(G).forEach(([k,g])=>k!==st.open&&seen.push(g[0]));const lab=new Set(r.r.map(x=>x.s).filter(s=>s.g?s.g===st.open:room(s)));const one=(s,x,y,sel)=>{const o=(sel||lab.has(s))&&best(s);return`<button class="pin ${sel?'sel':lead===s?'top':''} ${o?'':'np'}" style="--x:${x};--y:${y}" data-act="shop" data-v="${s.id}" aria-label="${BR[s.b][0]} ${s.n}${o?' '+yen(o.y)+'円':''}"><span>${D(s.b,1)}${o?yen(o.y):''}</span></button>`};
-  for(const s of vis){if(s.id===st.shop||(kind==='dots'))continue;if(s.g){const g=G[s.g];if(st.open!==s.g){if(g[0]!==s)continue;const y=g.map(q=>best(q)?.y).filter(Boolean);h+=`<button class="pin cl ${g.includes(lead)?'top':''}" style="--x:${s.x};--y:${s.y}" data-act="fan" data-v="${s.g}" aria-label="${g.length}店舗"><span><small>${g.length}店</small>${y.length?yen(Math.min(...y))+'〜':''}</span></button>`;continue}
-      const i=g.indexOf(s);h+=one(s,s.x+(i-1)*24,s.y+(i-(g.length-1)/2)*62);continue}h+=one(s,s.x,s.y)}
-  if(kind==='dots'){const put=[],far=(s,w)=>put.every(q=>Math.abs(q.x-s.x)*.36>w||Math.abs(q.y-s.y)*.36>30);const lab=new Set(r.r.filter(x=>far(x.s,72)&&put.push(x.s)).map(x=>x.s));
-    h=vis.map(s=>lab.has(s)?`<span class="pin ${s===lead?'top':''}" style="--x:${s.x};--y:${s.y}"><span>${D(s.b,1)}${yen(best(s).y)}</span></span>`:far(s,44)&&put.push(s)?`<span class="pin" style="--x:${s.x};--y:${s.y}"><b class="dw">${D(s.b,1)}</b></span>`:'').join('')}
-  const sel=S.find(s=>s.id===st.shop);if(sel&&kind!=='dots')h+=one(sel,sel.x,sel.y,1);
-  return`<div class="map" data-map="${kind||''}">${svg}${h}<span class="me" style="--x:250;--y:640"></span><span class="osm">© OpenStreetMap</span></div>`}
-function lay(){document.querySelectorAll('.map').forEach(m=>{const k=m.dataset.map==='dots',v=k?{x:390,y:430,z:.36}:st.view,w=m.clientWidth,h=m.clientHeight;
-  const sheet=app.querySelector('.sheet'),cy=k?h/2:st.look==='a'?(st.scr==='home'?h*.4:h*.3):sheet?Math.max(110,(h-Math.min(sheet.offsetHeight,h*.55)+56)/2):h*.46;
-  const ox=w/2-v.x*v.z,oy=cy-v.y*v.z;m.querySelector('svg.w').style.transform=`translate(${ox}px,${oy}px) scale(${v.z})`;m.querySelectorAll('.pin,.me').forEach(p=>{const c=getComputedStyle(p);p.style.left=ox+c.getPropertyValue('--x')*v.z+'px';p.style.top=oy+c.getPropertyValue('--y')*v.z+'px'})})}
-const areaB=t=>st.area?`<button class="area" style="top:${t}px" data-act="area">このエリアで検索</button>`:'';
+const svg = o => `<svg class="w" width="760" height="920" viewBox="0 0 760 920" aria-hidden="true"><g>${[...Array(21)].flatMap((_, i) => [...Array(23)].map((_, j) => `<rect class="bl" x="${14 + (i - 6) * 84}" y="${12 + (j - 6) * 84}" width="70" height="68" rx="6"/>`)).join('')}</g><g>${[...Array(20)].map((_, i) => `<path class="rd" d="M${91 + (i - 6) * 84} -500V1420"/>`).join('')}${[...Array(22)].map((_, i) => `<path class="rd" d="M-500 ${88 + (i - 6) * 84}H1260"/>`).join('')}</g>${o ? '' : '<path class="wt" d="M-500 372C200 366 420 380 1260 368V404C420 414 200 400 -500 408Z"/>'}<path class="mn" d="M259 -500V1420M-500 550H1260M679 -500V1420M-500 46H1260"/>${o ? '' : '<g><text class="st" x="272" y="74">心斎橋駅</text><text class="st" x="272" y="578">なんば駅</text><text x="40" y="394">道頓堀川</text><text x="238" y="250" style="writing-mode:vertical-rl">御堂筋</text><text x="690" y="250" style="writing-mode:vertical-rl">堺筋</text><text x="30" y="535">千日前通</text></g>'}</svg>`;
+function mapH(tile) {
+  if (st.nomap) return `<div class="map nomap" data-map="x"><span>${I('warn')}${t('地図を読み込めませんでした')}</span></div>`;
+  const { r } = rank(), vis = shown().filter(s => !st.chain || s.b === st.chain), G = {}, z = tile ? .36 : st.view.z, lead = r[0]?.s, seen = [], sel = S.find(s => s.id === st.shop);
+  vis.forEach(s => s.g && (G[s.g] ??= []).push(s));
+  // a price where there is room, cheapest first; otherwise the chain mark
+  const room = (s, w = 78) => seen.every(q => Math.abs(q.x - s.x) * z > w || Math.abs(q.y - s.y) * z > 32) && seen.push(s);
+  if (!tile) Object.entries(G).forEach(([k, g]) => k !== st.open && seen.push(g[0]));
+  const named = new Set(r.map(x => x.s).filter(s => (s.g && !tile ? s.g === st.open : room(s))));
+  const one = (s, x, y, on) => { const o = (on || named.has(s)) && best(s), c = `pin ${on ? 'sel' : lead === s ? 'top' : ''} ${o ? '' : 'np'} ${st.plan.shop === s.id && !on ? 'mine' : ''}`, b = `<span>${D(s.b, 1)}${o ? num(o.y) : ''}</span>`;
+    return tile ? `<span class="${c}" style="--x:${x};--y:${y}">${b}</span>` : `<button class="${c}" style="--x:${x};--y:${y}" data-act="shop" data-v="${s.id}" title="${s.n}" aria-label="${bn(s.b)} ${s.n}${o ? ' ' + yenText(o.y) : ''}">${b}</button>` };
+  let h = '';
+  for (const s of vis) {
+    if (s === sel) continue;
+    if (tile) { if (named.has(s) || room(s, 44)) h += one(s, s.x, s.y); continue }
+    if (!s.g) { h += one(s, s.x, s.y); continue }
+    const g = G[s.g], i = g.indexOf(s);
+    if (st.open === s.g) h += one(s, s.x + (i - 1) * 24, s.y + (i - (g.length - 1) / 2) * 62);
+    else if (!i) { const y = g.map(q => best(q)?.y).filter(Boolean); h += `<button class="pin cl ${g.includes(lead) ? 'top' : ''} ${g.some(q => q.id === st.plan.shop) ? 'mine' : ''}" style="--x:${s.x};--y:${s.y}" data-act="fan" data-v="${s.g}" aria-label="${t('{n}店舗（拡大）', { n: g.length })}"><span><small>${t('{n}店', { n: g.length })}</small>${y.length ? num(Math.min(...y)) + '〜' : ''}</span></button>` }
+  }
+  if (sel && !tile) h += one(sel, sel.x, sel.y, 1);
+  return `<div class="map" data-map="${tile ? 'tile' : ''}">${svg(st.city !== HOME || (sel && sel.city !== HOME))}${h}${st.loc && st.city === HOME && !(sel && sel.city !== HOME) ? '<span class="me" style="--x:250;--y:640"></span>' : ''}${tile ? '' : '<span class="osm">© OpenStreetMap</span>'}</div>`;
+}
+function lay() {
+  document.querySelectorAll('.map:not(.nomap)').forEach(m => {
+    const k = m.dataset.map === 'tile', v = k ? { x: 390, y: 430, z: .36 } : st.view, w = m.clientWidth, h = m.clientHeight, sheet = m.parentElement.querySelector('.sheet');
+    const ox = w / 2 - v.x * v.z, oy = (k ? h / 2 : sheet ? Math.max(110, (h - Math.min(sheet.offsetHeight, h * .55) + 56) / 2) : h * .5) - v.y * v.z;
+    m.querySelector('svg.w').style.transform = `translate(${ox}px,${oy}px) scale(${v.z})`;
+    m.querySelectorAll('.pin,.me').forEach(p => { p.style.left = ox + p.style.getPropertyValue('--x') * v.z + 'px'; p.style.top = oy + p.style.getPropertyValue('--y') * v.z + 'px' });
+  });
+}
+const areaB = c => (st.area ? `<button class="area" style="${c}" data-act="area">${t('このエリアで検索')}</button>` : '');
 
-/* ---------- Look 2: tile board ---------- */
-function B(){const s=S.find(x=>x.id===st.shop),t=total();const c30=rank('30',null).full,cf=rank('free',null).full,x=c30[0],f=cf[0];
-  const board=`<div class="top"><h1>なんば・心斎橋</h1>${ib('pop:search','search','店舗を検索')}${ib('pop:filter','filter','絞り込み')}${ib('pop:set','gear','設定')}</div>
-  <div class="board"><button class="tile deep" style="grid-row:1;grid-column:1/-1" data-act="go30"><b>${title()} · 30分</b>${x?`<span class="rowx" style="margin:auto 0 2px;align-items:flex-end"><span class="huge">${P(x.o,1)}</span><span class="run">${c30.slice(1,3).map((q,i)=>`<span><span class="mu">${i+2}</span><span class="ell f1">${q.s.n}</span><b>${yen(q.o.y)}</b></span>`).join('')}</span></span><span class="rowx">${D(x.s.b,1)}<b class="ell">${x.s.n}</b><span class="mu">徒歩${x.s.w}分</span>${x.o.d1?'<span class="d1">+1D</span>':''}</span>`:'<span class="mu">料金なし</span>'}</button><button class="chip whoc" data-act="pop:who" aria-label="だれと：${who()}">${who()}${I('down')}</button>
-  <button class="tile" style="grid-column:1/-1;padding:0!important" data-act="gomap" aria-label="地図">${mapH('dots')}<span class="chip" style="position:absolute;left:8px;bottom:8px;background:var(--surface)!important;min-height:36px">${I('map')}地図 ${shown().length}店</span></button>
-  <button class="tile" style="grid-column:span 2" data-act="gofree"><span class="rowx"><b class="f1">フリータイム</b>${I('go')}</span>${f?`<span class="mid" style="margin-top:auto">${P(f.o,1)}</span><b class="ell">${f.s.n}</b><span class="mu">${f.o.sl[1].split('–')[1]}まで · 徒歩${f.s.w}分</span>`:'<span class="mu">いまの料金なし</span>'}</button>
-  <button class="tile" style="grid-column:span 2" data-act="plan"><span class="rowx"><b class="f1">プラン</b>${I('go')}</span><span class="mid" style="margin-top:auto;font-size:${t?24:18}px;white-space:normal">${t?totalTxt(t):planS().replace(' ','<br>')}</span><span class="mu ell">${t?t.s.n+' · '+planS():'店を選ぶと合計が出ます'}</span></button>
-  ${Object.keys(BR).map(b=>{const m=c30.filter(y=>y.s.b===b);return`<button class="tile ch" style="--c:var(--${b})" data-act="gochain" data-v="${b}" aria-label="${BR[b][0]}">${D(b)}<b class="num" style="font-size:17px">${m.length?yen(m[0].o.y)+'〜':'–'}</b><span class="mu" style="font-size:12px">${shown().filter(y=>y.b===b).length}店</span></button>`}).join('')}</div>`;
-  if(st.scr==='home')return board;let p='';const hd=(h,x='')=>`<div class="top" style="padding-left:6px">${ib('back','back','戻る')}<h1 class="ell" style="font-size:18px">${h}</h1>${x}</div>`;
-  if(st.scr==='list'){const{r,none:nn}=rank();p=`<div class="top" style="padding-left:6px">${ib('back','back','戻る')}<button class="ttl" data-act="pop:who"><h1 class="ell">${title()}</h1><span class="mu rowx" style="gap:3px">${who()}${I('down')}</span></button>${ib('pop:filter','filter','絞り込み')}</div><div class="pad rowx" style="padding-bottom:8px"><div style="flex:.85;display:flex">${segAt()}</div><div style="flex:1.15;display:flex">${segMode()}</div></div>
-    <div class="stage">${mapH()}<div class="over">${chains()}</div>${areaB(62)}<div class="col g8 zoom">${ib('zin','plus','拡大','fab')}${ib('zout','minus','縮小','fab')}${ib('loc','loc','現在地','fab')}</div><div class="sheet"><button class="grip" data-act="grip" aria-label="一覧の大きさを変える"></button><div class="scroll" data-keep="list" style="padding-inline:14px"><div class="card">${r.length?r.map((y,i)=>row(y,i)).join(''):empty()}</div>${none(nn)}${marks()}</div></div></div>`}
-  if(st.scr==='shop'){const o=nowO(s),fr=s.p&&free(s,NOW,false).find(q=>!q.late);p=`<div class="strip">${mapH()}<div class="ov">${ib('back','back','戻る','fab')}<span class="f1"></span>${links(s).replaceAll('class="ib "','class="ib fab"').replace('class="ib"','class="ib fab"')}</div></div><div class="scroll pad col g12" style="padding-top:12px" data-keep="shop${s.id}"><div><span class="mu rowx" style="gap:5px">${D(s.b,1)}${BR[s.b][0]} · 徒歩${s.w}分 · 24時間営業</span><h2 style="font-size:20px;font-weight:900;line-height:1.3">${s.n}</h2></div>${special(s)}${s.p?`<div class="two"><div class="tile deep"><b>いま 30分</b><span class="mid" style="font-size:34px">${P(o,1)}</span><span class="mu">夜 30分 · 平日 ${o.d1?'<span class="d1">+1D</span>':''}</span></div><div class="tile"><b>いまフリー</b>${fr?`<span class="mid" style="font-size:34px">${P(pr(s,fr.sl[2],col(s),solo()),1)}</span><span class="mu">${fr.sl[1].split('–')[1]}まで</span>`:'<span class="mu" style="margin:auto 0">受付できるものなし</span>'}</div></div>`:''}${cardCtl(s)}<div class="card" style="padding-block:10px">${table(s)}${extra(s)}</div></div>${cardFoot(s)}`}
-  if(st.scr==='plan'){const q=st.plan;p=hd('プラン',`<button class="chip" data-act="nowp">今に戻す</button>`)+`<div class="scroll pad col g12" data-keep="plan"><div class="tile deep" style="flex:none">${t?`<button class="rowx" style="min-height:44px;flex:none;margin-top:-6px;position:relative;z-index:1;font-weight:700" data-act="shop" data-v="${t.s.id}">${D(t.s.b,1)}<span class="ell">${t.s.n}</span>${I('go')}</button><span class="huge" style="font-size:${t.per==null?30:52}px">${t.per!=null?`<small>約</small>${yen(t.per*st.n)}<small>円</small>`:totalTxt(t)}</span>${t.per!=null?`<span class="mu">1人 ${yen(t.per)}円 × ${st.n}名</span>`:''}`:`<b style="font-size:22px">店が未選択です</b><span class="mu">選ぶと合計が出ます</span>`}</div>${planWarn(t)}${hint(t)}${planMode()}<div class="two when"><div class="tile"><b>いつ</b><div class="col g8" style="margin-top:6px;align-items:flex-start">${pick('date',q.d,dt(q.d),'clock')}${pick('time',q.s,hm(mins(q.s)),'clock')}</div></div><div class="tile"><b>${q.mode==='time'?'長さ・人数':'人数'}</b><div class="col g8" style="margin-top:6px">${q.mode==='time'?step('bl',q.bl,dur(),1,24):''}${step('n',st.n,st.n+'名',1,20)}</div></div></div>${frees(t)}<div class="chips">${tys('ty',st.ty)}</div>${calc(t)}</div>${planFoot()}`}
-  return board+`<div class="page ${st.go?'go':''}">${p}</div>`}
+/* ---------- Screens ---------- */
+const head = (h, x = '') => `<div class="top" style="padding-left:6px">${ib('back', 'back', '戻る')}<h1 class="ell" style="font-size:18px">${h}</h1>${x}</div>`;
+function home() {
+  const c30 = rank('30', null).full, f = rank('free', null).full[0], x = c30[0], T = total(), all = shown();
+  const noShop = !all.length ? (nFilters() ? [t('条件に合う店舗がありません。'), 'pop:filter', ''] : [t('この範囲に店舗がありません'), 'gomap', t('地図を動かして「このエリアで検索」を押してください。')]) : null;
+  return `<div class="top"><h1 class="ell">${st.city}</h1>${ib('pop:search', 'search', '店舗を検索')}${filterB()}${ib('pop:set', 'gear', '設定')}</div>
+  <div class="board"><button class="tile deep" style="grid-row:1;grid-column:1/-1" data-act="${noShop ? noShop[1] : 'go30'}"><b>${t('いま最安')}</b>${x ? `<span class="rowx" style="margin:auto 0 2px;align-items:flex-end"><span class="huge">${P(x.o, 1)}<small class="per">${t('/30分')}</small></span><span class="run">${c30.slice(1, 3).map((q, i) => `<span><span class="mu">${i + 2}</span><span class="ell f1">${q.s.n}</span><b>${num(q.o.y)}</b></span>`).join('')}</span></span><span class="rowx">${D(x.s.b, 1)}<b class="ell">${x.s.n}</b><span class="mu ns">${dots([walk(x.s), `<span class="u30">${t('/30分')}</span>`])}</span>${x.o.d1 ? '<span class="d1">+1D</span>' : ''}</span>` : `<span class="col" style="margin-top:auto;gap:4px"><b style="font-size:18px;white-space:normal">${noShop ? noShop[0] : t('いま使えるこのプランの料金がありません。')}</b><span class="mu" style="white-space:normal">${noShop?.[2] || ''}</span></span>`}</button><button class="chip whoc" data-act="pop:who" aria-label="${t('人数と区分を変更')}"><span class="ell">${who()}</span>${I('down')}</button>
+  <button class="tile" style="grid-column:1/-1;padding:0!important" data-act="gomap" aria-label="${t('地図')}">${mapH(1)}<span class="chip" style="position:absolute;left:8px;bottom:8px;background:var(--surface)!important;min-height:36px">${I('map')}${t('地図 {n}店', { n: all.length })}</span></button>
+  <button class="tile" style="grid-column:span 2" data-act="gofree"><span class="rowx"><b class="f1">${t('フリータイム')}</b>${I('go')}</span>${f ? `<span class="mid" style="margin-top:auto">${P(f.o, 1)}</span><b class="ell">${f.s.n}</b><span class="mu ell">${dots([t('〜{time}', { time: until(f.o.sl) }), walk(f.s)])}</span>` : `<span class="mu" style="margin-top:auto">${t('受付できるものなし')}</span>`}</button>
+  <button class="tile" style="grid-column:span 2" data-act="plan" aria-label="${t('プランを開く')}"><span class="rowx"><b class="f1">${t('プラン')}</b>${I('go')}</span><span class="mid" style="margin-top:auto;font-size:${T ? 23 : 18}px;white-space:normal">${T ? totalTxt(T) : planShort().replace(' ', ' <br>')}</span><span class="mu ell">${T ? T.s.n : t('店を選ぶと合計が出ます')}</span>${T ? `<span class="mu ell">${planShort()}</span>` : ''}</button>
+  ${Object.keys(BR).map(b => { const m = c30.filter(y => y.s.b === b), n = all.filter(y => y.b === b).length; return `<button class="tile ch" style="--c:var(--${b})" data-act="gochain" data-v="${b}" aria-label="${bn(b)}" ${n ? '' : 'disabled'}>${D(b)}<b class="num" style="font-size:17px">${m.length ? num(m[0].o.y) + '〜' : '–'}</b><span class="mu" style="font-size:12px">${t('{n}店', { n })}</span></button>` }).join('')}</div>`;
+}
+const row = (x, i) => { const o = x.o; return `<button class="row" data-act="shop" data-v="${x.s.id}"><span class="rk">${i + 1}</span>${D(x.s.b)}<span class="f1"><span class="b7 ell" style="display:block">${x.s.n}</span><span class="mu two2">${dots([walk(x.s), `${trWords(o.sl[0])} ${t('〜{time}', { time: until(o.sl) })}`, st.mode === 'free' && t('受付〜{time}', { time: hm(o.sl[5]) })].map(q => q && `<span class="ns">${q}</span>`))}</span></span><span><span class="p" style="display:block">${P(o)}</span><span class="u">${o.d1 ? '<span class="d1">+1D</span>' : ''}${st.plan.shop === x.s.id ? `<span class="tag pick">${t('選択中')}</span>` : ''}${x.top && !st.chain ? `<span class="tag">${t('チェーン最安')}</span>` : t(st.mode === '30' ? '/30分' : '/人')}</span></span></button>` };
+function list() {
+  const { r, none, full } = rank(), other = m => t('{n}店', { n: rank(m, null).full.length });
+  const chains = `<div class="chips x">${chip('chain', '', `${t('全て')} ${full.length}`, !st.chain)}${Object.keys(BR).filter(b => full.some(x => x.s.b === b)).map(b => chip('chain', b, `${D(b, 1)}${bn(b)} ${full.filter(x => x.s.b === b).length}`, st.chain === b)).join('')}</div>`;
+  const any = shown().length, body = r.length ? r.map(row).join('') : `<div class="empty"><b>${any ? t(st.at === 'now' ? 'いま使えるこのプランの料金がありません。' : 'この時間に使えるこのプランの料金がありません。') : nFilters() ? t('条件に合う店舗がありません。') : t('この範囲に店舗がありません')}</b>${!any && nFilters() ? `<button class="second" style="flex:none" data-act="reset">${t('リセット')}</button>` : any ? '' : `<span class="mu">${t('地図を動かして「このエリアで検索」を押してください。')}</span>`}</div>`;
+  return `<div class="top" style="padding-left:6px">${ib('back', 'back', '戻る')}<button class="ttl" data-act="pop:who"><h1 class="ell">${title()}</h1><span class="mu rowx" style="gap:3px">${who()}${I('down')}</span></button>${ib('plan', 'clock', 'プランを開く')}${filterB()}</div>
+  <div class="pad rowx segs">${seg('at', [['now', t('いま'), hm(NOW)], ['plan', t('プラン'), hm(mins(st.plan.s))]], st.at, 'いつの料金')}${seg('mode', [['30', t('30分'), other('30')], ['free', t('フリータイム'), other('free')]], st.mode, '利用方法')}</div>
+  <div class="stage">${mapH()}<div class="over">${chains}</div>${st.nomap ? '' : `${areaB('top:62px')}<div class="col g8 zoom">${ib('zin', 'plus', '拡大', 'fab')}${ib('zout', 'minus', '縮小', 'fab')}${ib('loc', 'loc', '現在地', 'fab')}</div>`}
+  <div class="sheet"><div class="ghead"><span class="mu">${t('1人あたり（円・税込）')}</span><button class="grip" data-act="grip" aria-label="${t('シートの大きさを変える')}"></button>${ib('pop:marks', 'info', '料金の見方')}</div><div class="scroll" data-keep="list" style="padding-inline:14px"><div class="card">${body}</div>
+  ${none.length ? `<details ${st.none ? 'open' : ''}><summary>${t(st.at === 'now' ? 'いま料金のない店舗（{n}）' : 'この時間に料金のない店舗（{n}）', { n: none.length })}${I('down')}</summary><div class="card">${none.map(s => `<button class="row" data-act="shop" data-v="${s.id}">${D(s.b)}<span class="f1"><span class="b7 ell" style="display:block">${s.n}</span><span class="mu">${why(s)}</span></span></button>`).join('')}</div></details>` : ''}</div></div></div>`;
+}
+function shop() {
+  const s = S.find(x => x.id === st.shop), has = BR[s.b][2], mine = has.includes(st.ty) ? st.ty : (SUB[st.ty] || []).find(c => has.includes(c)), col = st.col && has.includes(st.col) ? st.col : mine || has[0];
+  const solo = s.b === 'j' ? (st.party || (st.n === 1 ? 'solo' : 'group')) === 'solo' : st.n === 1, ok = priced(s), sub = col === mine && mine !== st.ty;
+  const q = (k, h) => { const o = pr(s, k, col, solo, h); return o && { ...o, mk: o.mk + (sub ? '†' : '') } };
+  const sl = SL.find(x => x[6] === '30' && run(x, NOW)), o = ok && q(sl[2], hol(NOWD)), fr = ok && free(s, NOW, hol(NOWD)).find(f => !f.late), long = s.hours?.length > 24, chosen = st.plan.shop === s.id;
+  const hours = s.hours || t('24時間営業'), days = dayText('fri+sat+sun+hol+eve');
+  const cell = (k, h) => { const c = q(k, h); return s.tx === k ? '-' : c ? num(c.y) + mk(c) : '' };
+  const rows = SL.filter(x => q(x[2]) || s.tx === x[2]).map(x => { const on = run(x, NOW) && (x[6] === '30' || NOW <= x[5]) && s.tx !== x[2];
+    const last = x[6] !== 'f' ? '' : ` · ${t('受付〜{time}', { time: s.le2 ? `${hm(x[5])}（${t('平日')}）・${hm(x[5] - 60)}（${t('休日')}）` : hm(x[5]) })}`;
+    return `<tr><td>${trWords(x[0])} ${on ? `<span class="now">${t('いま')}</span>` : ''}<small>${x[1]}${last}</small></td><td class="${on ? 'on' : ''}">${cell(x[2])}</td><td>${s.byDate ? '' : cell(x[2], true)}</td></tr>${s.third && x[6] === '30' ? `<tr class="sub"><td><small>${dayText('sun+hol')}</small></td><td></td><td>${num(q(x[2], true).y - 40)}${mk(q(x[2], true))}</td></tr>` : ''}` }).join('');
+  const notes = ['1名様は追加料金が発生する時間帯がございます。', '土曜日の夕方フリータイムは実施しておりません。', `${trWords('夜フリータイム')}（18:00–23:00）：${t('公式の表記')}「夜フリータイム（ソフトドリンク飲み放題）」`];
+  const old = s.man && Math.floor((Date.parse(NOWD) - Date.parse(s.man)) / 864e5);
+  const official = link('公式サイトで料金を見る');
+  return `<div class="strip">${mapH()}<div class="ov">${ib('back', 'back', '戻る', 'fab')}<span class="f1"></span><a class="ib fab" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(BR[s.b][0] + ' ' + s.n)}" target="_blank" rel="noopener" aria-label="${t('Googleマップ')}">${I('place')}</a>${ib('site', 'ext', '店舗ページを開く', 'fab')}</div>${st.nomap ? '' : areaB('bottom:8px')}</div>
+  <div class="scroll pad col g12" style="padding-top:12px" data-keep="shop${s.id}"><div><span class="mu rowx" style="gap:5px">${D(s.b, 1)}${dots([bn(s.b), walk(s), !long && hours])}</span><h2 style="font-size:20px;font-weight:900;line-height:1.3">${s.n}</h2>${long ? `<button class="hours mu" data-act="hours" aria-expanded="${st.hoursOpen}"><span class="${st.hoursOpen ? '' : 'ell'}">${hours}</span>${I('down')}</button>` : ''}</div>
+  ${period(s, NOWD)}${!s.p && !s.nt ? `<p class="mu">${t(s.err ? 'この店舗の料金表はアプリで読み取れないため掲載していません。' : 'この店舗の料金表は公式サイトで画像・PDFとして公開されているため、アプリには掲載していません。')}</p>${official}` : ''}
+  ${ok ? `<div class="two"><div class="tile deep"><b>${t('いま 30分')}</b>${o ? `<span class="mid" style="font-size:34px">${P(o, 1)}</span><span class="mu">${trWords(sl[0])} · ${s.byDate ? dateText(NOWD) : t(hol(NOWD) ? '休日' : '平日')} ${o.d1 ? '<span class="d1">+1D</span>' : ''}</span>` : `<span class="mu" style="margin:auto 0">${t('いまの時間帯の30分料金は掲載されていません')}</span>`}</div><div class="tile"><b>${t('いまフリー')}</b>${fr && q(fr.sl[2]) ? `<span class="mid" style="font-size:34px">${P(q(fr.sl[2]), 1)}</span><span class="mu">${t('〜{time}', { time: until(fr.sl) })}</span>` : `<span class="mu" style="margin:auto 0">${t('受付できるものなし')}</span>`}</div></div>
+  ${s.b === 'j' ? `<div class="rowx">${seg('party', [['solo', t('1名')], ['group', t('2名以上')]], solo ? 'solo' : 'group', '料金表の人数')}</div>` : ''}<div class="chips" role="group" aria-label="${t('区分')}">${has.map(c => chip('col', c, lab(s, c) + (c === mine && sub ? '†' : '') + (c === st.ty ? t('（あなた）') : ''), col === c)).join('')}</div>
+  <div class="card" style="padding-block:10px"><table class="tb"><thead><tr><th></th><th>${s.byDate ? dateText(NOWD) : t('平日')}</th><th>${s.byDate ? '' : t('休日')}</th></tr></thead><tbody>${rows}</tbody></table><p class="mu">${dots([t('料金（円・税込）'), s.b !== 'm' && t('ドリンク飲み放題')])}${s.byDate ? '' : `<br>${t('休日')}${getLang() === 'en' ? ' = ' : '＝'}${days}`}</p>${marks([q(1), q(2)], mine ? t(TY[mine]) : '')}</div>` : s.nt ? warn(t('今日の料金は掲載されていません。')) : ''}
+  <div class="chips" style="gap:6px">${s.mc.map(m => `<span class="tag" style="padding:3px 9px">${m}</span>`).join('')}</div>
+  ${ok ? `<div><details><summary>${t('お店からの注意（{n}）', { n: notes.length })}${I('down')}</summary><ul class="list">${notes.map(n => `<li>${n}</li>`).join('')}</ul></details><p class="mu">${s.man ? t('公式の料金表から手入力 · {date}確認', { date: s.man }) : t('料金は{date}時点 · 最終確認 {checked}', { date: '2026-12-21', checked: '2026-12-21' })}</p>${s.man ? `<button class="tx" data-act="site">${t('料金表を開く')}${I('ext')}</button>` : ''}${old > 90 ? warn(t('確認から{days}日経っています。最新の料金は公式の料金表でご確認ください。', { days: old })) : ''}</div>` : ''}</div>
+  <div class="foot"><button class="main" data-act="choose" aria-pressed="${chosen}">${chosen ? I('check') + t('選択中') : t('この店にする')}</button>${s.noTel ? '' : s.b === 'j' || s.b === 'k' ? link('空き状況・予約', 'second', '') : link('電話で空き確認', 'second', 'tel')}</div>`;
+}
+function plan() {
+  const p = st.plan, T = total(), en = getLang() === 'en';
+  const pick = (ty, v, l) => `<label class="chip">${I('clock')}${l}<input type="${ty}" data-in="${ty}" value="${v}" ${ty === 'date' ? `min="${NOWD}"` : ''} aria-label="${t(ty === 'date' ? '日付' : '開始')}"></label>`;
+  const w = !T ? '' : period(T.s, p.d) + (T.none ? (inSp(T.s, p.d) ? '' : warn(t(T.s.err ? 'この店舗の料金表はアプリで読み取れないため掲載していません。' : T.s.nt ? '今日の料金は掲載されていません。' : 'この店舗の料金はアプリに掲載していません（公式サイトの料金表が画像・PDFのため）。'))) + link('公式サイトで料金を見る') : T.miss ? warn(t('一部の時間帯に料金の掲載がありません。掲載分のみ：1人 {yen}', { yen: yenText(T.part) })) : p.mode === 'free' && !T.pick && T.fr.length ? warn(t('この開始時刻から使えるフリータイムがありません（最終受付を過ぎています）。')) : '');
+  const hint = T?.cheap ? `<div class="rowx hint"><span class="f1"><b>${t('{name}なら1人{yen}', { name: trWords(T.cheap.sl[0]), yen: yenText(T.cheap.o.y) })}</b><br><span class="mu">${dots([t('〜{time}', { time: until(T.cheap.sl) }), t('1人{yen}安い', { yen: yenText(T.per - T.cheap.o.y) })])}</span></span><button class="chip" style="background:var(--surface)!important" data-act="usefree">${t('切り替える')}</button></div>` : '';
+  const frees = p.mode !== 'free' || T?.none ? '' : !T ? `<p class="mu">${t('店舗を選ぶと、使えるフリータイムが表示されます。')}</p>` : !T.fr.length ? warn(t('この開始時刻に使えるフリータイムの掲載がありません。')) : T.fr.map(f => `<button class="chip fr" ${f.late ? 'disabled' : ''} data-act="free" data-v="${f.sl[0]}" aria-pressed="${T.pick === f}"><span class="f1">${trWords(f.sl[0])}<br><span class="mu">${f.sl[1]} · ${t('最終受付 {time}', { time: hm(f.sl[5]) })}${f.late ? ` · ${t('受付終了')}` : ''}${f.sl[2] === 3 ? '<br>※土曜は実施なし' : ''}</span></span><span style="text-align:right"><b class="num" style="font-size:19px">${P(f.o)}</b><br><span class="mu">${t('/人')}</span></span></button>`).join('');
+  return head(t('プラン'), `<button class="chip" data-act="nowp">${t('今に戻す')}</button>`) + `<div class="scroll pad col g12" data-keep="plan"><div class="tile deep" style="flex:none">${T ? `<div class="rowx"><button class="rowx f1 pshop" data-act="shop" data-v="${T.s.id}">${D(T.s.b, 1)}<span class="ell">${T.s.n}</span>${I('go')}</button><button class="ib" style="margin:-6px -10px 0 0" data-act="unpick" aria-label="${t('店舗の選択を解除')}">${I('x')}</button></div><span class="huge" style="font-size:${T.per == null ? 28 : 50}px">${T.per != null ? (en ? `<small>~</small>${big(T.per * st.n)}` : `<small>約</small>${big(T.per * st.n)}`) : totalTxt(T)}</span><span class="mu">${dots([T.per != null && t('1人 {yen} × {n}名', { yen: yenText(T.per), n: st.n }), t(TY[st.ty]), walk(T.s)])}</span>` : `<b style="font-size:21px;white-space:normal">${planShort()}</b><span class="mu">${t('店を選ぶと合計が出ます')}</span>`}</div>${w}${hint}<div class="rowx">${seg('pmode', [['time', t('時間で指定')], ['free', t('フリータイム')]], p.mode, '利用方法')}</div>
+  <div class="two when"><div class="tile"><b>${t('いつ')}</b><div class="col g8" style="margin-top:6px;align-items:flex-start">${pick('date', p.d, dateText(p.d))}${pick('time', p.s, hm(mins(p.s)))}</div></div><div class="tile"><b>${t(p.mode === 'time' ? '長さ・人数' : '人数')}</b><div class="col g8" style="margin-top:6px">${p.mode === 'time' ? step('bl', p.bl, dur(), 1, 24, '30分減らす', '30分増やす') : ''}${people()}</div></div></div>${frees}<div><div class="lbl" style="margin-bottom:6px">${t('区分')}</div>${types()}</div>
+  ${T && !T.none ? `<details><summary>${t('計算の内訳')}${I('down')}</summary><ul class="list">${T.lines.map(l => `<li>${l}</li>`).join('')}<li>${t('目安です。部屋の追加料金・有料ドリンクコース・時間帯をまたぐ際の扱いなどで実際の金額は変わります。')}</li><li>${t('全員が「{type}」として計算。料金は{date}時点', { type: t(TY[st.ty]), date: '2026-12-21' })}</li></ul>${marks([pr(T.s, 1)], subs())}</details>` : ''}</div>
+  <div class="foot"><button class="main" data-act="cmpplan">${T ? t('このプランの時間で比較（{time}）', { time: hm(mins(p.s)) }) : t('{time}に安い店を選ぶ', { time: hm(mins(p.s)) })}</button></div>`;
+}
+const skeleton = () => `<div class="top"><i class="sk" style="width:150px;height:24px"></i></div><div class="board">${['grid-column:1/-1', 'grid-column:1/-1', 'grid-column:span 2', 'grid-column:span 2', '', '', '', ''].map(c => `<i class="sk" style="${c};border-radius:var(--radius)"></i>`).join('')}</div>`;
+const failed = () => `<div class="fail">${I('warn')}<h1>${t('データを読み込めませんでした')}</h1><p class="mu">${t('通信を確認して、もう一度お試しください。')}</p><button class="main" style="flex:none" data-act="retry">${t('もう一度読み込む')}</button></div>`;
+function screen() {
+  if (st.state === 'load') return skeleton(); if (st.state === 'fail') return failed();
+  atNow = true; const b = st.scr === 'home' || !st.wide ? home() : ''; atNow = false;
+  const page = st.scr === 'home' ? '' : { list, shop, plan }[st.scr](), left = st.scr === 'home' ? b : b + `<div class="page ${st.go ? 'go' : ''}">${page}</div>`;
+  return st.wide ? `<div class="wl">${left}</div><div class="wr">${mapH()}${areaB('top:12px')}<div class="col g8 zoom" style="top:12px">${ib('zin', 'plus', '拡大', 'fab')}${ib('zout', 'minus', '縮小', 'fab')}${ib('loc', 'loc', '現在地', 'fab')}</div></div>` : left;
+}
 
-/* ---------- Small sheets, shared ---------- */
-function pop(){const k=st.pop;if(!k)return'';let h,b,f='',full='';
-  if(k==='who'){h='だれと行く？';b=`<div class="rowx"><span class="lbl f1">人数</span>${step('n',st.n,st.n+'名',1,20)}</div><p class="mu">1名は1名料金、2名以上はグループ料金で計算</p><div class="lbl">区分</div><div class="chips">${tys('ty',st.ty)}</div>${st.look==='c'?`<button class="second" style="width:100%" data-act="pop:lang">${I('globe')}言語</button>`:''}`}
-  if(k==='set'){h='設定';b=`<div class="lbl rowx" style="gap:6px">${I('globe')}言語 · Language</div><div class="chips">${chip('lang','ja','日本語',1)}${chip('lang','en','English')}${chip('lang','zh','繁體中文')}</div><div class="lbl" style="margin-top:12px">テーマの色</div><div class="chips">${Object.entries(TH).map(([k,[n,hu,c]])=>chip('theme',k,`<i class="sw" style="--hue:${hu};--chr:${c}"></i>${n}`,st.theme===k)).join('')}</div>`}
-  if(k==='filter'){h='絞り込み';b=`<div class="lbl">ブランド</div><div class="chips">${Object.keys(BR).map(q=>chip('fb',q,D(q,1)+BR[q][0]+' '+S.filter(s=>s.b===q).length,st.fb.includes(q))).join('')}</div><div class="lbl">機種</div><div class="chips">${['DAM','JOYSOUND'].map(q=>chip('fm',q,q+'系すべて',st.fm.includes(q))).join('')}</div><div class="lbl">上限料金 <span class="mu" style="font-weight:500">いまの30分・${who()}</span></div><div class="chips">${[0,200,300,500].map(q=>chip('cap',q,q?q+'円以下':'指定なし',(st.cap||0)===q)).join('')}</div>`;f=`<div class="foot"><button class="second" data-act="reset">リセット</button><button class="main" data-act="close" ${shown().length?'':'disabled style="opacity:.45"'}>${shown().length}店を表示</button></div>`}
-  if(k==='search'){full='full';h='店舗を検索';b=`<label class="inp">${I('search')}<input id="q" type="search" placeholder="店名・地名・チェーン名" value="${st.q.replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`)}" aria-label="店舗を検索" autocomplete="off"></label><div id="hits">${hits()}</div>`}
-  return`<div class="veil" data-act="close"></div><section class="pop ${full}" role="dialog" aria-label="${h}"><header><h2>${h}</h2>${ib('close','x','閉じる')}</header><div class="scroll pad col g12" style="padding-bottom:20px">${b}</div>${f}</section>`}
-const hits=()=>{const q=st.q.normalize('NFKC').toLowerCase().trim();const h=S.filter(s=>q?(s.n+BR[s.b][0]).normalize('NFKC').toLowerCase().includes(q):st.look!==''&&s.w<5);return(q?'':'<p class="lbl" style="margin-top:4px">近くの店舗</p>')+(h.length?h.map(s=>`<button class="row" data-act="shop" data-v="${s.id}">${D(s.b)}<span class="f1"><b class="ell" style="display:block">${s.n}</b><span class="mu">${BR[s.b][0]} · 大阪市中央区 · 徒歩${s.w}分</span></span>${I('go')}</button>`).join(''):'<p class="mu">見つかりませんでした。漢字の地名や住所の一部（例：梅田、中央区）でも探せます</p>')};
+/* ---------- Small sheets ---------- */
+const langs = () => `<div class="lbl rowx" style="gap:6px">${I('globe')}${t('言語')}${getLang() === 'en' ? '' : ' · Language'}</div><div class="chips">${Object.entries(LANGS).map(([k, v]) => chip('lang', k, v, getLang() === k)).join('')}</div>`;
+const whoB = () => `<div class="rowx"><span class="lbl f1">${t('人数')}</span>${people()}</div><p class="mu">${t('1名は1名料金、2名以上はグループ料金で計算')}</p><div class="lbl">${t('区分')}</div>${types()}`;
+const fold = s => s.normalize('NFKC').toLowerCase().replace(/\s+/g, '').replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+function hits() {
+  const w = st.q.split(/\s+/).map(fold).filter(Boolean);
+  const r = s => `<button class="row" data-act="shop" data-v="${s.id}">${D(s.b)}<span class="f1"><b class="ell" style="display:block">${s.n}</b><span class="mu">${dots([bn(s.b), s.city, walk(s)])}</span></span>${I('go')}</button>`;
+  if (!w.length) return `<p class="mu">${t('全国{n}店舗から探せます', { n: num(TOTAL) })}</p>${st.loc ? `<p class="lbl" style="margin-top:12px">${t('近くの店舗')}</p>${S.filter(s => s.city === HOME).sort((a, b) => a.m - b.m).slice(0, 6).map(r).join('')}` : ''}`;
+  const f = S.map(s => { const n = fold(s.n + BR[s.b][0] + bn(s.b)), a = n + fold(s.city); return w.every(x => a.includes(x)) && { s, k: w.every(x => n.includes(x)) ? 0 : 1 } }).filter(Boolean).sort((a, b) => a.k - b.k || a.s.m - b.s.m);
+  return f.length ? f.slice(0, 30).map(x => r(x.s)).join('') + (f.length > 30 ? `<p class="mu" style="padding:10px 0">${t('ほか{n}店舗。もう少し詳しく入力してください', { n: f.length - 30 })}</p>` : '') : `<p class="mu">${t('見つかりませんでした。漢字の地名や住所の一部（例：梅田、中央区）でも探せます')}</p>`;
+}
+function pop() {
+  const k = st.pop; if (!k) return ''; let h, b, f = '', full = '';
+  if (k === 'who') { h = t('だれと行く？'); b = whoB() + `<p class="mu">${t('この端末に保存されます')}</p>` }
+  if (k === 'first') { h = 'K-map'; b = langs() + `<div class="lbl" style="font-size:19px;margin-top:14px">${t('だれと行く？')}</div>` + whoB() + `<p class="mu">${t('あとから変更できます')}</p>`; f = `<div class="foot"><button class="main" data-act="close">${t('いまの料金を見る')}</button></div>` }
+  if (k === 'set') { h = t('設定'); b = langs() + `<div class="lbl" style="margin-top:12px">${t('テーマの色')}</div><div class="chips">${Object.entries(TH).map(([k, [n, hu, c]]) => chip('theme', k, `<i class="sw" style="--hue:${hu};--chr:${c}"></i>${t(n)}`, st.theme === k)).join('')}</div><p class="mu">${t('この端末に保存されます')}</p>` }
+  if (k === 'marks') { h = t('料金の見方'); b = `<p>${who()} · ${t('1人あたり（円・税込）')}</p>${marks([{ mk: '＊†', d1: 1 }], subs() || '–')}<p class="mu">${t('対象は「このエリアで検索」した範囲の店舗。地図を動かして検索し直すと変わります')}</p>` }
+  if (k === 'filter') {
+    const a = inArea(), n = shown().length, pm = st.fm.filter(m => MODELS.includes(m)).length; h = t('絞り込み');
+    b = `<div class="lbl">${t('ブランド')}</div><div class="chips">${Object.keys(BR).filter(q => a.some(s => s.b === q)).map(q => chip('fb', q, `${D(q, 1)}${bn(q)} ${a.filter(s => s.b === q).length}`, st.fb.includes(q))).join('')}</div><div class="lbl">${t('機種')}</div><div class="chips">${['DAM', 'JOYSOUND'].map(q => chip('fm', q, t('{f}系すべて', { f: q }), st.fm.includes(q))).join('')}</div>
+    <details data-models ${st.models || pm ? 'open' : ''}><summary>${t('機種を選ぶ（{n}）', { n: MODELS.length })}${pm ? ` · ${t('{n}件選択中', { n: pm })}` : ''}${I('down')}</summary><div class="chips">${MODELS.map(q => chip('fm', q, q, st.fm.includes(q))).join('')}</div></details>
+    <div class="lbl">${t('上限料金')} <span class="mu" style="font-weight:500">${t('いまの30分・{me}', { me: who() })}</span></div><div class="chips">${[0, 200, 300, 500].map(q => chip('cap', q, q ? t('{yen}以下', { yen: yenText(q) }) : t('指定なし'), (st.cap || 0) === q)).join('')}</div>${st.cap ? `<p class="mu">${t('いま30分料金のない店舗（営業時間外など）は除外されます')}</p>` : ''}`;
+    f = `<div class="foot"><button class="second" data-act="reset">${t('リセット')}</button><button class="main" data-act="close" ${n ? '' : 'disabled'}>${t('{n}店を表示', { n })}</button></div>`;
+  }
+  if (k === 'search') { full = 'full'; h = t('店舗を検索'); b = `<label class="inp">${I('search')}<input id="q" type="search" enterkeyhint="search" placeholder="${t('店名・地名・チェーン名')}" value="${st.q.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`)}" aria-label="${t('店舗を検索')}" autocomplete="off"></label><div id="hits">${hits()}</div>` }
+  return `<div class="veil" ${k === 'first' ? '' : 'data-act="close"'}></div><section class="pop ${full}" role="dialog" aria-label="${h}"><header><h2>${h}</h2>${k === 'first' ? '' : ib('close', 'x', '閉じる')}</header><div class="scroll pad col g12" style="padding-bottom:20px">${b}</div>${f}</section>`;
+}
 
-/* ---------- Render + events ---------- */
+/* ---------- Draw ---------- */
+let tm, back0 = null;
+function toast(m, act) { app.querySelector('.toast')?.remove(); app.insertAdjacentHTML('beforeend', `<div class="toast" role="status"><span class="f1">${m}</span>${act || ''}</div>`); clearTimeout(tm); tm = setTimeout(() => app.querySelector('.toast')?.remove(), 4000) }
+/* sheet sizes: short (two shops), half, full (the chain chips stay visible) */
+const steps = () => { const H = app.querySelector('.stage')?.clientHeight || 600; return st.wide ? [H - 60, H - 60, H - 60] : [172, Math.round(H * .52), H - 64] };
+const size = () => { app.dataset.h = st.h; app.style.setProperty('--h', steps()[st.h] + 'px') };
+const glide = () => { size(); const t0 = performance.now(), f = () => { lay(); performance.now() - t0 < 450 && requestAnimationFrame(f) }; f() };
+function draw() {
+  const keep = {}; app.querySelectorAll('[data-keep]').forEach(e => keep[e.dataset.keep] = e.scrollTop);
+  const chx = [...app.querySelectorAll('.chips.x')].map(e => e.scrollLeft), op = [...app.querySelectorAll('details:not([data-models])')].map(d => d.open), had = app.querySelector('.pop'), ps = had?.querySelector('.scroll').scrollTop;
+  const [, hu, ch] = TH[st.theme]; app.style.setProperty('--hue', hu); app.style.setProperty('--chr', ch);
+  app.className = (st.dark ? 'dk' : 'lt') + (st.go ? ' go' : '') + (st.wide ? ' wide' : ''); app.lang = getLang();
+  app.innerHTML = screen() + pop(); size();
+  if (!st.go) { app.querySelectorAll('[data-keep]').forEach(e => keep[e.dataset.keep] && (e.scrollTop = keep[e.dataset.keep])); app.querySelectorAll('details:not([data-models])').forEach((d, i) => op[i] && (d.open = true)); app.querySelectorAll('.chips.x').forEach((e, i) => e.scrollLeft = chx[i] || 0) }
+  if (had) { const p = app.querySelector('.pop'); if (p) { p.style.animation = 'none'; app.querySelector('.veil').style.animation = 'none'; p.querySelector('.scroll').scrollTop = ps } }
+  const md = app.querySelector('[data-models]'); if (md) md.ontoggle = () => (st.models = md.open);
+  lay(); if (back0 != null) { const l = app.querySelector('[data-keep=list]'); if (l) l.scrollTop = back0; back0 = null } st.go = false;
+}
 
-/* sheet sizes: short (two shops), half, full (chain chips stay visible) */
-const steps=()=>{const H=app.querySelector('.stage')?.clientHeight||600;return[160,Math.round(H*.52),H-72]};
-const size=()=>{app.dataset.h=st.h;app.style.setProperty('--h',steps()[st.h]+'px')};
-const glide=()=>{size();const t0=performance.now(),f=()=>{lay();performance.now()-t0<450&&requestAnimationFrame(f)};f()};
-let tm,back0=null;
-function toast(m){app.querySelector('.toast')?.remove();app.insertAdjacentHTML('beforeend',`<div class="toast" role="status">${m}</div>`);clearTimeout(tm);tm=setTimeout(()=>app.querySelector('.toast')?.remove(),2600)}
-function draw(){const keep={};app.querySelectorAll('[data-keep]').forEach(e=>keep[e.dataset.keep]=e.scrollTop);const cx=app.querySelector('.car')?.scrollLeft,chx=[...app.querySelectorAll('.chips.x')].map(e=>e.scrollLeft),op=[...app.querySelectorAll('details')].map(d=>d.open),had=app.querySelector('.pop'),ps=had?.querySelector('.scroll').scrollTop;
-  app.dataset.look=st.look;{const[,h,c]=TH[st.theme];app.style.setProperty('--hue',h);app.style.setProperty('--chr',c)}app.className=(st.dark?'dk':'lt')+(st.go?' go':'');
-  app.innerHTML=B()+pop();size();
-  if(!st.go){app.querySelectorAll('[data-keep]').forEach(e=>keep[e.dataset.keep]&&(e.scrollTop=keep[e.dataset.keep]));app.querySelectorAll('details').forEach((d,i)=>d.open=!!op[i]);app.querySelectorAll('.chips.x').forEach((e,i)=>e.scrollLeft=chx[i]||0);const c=app.querySelector('.car');if(c&&cx)c.scrollLeft=cx}
-  if(had){const p=app.querySelector('.pop');if(p){p.style.animation='none';app.querySelector('.veil').style.animation='none';p.querySelector('.scroll').scrollTop=ps}}
-  document.querySelectorAll('#strip [data-look]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.look===st.look));lay();if(back0!=null){const l=app.querySelector('[data-keep=list]');if(l)l.scrollTop=back0;back0=null}st.go=false;wireCar()}
-function wireCar(){const c=app.querySelector('.car');if(!c)return;let q;c.onscroll=()=>{clearTimeout(q);q=setTimeout(()=>{const i=Math.round(c.scrollLeft/(c.firstElementChild.offsetWidth+10)),s=rank().r[i]?.s;if(!s||i===st.car)return;st.car=i;st.view={...st.view,x:s.x,y:s.y};app.querySelector('.pin.sel')?.classList.remove('sel');app.querySelector(`.pin[data-v="${s.id}"]`)?.classList.add('sel');lay()},90)}}
-const go=(scr,o={})=>{Object.assign(st,{scr,h:0,go:true,pop:null,area:false},o);if(scr!=='shop')st.shop=null};
-const hist=[];
-/* opens with the cheapest shop's pin in view, below the chain chips */
-const LV=z=>({x:392,y:app.clientHeight<680?265:400,z}),LIST={h:1,open:null};
-const forward=(scr,o)=>{hist.push([st.scr,st.shop]);go(scr,o)};
-const X={
- shop(v){const s=S.find(x=>x.id===+v);hist.push([st.scr,st.shop,{h:st.h,view:{...st.view},open:st.open},app.querySelector('[data-keep=list]')?.scrollTop]);go('shop',{shop:s.id,col:null,party:null,from:st.scr,view:{x:s.x,y:s.y,z:.95}})},
- back(){let[p,,o,y]=hist.pop()||['home'];if(p==='shop')p='home';go(p,p==='home'?{view:HV(),open:null}:p==='list'?{...LIST,...o}:{});back0=y??null},
- plan(){forward('plan')},tab(v){hist.length=0;go(v,{view:HV(),car:0})},
- go30(){forward('list',{...LIST,view:LV(.4),mode:'30',chain:null})},gofree(){forward('list',{...LIST,view:LV(.4),mode:'free',chain:null})},gochain(v){forward('list',{...LIST,view:LV(.4),mode:'30',chain:v})},gomap(){forward('list',{h:0,chain:null,mode:'30',view:LV(.56),open:null})},
- at(v){st.at=v;st.car=0},mode(v){st.mode=v;st.car=0},chain(v){st.chain=v||null},n(v){st.n=Math.min(20,Math.max(1,st.n+ +v))},ty(v){st.ty=v},col(v){st.col=v},party(v){st.party=v},
- bl(v){st.plan.bl=Math.min(24,Math.max(1,st.plan.bl+ +v))},pmode(v){st.plan.mode=v},free(v){st.plan.free=v},usefree(){const c=total().cheap;st.plan.mode='free';st.plan.free=c.sl[0]},nowp(){st.plan.d=NOWD;st.plan.s='20:10'},
- choose(){const s=S.find(x=>x.id===st.shop),on=st.plan.shop===s.id;st.plan.shop=on?null:s.id;return on?'':`「${s.n}」をプランに設定しました`},
- cmpplan(){hist.length=0;go(st.look==='a'?'home':'list',{...LIST,view:LV(.4),chain:null,at:'plan',mode:st.plan.mode==='free'?'free':'30'});if(st.look==='b')hist.push(['home'])},
- fan(v){st.open=v;const s=S.find(x=>x.g===v);st.view={x:s.x,y:s.y,z:.95}},loc(){st.view={x:250,y:600,z:.8}},area(){st.area=false;return`${shown().length}店を表示しています`},zin(){st.view.z=Math.min(1.6,st.view.z*1.35)},zout(){st.view.z=Math.max(.45,st.view.z/1.35)},
- fb(v){const i=st.fb.indexOf(v);i<0?st.fb.push(v):st.fb.splice(i,1)},fm(v){const i=st.fm.indexOf(v);i<0?st.fm.push(v):st.fm.splice(i,1)},cap(v){st.cap=+v||null},reset(){st.fb=[];st.fm=[];st.cap=null;st.chain=null},
- close(){st.pop=null},theme(v){st.theme=v;save()},lang(v){return v==='ja'?'':'英語・中国語は次の段階で描きます'},site(){return'見本のため開きません'},grip(){if(!moved){st.h=(st.h+1)%3;glide()}moved=false}};
-app.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const[a,arg]=b.dataset.act.split(':');
-  if(st.look==='b'&&st.scr==='home'){const r=b.getBoundingClientRect(),q=app.getBoundingClientRect();for(const[k,v]of[['--t',r.top-q.top],['--l',r.left-q.left],['--rr',q.right-r.right],['--bb',q.bottom-r.bottom]])app.style.setProperty(k,Math.max(0,v)+'px')}
-  if(a==='grip')return X.grip();let m;if(a==='pop'){st.pop=arg}else m=X[a]?.(b.dataset.v);draw();if(a==='pop'&&arg==='search')app.querySelector('#q')?.focus({preventScroll:true});if(m)toast(m)});
-app.addEventListener('change',e=>{const k=e.target.dataset.in;if(!k||!e.target.value)return;st.plan[k==='date'?'d':'s']=e.target.value;draw()});
-app.addEventListener('input',e=>{if(e.target.id==='q'){st.q=e.target.value;app.querySelector('#hits').innerHTML=hits()}});
-app.addEventListener('click',e=>{if(e.target.dataset?.in)try{e.target.showPicker()}catch{}});
+/* ---------- Actions ---------- */
+/* the list opens with the cheapest shop's pin in view, below the chain chips */
+const LV = z => ({ x: 392, y: app.clientHeight < 680 ? 265 : 400, z });
+const go = (scr, o = {}) => { Object.assign(st, { scr, go: true, pop: null, area: false }, o); if (scr !== 'shop') st.shop = null };
+const hist = [], put = () => hist.push({ scr: st.scr, shop: st.shop, o: { h: st.h, view: { ...st.view }, open: st.open }, y: app.querySelector('[data-keep=list]')?.scrollTop, pop: st.pop === 'search' ? 'search' : null });
+const forward = (scr, o) => { put(); go(scr, o) }, toList = o => forward('list', { at: 'now', mode: '30', chain: null, h: 1, view: LV(.4), open: null, ...o });
+const flip = (a, v) => { const i = a.indexOf(v); i < 0 ? a.push(v) : a.splice(i, 1) };
+const X = {
+  shop(v) { const s = S.find(x => x.id === +v); put(); go('shop', { shop: s.id, col: null, party: null, hoursOpen: false, view: { x: s.x, y: s.y, z: .95 }, area: s.city !== st.city }) },
+  back() { const e = hist.pop() || { scr: 'home' }; go(e.scr, { ...(e.scr === 'home' ? { view: HV(), open: null } : e.o), pop: e.pop || null, shop: e.shop }); back0 = e.y ?? null },
+  plan() { forward('plan') }, go30() { toList() }, gofree() { toList({ mode: 'free' }) }, gochain(v) { toList({ chain: v }) }, gomap() { toList({ h: st.nomap ? 2 : 0, view: LV(.56) }) },
+  at(v) { st.at = v }, mode(v) { st.mode = v }, chain(v) { st.chain = v || null }, n(v) { st.n = Math.min(20, Math.max(1, st.n + +v)) }, ty(v) { st.ty = v }, col(v) { st.col = v }, party(v) { st.party = v }, hours() { st.hoursOpen = !st.hoursOpen },
+  bl(v) { st.plan.bl = Math.min(24, Math.max(1, st.plan.bl + +v)) }, pmode(v) { st.plan.mode = v }, free(v) { st.plan.free = v }, usefree() { const c = total().cheap; Object.assign(st.plan, { mode: 'free', free: c.sl[0] }) }, nowp() { Object.assign(st.plan, { d: NOWD, s: '20:10' }) }, unpick() { st.plan.shop = null },
+  choose() { const s = S.find(x => x.id === st.shop), on = st.plan.shop === s.id; st.plan.shop = on ? null : s.id; return on ? '' : [t('「{name}」をプランに設定しました', { name: s.n }), `<button data-act="plan">${t('プラン')}${I('go')}</button>`] },
+  cmpplan() { hist.length = 0; hist.push({ scr: 'home' }); go('list', { at: 'plan', mode: st.plan.mode === 'free' ? 'free' : '30', chain: null, h: 1, view: LV(.4), open: null }) },
+  fan(v) { st.open = v; const s = S.find(x => x.g === v); st.view = { x: s.x, y: s.y, z: .95 } }, area() { st.area = false; const s = S.find(x => x.id === st.shop); if (s && s.city !== st.city) { st.city = s.city; hist.length = 0; hist.push({ scr: 'home' }); go('list', { h: 0, at: 'now', mode: '30', chain: null, view: LV(.56) }) } else if (st.state === 'empty') st.state = null },
+  loc() { if (st.state === 'noloc') return [t('位置情報を取得できませんでした。ブラウザの設定で位置情報を許可してください。')]; st.loc = true; st.view = { x: 250, y: 600, z: .8 } },
+  zin() { st.view.z = Math.min(1.6, st.view.z * 1.35) }, zout() { st.view.z = Math.max(.3, st.view.z / 1.35) }, retry() { st.state = null },
+  fb(v) { flip(st.fb, v) }, fm(v) { flip(st.fm, v) }, cap(v) { st.cap = +v || null }, reset() { Object.assign(st, { fb: [], fm: [], cap: null }) },
+  close() { st.pop = null }, theme(v) { st.theme = v; save() }, lang(v) { setLang(v) }, site() { return ['見本のため開きません (sample: no link)'] },
+};
+let moved = false;
+const grip = () => { if (!moved) { st.h = (st.h + 1) % 3; glide() } moved = false };
+app.addEventListener('click', e => {
+  if (e.target.dataset?.in) { try { e.target.showPicker() } catch {} return }
+  const b = e.target.closest('[data-act]');
+  if (!b) { if (e.target.closest('.stage .map') && st.h) { st.h = 0; glide() } return } // the empty map: back to the short list
+  if (b.disabled) return; const [a, arg] = b.dataset.act.split(':'); if (a === 'grip') return grip();
+  if (st.scr === 'home') { const r = b.getBoundingClientRect(), q = app.getBoundingClientRect(); for (const [k, v] of [['--t', r.top - q.top], ['--l', r.left - q.left], ['--rr', q.right - r.right], ['--bb', q.bottom - r.bottom]]) app.style.setProperty(k, Math.max(0, v) + 'px') }
+  let m; if (a === 'pop') st.pop = arg; else m = X[a]?.(b.dataset.v);
+  draw(); if (a === 'pop' && arg === 'search' && !st.q) app.querySelector('#q')?.focus({ preventScroll: true }); if (m?.length) toast(...m);
+});
+app.addEventListener('change', e => { const k = e.target.dataset.in; if (!k || !e.target.value) return; st.plan[k === 'date' ? 'd' : 's'] = e.target.value; draw() });
+app.addEventListener('input', e => { if (e.target.id === 'q') { st.q = e.target.value; app.querySelector('#hits').innerHTML = hits() } });
+app.addEventListener('keydown', e => { if (e.target.id === 'q' && e.key === 'Enter') e.target.blur() });
 /* drag: grip, map */
-let g=null,moved=false;const pts=new Map();
-app.addEventListener('pointerdown',e=>{const gr=e.target.closest('.grip'),mp=e.target.closest('.map');moved=false;
-  if(gr){const p=gr.parentElement;g={k:'g',p,y:e.clientY,h:p.offsetHeight};gr.setPointerCapture(e.pointerId)}
-  else if(mp&&mp.dataset.map!=='dots'){pts.set(e.pointerId,[e.clientX,e.clientY]);g={k:'m',x:e.clientX,y:e.clientY,v:{...st.view},d:dist()}}});
-const dist=()=>{const[a,b]=[...pts.values()];return b?Math.hypot(a[0]-b[0],a[1]-b[1]):0};
-addEventListener('pointermove',e=>{if(!g)return;const dx=e.clientX-g.x,dy=e.clientY-g.y;
-  if(g.k==='g'){if(Math.abs(dy)>5||moved){moved=true;g.p.classList.add('drag');g.p.style.height=Math.min(steps()[2],Math.max(120,g.h-dy))+'px';lay()}return}
-  if(pts.has(e.pointerId))pts.set(e.pointerId,[e.clientX,e.clientY]);
-  if(pts.size>1){if(g.d){st.view.z=Math.min(1.6,Math.max(.45,g.v.z*dist()/g.d));moved=true;lay()}return}
-  if(Math.hypot(dx,dy)>6||moved){moved=true;st.view={...st.view,x:g.v.x-dx/st.view.z,y:g.v.y-dy/st.view.z};lay()}});
-const end=e=>{pts.delete(e.pointerId);if(!g)return;const q=g;g=null;if(q.k==='g'&&moved){const f=q.p.offsetHeight,a=steps();st.h=a.reduce((b,v,i)=>Math.abs(v-f)<Math.abs(a[b]-f)?i:b,0);q.p.classList.remove('drag');q.p.style.height='';glide()}
-  if(q.k==='m'&&moved&&st.scr!=='shop'){st.area=true;draw()}};
-addEventListener('pointerup',end);addEventListener('pointercancel',end);
-app.addEventListener('click',e=>{if(moved&&e.target.closest('.map')){e.stopPropagation();moved=false}},true);
-app.addEventListener('wheel',e=>{const m=e.target.closest('.map');if(!m||m.dataset.map==='dots')return;st.view.z=Math.min(1.6,Math.max(.45,st.view.z*(e.deltaY<0?1.12:.89)));lay()},{passive:true});
-addEventListener('keydown',e=>{if(e.key==='Escape'){if(st.pop)st.pop=null;else if(st.scr!=='home')X.back();draw()}});
-addEventListener('resize',lay);
-document.getElementById('strip').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.classList.contains('th'))st.dark=!st.dark;else{hist.length=0;st.look=b.dataset.look;Object.assign(st,{view:HV(),open:null,chain:null,car:0});go('home')}save();draw()};
-draw();document.fonts?.ready.then(lay);
+let g = null; const pts = new Map(), dist = () => { const [a, b] = [...pts.values()]; return b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 0 };
+app.addEventListener('pointerdown', e => {
+  const gr = e.target.closest('.grip'), mp = e.target.closest('.map'); moved = false;
+  if (gr) { const p = gr.closest('.sheet'); g = { k: 'g', p, y: e.clientY, h: p.offsetHeight }; gr.setPointerCapture(e.pointerId) }
+  else if (mp && !mp.dataset.map) { pts.set(e.pointerId, [e.clientX, e.clientY]); g = { k: 'm', x: e.clientX, y: e.clientY, v: { ...st.view }, d: dist() } }
+});
+addEventListener('pointermove', e => {
+  if (!g) return; const dx = e.clientX - g.x, dy = e.clientY - g.y;
+  if (g.k === 'g') { if (Math.abs(dy) > 5 || moved) { moved = true; g.p.classList.add('drag'); g.p.style.height = Math.min(steps()[2], Math.max(120, g.h - dy)) + 'px'; lay() } return }
+  if (pts.has(e.pointerId)) pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pts.size > 1) { if (g.d) { st.view.z = Math.min(1.6, Math.max(.3, g.v.z * dist() / g.d)); moved = true; lay() } return }
+  if (Math.hypot(dx, dy) > 6 || moved) { moved = true; st.view = { ...st.view, x: g.v.x - dx / st.view.z, y: g.v.y - dy / st.view.z }; lay() }
+});
+const end = e => {
+  pts.delete(e.pointerId); if (!g) return; const q = g; g = null;
+  if (q.k === 'g' && moved) { const f = q.p.offsetHeight, a = steps(); st.h = a.reduce((b, v, i) => (Math.abs(v - f) < Math.abs(a[b] - f) ? i : b), 0); q.p.classList.remove('drag'); q.p.style.height = ''; glide() }
+  if (q.k === 'm' && moved && st.scr !== 'shop') { st.area = true; draw() }
+};
+addEventListener('pointerup', end); addEventListener('pointercancel', end);
+app.addEventListener('click', e => { if (moved && e.target.closest('.map')) { e.stopPropagation(); moved = false } }, true);
+app.addEventListener('wheel', e => { const m = e.target.closest('.map'); if (!m || m.dataset.map) return; st.view.z = Math.min(1.6, Math.max(.3, st.view.z * (e.deltaY < 0 ? 1.12 : .89))); st.area = st.scr !== 'shop'; draw() }, { passive: true });
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!menu.hidden) menu.hidden = true; else { if (st.pop === 'first') return; if (st.pop) st.pop = null; else if (st.scr !== 'home') X.back(); draw() } });
+addEventListener('resize', lay);
+
+/* ---------- Preview only: jump to any screen or state ---------- */
+const shopSt = id => () => X.shop(id), planSt = (o, shop = 11) => () => { Object.assign(st.plan, { shop }, o); X.plan() }, listSt = o => () => { toList(o) };
+const STATES = {
+  Board: { 'First start': () => { st.loc = false; st.pop = 'first' }, 'Normal': () => {}, 'No location yet': () => { st.loc = false }, 'Shop chosen': () => { st.plan.shop = 20 }, 'Filters on': () => { st.fb = ['j']; st.fm = ['DAM'] }, 'No shop matches the filters': () => { st.fb = ['k']; st.cap = 200 }, 'No shop in the area': () => { st.state = 'empty' }, 'Loading': () => { st.state = 'load' }, 'Shop data did not load': () => { st.state = 'fail' }, 'Map did not load': () => { st.nomap = true } },
+  'Map and list': { 'Mostly map': () => X.gomap(), 'Half': listSt(), 'Mostly list': listSt({ h: 2 }), 'Free time': listSt({ mode: 'free' }), "At the plan's time": () => { st.plan.d = '2026-12-26'; X.cmpplan() }, 'Shops without a price': () => { st.none = true; toList({ h: 2, chain: 'm' }) }, 'No price at that time': () => { st.plan.s = '05:30'; X.cmpplan() }, 'No shop matches': () => { st.fb = ['k']; st.cap = 200; toList() }, 'Location refused': () => { st.state = 'noloc'; st.loc = false; toList({ h: 0 }); return X.loc() }, 'Map did not load ': () => { st.nomap = true; X.gomap() } },
+  Shop: { 'Normal (1 / 2+ people)': shopSt(11), 'Chosen': () => { st.plan.shop = 11; X.shop(11) }, 'Long name, third day column': shopSt(20), 'Long opening hours': shopSt(16), 'Limited-time prices now': shopSt(5), 'Limited-time prices coming': shopSt(4), 'Special prices: ask the shop': shopSt(9), 'Year-end table by date': shopSt(12), "Site's own text in a cell": shopSt(18), 'Two last-entry times': shopSt(10), 'Closed now': shopSt(14), 'No prices today': shopSt(22), 'Prices only on the official site': shopSt(19), 'Price list not readable': shopSt(21), 'Typed in over 90 days ago': shopSt(2), 'No phone or booking': shopSt(15), 'Outside the searched area': shopSt(100) },
+  Plan: { 'No shop yet': () => X.plan(), 'Total': planSt(), 'Free time is cheaper': planSt({ bl: 10 }), 'Part has no price': planSt({ s: '04:00' }), 'Free time': planSt({ mode: 'free', s: '18:30' }), 'Past last entry': planSt({ mode: 'free', s: '17:00' }), 'No free time listed': planSt({ mode: 'free', s: '09:00' }), 'Free time, no shop': planSt({ mode: 'free' }, null), 'Shop without prices': planSt({}, 19), 'Special-price day': planSt({}, 9) },
+  'Small sheets': { 'Who is going': () => { st.pop = 'who' }, 'Settings': () => { st.pop = 'set' }, 'Filters': () => { st.pop = 'filter' }, 'Filters, models and max price': () => { st.pop = 'filter'; st.fm = ['LIVE DAM Ai']; st.cap = 500 }, 'Filters, no shop left': () => { st.pop = 'filter'; st.fb = ['k']; st.cap = 200 }, 'Search, empty': () => { st.pop = 'search' }, 'Search, found': () => { st.pop = 'search'; st.q = '梅田' }, 'Search, more than 30': () => { st.pop = 'search'; st.q = '店' }, 'Search, nothing found': () => { st.pop = 'search'; st.q = 'zzz' }, 'Reading the prices': () => { st.pop = 'marks' } },
+};
+const menu = document.getElementById('menu');
+menu.innerHTML = Object.entries(STATES).map(([k, v]) => `<h3>${k}</h3>${Object.keys(v).map(n => `<button data-k="${k}" data-n="${n}">${n}</button>`).join('')}`).join('') + '<h3 class="pc">Computer</h3><button class="pc" data-k="wide">Wide screen on / off</button>';
+window.__go = (k, n) => { Object.assign(st, fresh(), { none: false }); hist.length = 0; app.innerHTML = ''; const m = STATES[k][n](); st.go = false; draw(); if (m?.length) toast(...m) };
+menu.onclick = e => { const b = e.target.closest('button'); if (!b) return; menu.hidden = true; if (b.dataset.k === 'wide') { st.wide = !st.wide; draw(); return } window.__go(b.dataset.k, b.dataset.n) };
+document.getElementById('strip').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('th')) { st.dark = !st.dark; save(); draw() } else menu.hidden = !menu.hidden };
+window.__states = Object.entries(STATES).flatMap(([k, v]) => Object.keys(v).map(n => [k, n]));
+draw(); document.fonts?.ready.then(lay);
 }
 </script>
 </body>

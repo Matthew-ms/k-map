@@ -68,6 +68,26 @@ for a real warning.
   default freezes today's answer; a worked-out one lets a better default reach
   everything nobody chose.
 
+## The new look: tile board (picked 2026-12-23, not built yet)
+
+Until its part of `docs/ui-plan.md` is built, a screen follows the rules above; after that, this section wins. Drawing:
+`docs/ui-board.html`. Style list: C:\Users\matth\claude-workflow\ui\STYLE.md (whole-app style S2).
+
+- **Look:** home is a board of tiles; the deep tile holds the cheapest price now, because that is the question people open
+  the app with. A tile grows into its screen.
+- **Map and list are one screen**, the list a sheet over the map (short, half, full), so ranking and place are read
+  together. No sideways swipe: that already moves the map.
+- **Typeface:** Nunito for figures and Latin, Zen Maru Gothic for Japanese, the phone's own font for Chinese.
+- **Colour jobs:** theme colour = buttons and what is chosen; amber = warnings, always written out; chain colours = pins,
+  badges and a pale tint on the chain tiles. Prices are ink. Marks on amber and green are dark: white there measured
+  2.15 and 3.30.
+- **Theme colour:** blue by default (on trial), or teal, violet, pink, grey. A fixed set, because every shade is worked out
+  from one hue and was checked for contrast (lowest 4.58, needed 4.5). No red, amber or green: those already mean something.
+- **Shapes:** corners 18 px on tiles, 14 px on fields and chips; no outlines, except the ring on a chosen chip.
+- **Exceptions to STYLE.md:** S2 has no way between subjects except through home; here the list has its own plan and filter
+  buttons, because people compare and plan back and forth.
+- **Finds used:** none.
+
 ## Before calling a screen done
 
 - [ ] Measured at phone size (by script, not by eye): fits, primary action on
