@@ -40,3 +40,4 @@ One line per decision and why.
 - 2026-12-14 Jankara: a slot that isn't two times ("19時～閉店" in a 24時間営業 shop) skips that row; 閉店 is never guessed.
 - 2026-12-17 A pin-only shop whose page gives no position yet is left out with a warning; positions are never looked up from the address (a guessed position).
 - 2026-12-18 Karaoke-kan year-end notices ("{from}〜{to}までの料金につきましては、店舗に直接お問い合わせください" in place of the price sheets) are read by hand into data/karaokekan-notices.json by SHA-1; the typed prices stay off for those days — the shops say the sheets don't hold then. 182's "〜2026年1月11日" is read as 2027-01-11 (the site's typo; the start is 2026-11-29).
+- 2026-12-23 UI redesign: the owner picked look 2, the tile board (home is tiles: cheapest now, map, free time, plan, chains; a tile grows into its screen), over the window (look 1, recommended) and the full map (look 3).
