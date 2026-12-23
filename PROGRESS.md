@@ -85,6 +85,10 @@
   blocks. Test failed with the rule broken on purpose.
 
 ## Next
+- UI redesign (branch `ui-redesign`, local only, no app code changed): audit and function list in `docs/ui-functions.md`, three looks in
+  `docs/ui-preview.html` (made-up prices, simplified price rules, drawn map). Checked in Chromium at 375 and 320 px, light and dark; not on a real
+  phone. Waiting for the owner's pick. Then: every screen in that look, the plan, briefs, each with an OK before app code.
+  Bugs found in today's app, not fixed: sheets reopen at the old scroll position; a first load without data or map library shows no message.
 - Year-end prices: pushed 2026-12-07 (69e6d1f); the live site serves the new code and data (checked: files, and a
   screenshot of the live 四条大宮 card on a fake 12/20). Test on the phone: 四条大宮駅前店 (Jankara) card, and the plan
   set to 12/20; 恵比寿南 (Big Echo) card. The 12-14 crawl failed (fixed, see Done); the all-chains run by hand on
