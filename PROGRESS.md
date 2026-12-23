@@ -87,8 +87,8 @@
 ## Next
 - UI redesign (branch `ui-redesign`, local only, no app code changed): audit and function list in `docs/ui-functions.md`, three looks in
   `docs/ui-preview.html` (made-up prices, simplified price rules, drawn map). Checked in Chromium at 375 and 320 px, light and dark; not on a real
-  phone. The owner picked look 2, the tile board (2026-12-23). Refinement round 1 is in `docs/ui-board.html`; waiting for the
-  owner's comments. Then: every screen in that look, DESIGN.md, the plan, briefs, each with an OK before app code.
+  phone. The owner picked look 2, the tile board (2026-12-23). Refinement round 2 is in `docs/ui-board.html` (map and list are one
+  screen); waiting for the owner's comments. Then: every screen in that look, DESIGN.md, the plan, briefs, each with an OK before app code.
   Bugs found in today's app, not fixed: sheets reopen at the old scroll position; a first load without data or map library shows no message.
 - Year-end prices: pushed 2026-12-07 (69e6d1f); the live site serves the new code and data (checked: files, and a
   screenshot of the live 四条大宮 card on a fake 12/20). Test on the phone: 四条大宮駅前店 (Jankara) card, and the plan
