@@ -375,7 +375,7 @@ button.hours span { min-width: 0; white-space: nowrap; overflow: hidden; text-ov
 #plan-page .deep:active { transform: none; }
 #plan-page .when { font-size: 21px; }
 #plan-page .when .piece { display: inline; }
-.plan-line { display: flex; align-items: center; margin: -6px -10px 0 0; }
+.plan-line { position: relative; z-index: 1; display: flex; align-items: center; margin: -6px -10px 0 0; }
 .plan-line .ib { margin-left: auto; }
 .plan-shop { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: var(--tap); padding: 4px 0; border: 0; background: none; line-height: 1.25; text-align: left; word-break: auto-phrase; cursor: pointer; }
 .total { font-size: var(--t-total); font-weight: 900; line-height: 1.05; letter-spacing: -2px; white-space: nowrap; }
@@ -394,7 +394,7 @@ button.hours span { min-width: 0; white-space: nowrap; overflow: hidden; text-ov
 .fo-price b { display: block; font-size: var(--t-l); font-weight: 800; }
 .fo-price .d1, #plan-rest .notes .d1 { font-size: 11px; }
 @media (max-width: 350px) {
-  #plan-body { padding-inline: 10px; }
+  :is(#plan-body, #plan-foot) { padding-inline: 10px; }
   #plan-body .two { grid-template-columns: auto minmax(0, 1fr); }
   #plan-body .two .chip { padding-inline: 10px; }
   #plan-body .two .chip .ic { display: none; }

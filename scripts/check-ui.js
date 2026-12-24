@@ -1241,6 +1241,9 @@ check('F58 the shop: name opens it, walking time, the period of the planned day'
   const page = await planAt(o, 'jankara-222');
   assert.deepEqual(await amber(page), ['期間限定の料金（12/18(金)〜1/3(日)）です。']);
   assert.doesNotMatch(await text(page, '#plan-page .deep'), /徒歩/);
+  // The large total's own box used to lie over the lower edge of these two: 37 px left to tap.
+  await settle(page);
+  for (const sel of ['.plan-shop', '[data-clear]']) assert.ok(await page.locator(`#plan-page ${sel}`).evaluate(e => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + r.width / 2, r.bottom - 2)); }), `${sel} takes taps to its lower edge`);
   await page.locator('#loc-btn').dispatchEvent('click'); // the location becomes known while the plan is open
   await page.waitForFunction(() => /徒歩約\d+分/.test(document.querySelector('#plan-page .deep').textContent));
   await page.click('.plan-shop'); await waitTrail(page, 'plan > card');
