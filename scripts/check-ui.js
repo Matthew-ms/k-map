@@ -1277,13 +1277,23 @@ check('F59 total first and large, at the top although it was scrolled, on screen
 check('F60 a cheaper free time: name, price, until, how much less each; one tap switches', ['app.js', 'e.perPerson - free.row.yen : null', 'e.perPerson : null'], async o => {
   const page = await planAt(o, SHOP3, { date: '2026-12-23', start: '20:30', blocks: 10 }, { people: 3 });
   assert.equal(await planTotalOf(page), '約7,500円');
-  assert.equal((await words(page, '.hint > span'))[0], 'フリータイムなら1人1,750円 〜5:00 1人750円安い');
+  assert.equal((await words(page, '.hint > span'))[0], 'フリータイムなら1人1,750円†+1D 〜5:00 1人750円安い');
   await page.click('.hint [data-free]');
   assert.equal(await planTotalOf(page), '約5,250円');
   assert.equal(await page.locator('.hint').count(), 0);
   const now = await planSaved(page);
   assert.deepEqual([now.mode, now.blocks, now.freeKey], ['free', 10, '夜|フリータイム|18:00-05:00']);
   for (const more of [{ start: '20:30', blocks: 1 }, { start: '04:00', blocks: 10 }]) assert.equal(await (await planAt(o, SHOP3, more)).locator('.hint').count(), 0, 'dearer, or a part without a price');
+});
+
+check('F60 the cheaper free time carries its marks, each explained, as after switching', ['app.js', 'yen: cell(free.row, true) })}</b><span class="sub">', 'yen: yenText(free.row.yen) })}</b><span class="sub">'], async o => {
+  const page = await planAt(o, SHOP3, { date: '2026-12-23', start: '20:30', blocks: 10 });
+  const said = await text(page, '.hint b'), explained = (await words(page, '.hint li')).map(x => x.match(/^(＊|†|\+1D)/)[0]);
+  assert.equal(explained.join(' '), '＊ † +1D');
+  await page.click('.hint [data-free]');
+  const price = (await text(page, '.frees [aria-pressed=true] .fo-price b')).replace(/\s/g, '');
+  assert.match(price, /＊†\+1D$/);
+  assert.equal(said.replace(/\s/g, ''), `フリータイムなら1人${price}`);
 });
 
 check('F61 時間で指定 / フリータイム: the other keeps its length and its choice', ['app.js', 'else if (d.mode) plan.mode = d.mode;', 'else if (d.mode) Object.assign(plan, { mode: d.mode, freeKey: null });'], async o => {
@@ -1403,7 +1413,7 @@ check('E9 no shop: the visit, what is missing, and a button that finds one', ['a
   assert.match(await planTotalOf(page), /^約[\d,]+円$/, 'the shop found is in the plan');
 });
 
-check('E10 E11 no prices: says why, official link; a part without a price: no total, the sum of the rest', ['app.js', "e.mode === 'time' && e.missing ?", "false ?"], async o => {
+check('E10 E11 no prices: says why, official link; a part without a price: no total, the sum of the rest', ['app.js', "e.segs.some(g => g.yen != null) ?", "true ?"], async o => {
   for (const [id, why] of [['manekineko-mukonoso-store', /^この店舗の料金はアプリに掲載していません（公式サイトの料金表が画像・PDFのため）。$/], ['bigecho-0117', /^この店舗の料金表はアプリで読み取れないため掲載していません。$/]]) {
     const page = await planAt(o, id), shop = frozen.find(s => s.id === id);
     assert.equal(await planTotalOf(page), '料金を確認');
@@ -1415,6 +1425,10 @@ check('E10 E11 no prices: says why, official link; a part without a price: no to
   const part = await planAt(o, SHOP3, { date: '2026-12-24', start: '04:00' });
   assert.equal(await planTotalOf(part), '計算できません');
   assert.deepEqual(await amber(part), ['一部の時間帯に料金の掲載がありません。掲載分のみ：1人 500円']);
+  for (const [lang, said] of [['ja', 'この時間の料金は掲載されていません。'], ['en', 'No price is listed for this time.'], ['zh-Hant', '此時間未列出價格。']]) { // nothing in the whole time has a price: no amount, or 0円 looks like one
+    const none = await planAt(o, SHOP3, { date: '2026-12-24', start: '05:00', blocks: 2 }, { saved: { 'kmap.lang': lang } });
+    assert.deepEqual(await amber(none), [said]);
+  }
   await part.click('#plan-page .fold summary');
   assert.match((await words(part, '#plan-page .notes li'))[1], /^5:00–6:00：料金の掲載なし（営業時間外の可能性）$/);
 });

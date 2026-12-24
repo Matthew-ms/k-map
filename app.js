@@ -525,10 +525,10 @@ function planLines(s) {
   if (!hasPrices(s)) return `${past}${periodLine(s, plan.date) || warnLine(s.price_error ? t('この店舗の料金表はアプリで読み取れないため掲載していません。') : t('この店舗の料金はアプリに掲載していません（公式サイトの料金表が画像・PDFのため）。'))}${officialLink(s)}`;
   const { e } = planTotal(s), free = e.cheaperFree, less = free && e.perPerson != null && free.row.yen != null ? e.perPerson - free.row.yen : null;
   return `${past}${periodLine(s, plan.date)}
-    ${e.mode === 'time' && e.missing ? warnLine(t('一部の時間帯に料金の掲載がありません。掲載分のみ：1人 {yen}', { yen: yenText(e.partial) })) : ''}
+    ${e.mode === 'time' && e.missing ? warnLine(e.segs.some(g => g.yen != null) ? t('一部の時間帯に料金の掲載がありません。掲載分のみ：1人 {yen}', { yen: yenText(e.partial) }) : t('この時間の料金は掲載されていません。')) : ''}
     ${e.mode === 'free' && !e.pick ? warnLine(e.options.length && e.options.every(o => o.late) ? t('この開始時刻から使えるフリータイムがありません（最終受付を過ぎています）。') : t('この開始時刻に使えるフリータイムの掲載がありません。')) : ''}
-    ${less == null ? '' : `<div class="hint"><span><b>${t('{name}なら1人{yen}', { name: esc(sName(free.entry)), yen: yenText(free.row.yen) })}</b><span class="sub">${dots([untilText(free.entry), t('1人{yen}安い', { yen: yenText(less) })])}</span></span>
-      ${secondButton(t('切り替える'), `data-free="${esc(free.key)}"`)}</div>`}`;
+    ${less == null ? '' : `<div class="hint"><span><b>${t('{name}なら1人{yen}', { name: esc(sName(free.entry)), yen: cell(free.row, true) })}</b><span class="sub">${dots([untilText(free.entry), t('1人{yen}安い', { yen: yenText(less) })])}</span></span>
+      ${secondButton(t('切り替える'), `data-free="${esc(free.key)}"`)}<ul class="notes mark-notes">${markNotes(marksOf([free.row]))}</ul></div>`}`;
 }
 // The free times of the chosen shop; those past their last entry are off and say so.
 function freeChoices(s) {
