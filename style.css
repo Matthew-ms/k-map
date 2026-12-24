@@ -111,7 +111,7 @@ button { font: inherit; color: inherit; }
 .main { background: var(--action); color: var(--on-action); }
 .main[aria-pressed="true"], .second { background: var(--soft); color: var(--action-ink); }
 .main:disabled { opacity: .45; cursor: default; }
-.alert { display: flex; gap: var(--gap); align-items: flex-start; margin: 6px 0; padding: 10px 12px; border-radius: var(--r-field); background: var(--warn-bg); color: var(--warn-ink); font-size: 14px; font-weight: 700; text-align: left; }
+.alert { display: flex; gap: var(--gap); align-items: flex-start; margin: 6px 0; padding: 10px 12px; border-radius: var(--r-field); background: var(--warn-bg); color: var(--warn-ink); font-size: 14px; font-weight: 700; text-align: left; text-wrap: pretty; }
 .fold > summary { display: flex; align-items: center; gap: 6px; min-height: var(--tap); font-weight: 700; font-size: 14px; list-style: none; cursor: pointer; }
 .fold > summary::-webkit-details-marker { display: none; }
 .fold > summary .ic, .hours .ic { width: 16px; height: 16px; transition: transform .2s var(--spring); }
@@ -326,7 +326,7 @@ button { font: inherit; color: inherit; }
 #shop-body .s-chain { display: flex; align-items: center; gap: 6px; margin: 0; }
 #shop-body h1 { margin: 0; font-size: 20px; font-weight: 900; line-height: 1.3; word-break: auto-phrase; text-wrap: balance; }
 button.hours { display: flex; align-items: center; gap: var(--gap-s); width: 100%; min-height: var(--tap); padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
-#shop-body > button.hours { margin: -8px 0; } /* 44 px to tap, no taller to look at */
+#shop-body > button.hours { position: relative; margin: -8px 0; } /* 44 px to tap, no taller to look at */
 button.hours span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hours[aria-expanded="true"] span { white-space: normal; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

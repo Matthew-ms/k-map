@@ -68,7 +68,7 @@ for a real warning.
   default freezes today's answer; a worked-out one lets a better default reach
   everything nobody chose.
 
-## The new look: tile board (picked 2026-12-23; parts 1 to 3 of 6 built 2026-12-24)
+## The new look: tile board (picked 2026-12-23; parts 1 to 4 of 6 built 2026-12-24)
 
 Until its part of `docs/ui-plan.md` is built, a screen follows the rules above; after that, this section wins. Drawing:
 `docs/ui-board.html`. Style list: C:\Users\matth\claude-workflow\ui\STYLE.md (whole-app style S2).
@@ -83,6 +83,10 @@ Until its part of `docs/ui-plan.md` is built, a screen follows the rules above; 
 - **Pins:** chain mark and price, white; the cheapest one deep; the planned shop bigger with a ring; no price: quieter. A label that would cover another
   leaves its price out (planned shop first, then the cheapest). A group says how many shops and the lowest price.
 - **The map's pictures** are softened (less colour; turned dark in dark mode) so pins and prices stand out: `--tiles`, the owner's choice (2026-12-24).
+- **Shop page:** the map strip with ← and the two links, then name, warning line, price right now (deep tile) beside the free time that can still be entered,
+  then people, price types and the table. The first screen answers "how much is it now". No outlines; the links are icon buttons on the map.
+- **No tiles when nothing is listed today:** two empty tiles above "今日の料金は掲載されていません" would say the same thing twice.
+- **Tapping the empty map in the strip does nothing,** because a finger that means to move the map would close the shop.
 - **Safe areas:** anything measured from the bottom adds the phone's bar once and never grows past the chain chips.
 - **Typeface:** Nunito for figures and Latin, Zen Maru Gothic for Japanese, the phone's own font for Chinese.
 - **Colour jobs:** theme colour = buttons and what is chosen; amber = warnings, always written out; chain colours = pins,

@@ -39,3 +39,43 @@ Finished work moved word for word from PROGRESS.md on 2026-12-24.
     (?p=5211), and prices removed (?p=5175). Not fixed yet: needs the date-limited price feature.
   - Jankara's second tab ("12/18〜1/3の料金") loads from /shop/{id}/?date=20261218&tab=2 (group) and
     ?hk_tab=2&date=…&tab=1 (1名); at 187 it charges the weekend price every day.
+
+- Limited-time (year-end) prices (2026-12-07, owner OK'd the plan): rows carry `dates`; the app picks rows by the visit's
+  day (slot start day), so いま, the plan and the comparison use the right table and normal prices return after the
+  period. Jankara reads every date tab (2名以上 + 1名). Big Echo reads date-column tables (戸田公園五差路 layout), stores
+  "特別料金・店頭で確認" periods (also from the shop info, 恵比寿南 layout), and empties a shop with a year-end table it
+  can't place (a date or 年末 in a skipped table; the standard "ゴールデンウィークや年末年始など" line doesn't count).
+  Period notices are read in their wordings (特別料金, 年末料金, 年末年始料金, 料金変更, "異なる場合", keyword before or
+  after the dates). Card / plan / comparison say it in amber. 54 tests pass, each new rule's test failed with the rule
+  broken on purpose.
+  Data rebuilt 2026-12-07 from live pages (fetched that day): Jankara 214/214 priced, all with their 12/18〜1/3 rows;
+  Big Echo 122 priced (99 with year-end prices by date), 177 pins with a year-end table we can't read, 43 other pins;
+  the drop guard passes. Checked through price.js: 四条大宮 (jankara-187) weekday 280 → 490 every day 12/18–1/3 → 280
+  from 1/4, 02:00 on 12/18 still the 12/17 night; 戸田公園五差路 400 on 12/7, 500 on 12/12, nothing after 1/3 until the
+  next crawl; 恵比寿南 "11/27〜1/11は特別料金" and listed as such in the comparison. Screenshots (iPhone 13, Chromium,
+  3 languages, no page errors): Jankara card in and before the period, Big Echo date-headed card, 恵比寿南 card, compare.
+  Jankara's many ">20%" moves are December's own prices (weekend nights, e.g. すすきの 740 → 1,020), read from the
+  pages; the log also compares dated rows with undated ones, which inflates the count.
+  Not verified: the real phone (Safari layout, touch), a run on GitHub (needs the push), Big Echo layouts beyond the
+  ones sampled.
+- Weekly crawl fix (2026-12-14): run 49234186152 failed with "3 problem(s), nothing written" (everything else read
+  fine: Jankara 212 priced, Big Echo 109 priced + year-end pins).
+  - 南海通なんば店 (70) and なんば本店 (96) renamed their tab "12/18以降の料金": "M/D以降" and "M/Dから" now read as
+    open-ended from that day (like "1/4〜"); "M/Dまで" stays the normal table, a label with no date still fails.
+  - 八戸ノ里駅前店 (207): the shop list now says 24時間営業 but the year-end tab still says "30分 19時～閉店", so 閉店 has
+    no time. Rows whose slot isn't two times are skipped and logged (時間帯を読めない), never guessed (fixture + test).
+  - One unreadable Jankara page no longer stops the save: the shop becomes a pin (prices [], price_error, price_url) with
+    a warning, as at Big Echo. Refused/failed fetches stay errors (keepLastGood). run.js's row checks moved to
+    common.js `priceProblems`, which Jankara also runs, so a shop they'd reject becomes a pin first. The drop guard
+    (`pricedDrop`) still fails the run past 10% fewer priced shops; it now counts only Big Echo's exact
+    "年末年始の料金表を読み取れない" as explained (a Jankara error mentioning 年末年始 used to count too).
+  - crawl.yml time limit 60 → 90 min (Jankara alone ~40 min with the date tabs).
+  Checked: 57 tests pass; each new rule's test failed with the rule broken on purpose (以降, slot skip, drop guard's
+  年末年始 rule, 10% limit). Live crawl of areas 10 and 12: 46/46 priced; 70 and 96 dated 12/18〜 (80 and 130 rows),
+  207 dated 12/18〜1/3 with its two 閉店 rows skipped. With 以降 broken, 70 and 96 became pins and the area had 0 errors.
+  That partial data/shops.json was not committed.
+  The all-chains run by hand (49408165318, 12-14) then read Jankara 214/214, Big Echo 108 priced, Karaoke-kan 195, but
+  failed on one new Manekineko shop, 狸小路4丁目店, whose page has no map or coordinates yet. Now a pin with no prices
+  and no position is left out with a warning (common.js `dropUnplaced`; it counts as removed in the 10% check) and
+  appears once its page has a map; no address lookup. A priced shop without a position, or one outside Japan, still
+  blocks. Test failed with the rule broken on purpose.

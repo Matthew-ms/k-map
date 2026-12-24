@@ -1068,6 +1068,8 @@ check('F42 F43 chain, name, walk, hours (long ones fold), and both links without
   assert.match((await words(long, '.s-chain'))[0], /ビッグエコー.*(徒歩約|約[\d.]+km)/);
   const tall = () => long.locator('[data-hours]').evaluate(e => e.offsetHeight), before = await tall();
   assert.equal(before, 44);
+  const ends = await long.locator('[data-hours]').evaluate(e => { const r = e.getBoundingClientRect(); return [r.top + 1, r.bottom - 1].map(y => !!document.elementFromPoint(r.x + 20, y).closest('[data-hours]')); });
+  assert.deepEqual(ends, [true, true], 'its neighbours cover part of it');
   await long.click('[data-hours]');
   assert.ok(await tall() > before && await long.getAttribute('[data-hours]', 'aria-expanded') === 'true');
   assert.match(await text(long, '[data-hours]'), /日曜・祝祭日 9:00~5:00/);

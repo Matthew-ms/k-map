@@ -63,3 +63,9 @@ One line per decision and why.
 - 2026-12-24 The copy for the iPhone test (`scripts/next-copy.js`) has no offline worker: its clean-up would delete the normal app's saved copy.
 - 2026-12-24 UI redesign: the map pictures stay softened (the owner's choice from pictures of both): pins and prices stand out more.
 - 2026-12-24 The owner accepted UI redesign part 3 without a phone test: no iPhone to test with for now. No test copy on `main`, nothing pushed; iPhone testing is open until there is a phone, no longer tied to parts 3 and 6.
+- 2026-12-24 UI redesign part 4: the shop is a full page with one ← (no ×): ← names where it goes, and one way out is enough on a page.
+- 2026-12-24 UI redesign part 4: tapping the empty map in the shop page's strip does nothing (it closed the card): a missed drag would close the shop. Beside the page on wide screens it still closes.
+- 2026-12-24 UI redesign part 4: with no price listed today both price tiles go and one amber line says so.
+- 2026-12-24 UI redesign part 4: the free time tile shows the cheapest one that can still be entered, the same rule as the list, so the two never disagree.
+- 2026-12-24 UI redesign part 4: an open shop page follows the minute clock, so “now” stays now; scroll place and open folds are kept.
+- 2026-12-24 UI redesign part 4: このエリアで検索 on a shop page searches there and opens the map with the short list; before, the result stayed hidden behind the card.

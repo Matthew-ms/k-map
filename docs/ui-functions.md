@@ -60,23 +60,23 @@ Tick a line only after trying it in the finished app. "Text" quotes are the Japa
 - [x] F40 Row opens the shop card, with "← 比較に戻る"
 
 ### Shop card
-- [ ] F41 Back to the comparison or to search (when opened from there); ×
-- [ ] F42 Chain badge and name, shop name, opening hours (long ones fold), walking time
-- [ ] F43 Google Maps link and official shop page link
-- [ ] F44 Amber period line: special prices (ask the shop) / limited-time prices now / limited-time prices coming
-- [ ] F45 1名 / 2名以上 (only when the shop has 1-person prices)
-- [ ] F46 Price type chips the shop has, mine marked （あなた）, or † for the closest type; Big Echo's student is called 学割
-- [ ] F47 Price right now, large: slot name, day kind or date, people and type
-- [ ] F48 Table: slot name, いま badge, time window, last entry (per day kind when they differ), 平日 and 休日 prices; the cell that applies now is marked
-- [ ] F49 Third day column as an extra line; "休日＝…" legend; Big Echo year-end tables with the date as heading
-- [ ] F50 A cell without a number shows the site's own text
-- [ ] F51 料金（円・税込）, ドリンク飲み放題 when every price includes drinks
-- [ ] F52 Machines
-- [ ] F53 お店からの注意（n） fold: shop notes, slot notes, the site's own headings
-- [ ] F54 Source line: "料金は…時点 · 最終確認 …", or typed-in with 料金表を開く; amber after 90 days
-- [ ] F55 この店にする / ✓ 選択中 (tap again clears it), with a message "「…」をプランに設定しました"
-- [ ] F56 空き状況・予約 link, or 電話で空き確認, or nothing when the shop has neither
-- [ ] F57 公式サイトで料金を見る for shops without prices (when there is a separate price page)
+- [x] F41 Back to the comparison or to search (when opened from there); ×. Since part 4 it is a page: one ← on the map strip goes to where it was opened from (it says where), no ×
+- [x] F42 Chain badge and name, shop name, opening hours (long ones fold), walking time
+- [x] F43 Google Maps link and official shop page link
+- [x] F44 Amber period line: special prices (ask the shop) / limited-time prices now / limited-time prices coming
+- [x] F45 1名 / 2名以上 (only when the shop has 1-person prices)
+- [x] F46 Price type chips the shop has, mine marked （あなた）, or † for the closest type; Big Echo's student is called 学割
+- [x] F47 Price right now, large: slot name, day kind or date, people and type
+- [x] F48 Table: slot name, いま badge, time window, last entry (per day kind when they differ), 平日 and 休日 prices; the cell that applies now is marked
+- [x] F49 Third day column as an extra line; "休日＝…" legend; Big Echo year-end tables with the date as heading
+- [x] F50 A cell without a number shows the site's own text
+- [x] F51 料金（円・税込）, ドリンク飲み放題 when every price includes drinks
+- [x] F52 Machines
+- [x] F53 お店からの注意（n） fold: shop notes, slot notes, the site's own headings
+- [x] F54 Source line: "料金は…時点 · 最終確認 …", or typed-in with 料金表を開く; amber after 90 days
+- [x] F55 この店にする / ✓ 選択中 (tap again clears it), with a message "「…」をプランに設定しました"
+- [x] F56 空き状況・予約 link, or 電話で空き確認, or nothing when the shop has neither
+- [x] F57 公式サイトで料金を見る for shops without prices (when there is a separate price page)
 
 ### Plan
 - [ ] F58 Shop name (opens its card), walking time, period line for the planned day
@@ -109,9 +109,9 @@ Tick a line only after trying it in the finished app. "Text" quotes are the Japa
 | E3 | No shop in the area or filters | Compare button "0店…" disabled; 条件に合う店舗がありません。 Since part 2 the tiles say so; an empty area says この範囲に店舗がありません and what to do |
 | E4 | No price for this kind now / at the plan's time | いま使えるこのプランの料金がありません。 / この時間に使えるこのプランの料金がありません。 Tiles: –, 受付できるものなし |
 | E5 | Search: nothing typed / nothing found | 全国1,582店舗から探せます / 見つかりませんでした。漢字の地名や住所の一部（例：梅田、中央区）でも探せます |
-| E6 | Shop without prices | 料金表は公式サイトで画像・PDF… / アプリで読み取れない… |
+| E6 | Shop without prices | 料金表は公式サイトで画像・PDF… / アプリで読み取れない… Since part 4 without price tiles or a table |
 | E7 | Special-price period | …は特別料金です。料金は店頭でご確認ください。 |
-| E8 | No 30-min price now / none today | いまの時間帯の30分料金は掲載されていません / 今日の料金は掲載されていません。 |
+| E8 | No 30-min price now / none today | いまの時間帯の30分料金は掲載されていません / 今日の料金は掲載されていません。 Free time tile: 受付できるものなし. Since part 4, with nothing listed today the second sentence stands alone, without tiles |
 | E9 | Plan without a shop | 店舗が未選択です。地図のピンから店舗を開き「この店にする」を押してください。 |
 | E10 | Plan: shop without prices | この店舗の料金はアプリに掲載していません… + official link |
 | E11 | Plan: part of the time has no price | 計算できません + 掲載分のみ：1人 … |
@@ -176,6 +176,19 @@ freeKey, shopId} · `kmap.view` {center, zoom} · `kmap.sheet` (share of the scr
   18 in English, 48: 2 and 12, 56: 0 and 0, 64: 1 and 3.
 - **Speed**, browser slowed 4 times, time until painted: opening the list 448 ms with 26 shops, 1,385–1,823 ms with 451 (Tokyo, was 2,245);
   a choice above the list 62–141 and 60–282 ms (was 628–1,092 with 451); dragging the list 20–24 ms a frame, the slowest 147.
+
+**After part 4 (2026-12-24): from the top of the screen to the price right now**
+
+| Shop | 375 × 812 | 320 × 568 |
+|---|---|---|
+| Normal | 431 → 290 px | 377 → 231 px |
+| Long hours and a period line | 505 → 389 px | 488 → 330 px |
+
+- 3.2: every price type shows; the row wraps. 3.4: the shop's pin is in the middle of the strip, never under a button.
+- 3.3: the page is longer, 1,154 px in 553 (was 998 in 597), but what can be used now (30分 and free time) comes first.
+- **Prices before and after:** 1,582 shops at 5 times, 3 languages, 1 and 2 people, 5 types, every tap: 143,860 states of the card. No price, time
+  window or name differs. Two explained differences: 35,960 states have no tiles because nothing is listed that day (the line says so);
+  836 explain a mark that a tile's price carries.
 
 ## 5. Where each function lives in the new look (2026-12-23)
 
