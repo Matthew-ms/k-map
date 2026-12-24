@@ -79,7 +79,7 @@ const fade = e => {
 const fadeAll = () => document.querySelectorAll('.side').forEach(fade);
 addEventListener('scroll', e => e.target.classList?.contains('side') && fade(e.target), true);
 addEventListener('resize', fadeAll);
-document.fonts?.ready.then(fadeAll); // the letters change the widths
+document.fonts?.addEventListener('loadingdone', fadeAll); // the letters change the widths
 
 // ---- Layers: a small sheet ("small") or a full page ("page") over everything ----
 // An "ask" is a small sheet that only its own button closes: no ×, no closing beside it, Escape does nothing.

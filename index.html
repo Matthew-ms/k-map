@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="format-detection" content="telephone=no, date=no, address=no, email=no"> <!-- the iPhone would turn hours and dates into links -->
   <title>K-map</title>
-  <meta name="theme-color" content="#e60012">
+  <!-- The phone's bar: the page's colour in blue, light and dark; app.js sets it for the other themes -->
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf1fa">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#11181f">
   <script>try { document.documentElement.dataset.theme = localStorage.getItem('kmap.theme') ?? ''; } catch {} // before the first paint, or it flashes blue</script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -13,12 +15,21 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="K-map">
-  <!-- crossorigin on the letters' stylesheet: without it the service worker can't see that the answer is fine and never saves it -->
   <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css">
+  <script>{
+    // The letters and the map library come from other servers. As ordinary tags they hold up the whole page, and one that hangs leaves it
+    // blank. Added like this nothing waits for them: app.js shows the shops, and the map when its files are there. Each is a promise: did it load?
+    const add = (tag, props) => new Promise(ok => document.head.append(Object.assign(document.createElement(tag), props, { onload() { if (tag === 'link') this.media = 'all'; ok(true); }, onerror: () => ok(false) })));
+    const css = (href, more) => add('link', { rel: 'stylesheet', media: 'print', href, ...more }), js = src => add('script', { src, async: false }); // print: loads without holding up the screen; async false: in this order
+    const all = files => Promise.all(files).then(done => done.every(Boolean)), CDN = 'https://cdnjs.cloudflare.com/ajax/libs/';
+    window.outside = {
+      // crossOrigin: without it the service worker can't see that the answer is fine and never saves it
+      letters: css('https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap', { crossOrigin: 'anonymous' }),
+      map: all([css(`${CDN}leaflet/1.9.4/leaflet.min.css`), js(`${CDN}leaflet/1.9.4/leaflet.min.js`)]),
+      groups: all([css(`${CDN}leaflet.markercluster/1.5.3/MarkerCluster.css`), js(`${CDN}leaflet.markercluster/1.5.3/leaflet.markercluster.js`)]),
+    };
+  }</script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -65,14 +76,12 @@
   </section>
   <aside id="panel" hidden><button id="grip"></button><div id="panel-body"></div></aside>
   <div id="toast" role="status"></div>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
   <script type="module" src="app.js"></script>
   <script>if ('serviceWorker' in navigator) { // installable + works offline
     navigator.serviceWorker.register('sw.js');
     // The letters arrive before the worker is in charge (first visit, or a new version): ask for them again through it, so it saves them.
-    // First wait for the ones still on their way: they are not in the list yet, and the worker never sees them.
-    navigator.serviceWorker.addEventListener('controllerchange', () => document.fonts.ready.then(() => performance.getEntriesByType('resource')
+    // First wait for the ones still on their way: they are not in the list yet, and the worker never sees them. (Reading the width makes the browser ask for them.)
+    navigator.serviceWorker.addEventListener('controllerchange', () => outside.letters.then(() => { document.body.offsetWidth; return document.fonts.ready; }).then(() => performance.getEntriesByType('resource')
       .filter(r => /\/\/fonts\./.test(r.name)).forEach(r => fetch(r.name).catch(() => {}))));
   }</script>
 </body>

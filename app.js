@@ -12,6 +12,17 @@ const HALF_MS = 30 * 60e3;
 const $ = id => document.getElementById(id);
 const isNew = firstStart(); // asked before anything is saved
 
+// The phone's bar takes the page's colour, whatever the theme. Written as rgb: not every browser reads oklch() there.
+function paintBar() {
+  const pen = document.createElement('canvas').getContext('2d');
+  pen.fillStyle = getComputedStyle(document.body).backgroundColor;
+  if (pen.fillStyle === '#000000') return; // this browser's canvas does not know the colour
+  pen.fillRect(0, 0, 1, 1);
+  for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.content = `rgb(${[...pen.getImageData(0, 0, 1, 1).data].slice(0, 3).join(', ')})`;
+}
+paintBar();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintBar);
+
 // ---- Shop data: a wrong answer (404, half a file) counts as not loaded, and then only the retry button goes on ----
 // Without the holidays the wrong day's prices would show, so both files are needed.
 async function loadData() {
@@ -104,7 +115,8 @@ const planShort = () => [`${plan.date === jst(new Date()).ymd ? t('今日') : da
   .map(x => `<span class="piece">${esc(x)}</span>`).join(' ');
 
 // ---- Map: one Leaflet map, whose box moves between the home tile and the map page ----
-// Nothing outside makeMap() uses the map library: without it everything but the map itself still works (`map` is null).
+// Nothing outside makeMap() uses the map library: until it is there, or without it, everything but the map itself still works (`map` is null).
+let map = null, noMap = false; // noMap: it did not load, or not yet after 8 seconds
 const sheet = $('panel'), panel = $('panel-body'), grip = $('grip'), areaBtn = $('area-btn'), mapBox = $('map'), mapPage = $('map-page'), stage = $('stage'), listBox = $('list'), listBody = $('list-body');
 const shopPage = $('shop-page'), strip = $('strip'), shopBody = $('shop-body'), planPage = $('plan-page'), planBody = $('plan-body');
 const still = matchMedia('(prefers-reduced-motion: reduce)'); // then the map jumps instead of flying
@@ -329,7 +341,7 @@ function renderHome() {
   label('map-back', 'back', t('戻る'));
   for (const [id, name, text] of [['zoom-in', 'plus', t('拡大')], ['zoom-out', 'minus', t('縮小')], ['loc-btn', 'loc', t('現在地')]]) label(id, name, text).title = text;
   areaBtn.textContent = t('このエリアで検索');
-  if (!map) fill(mapBox, `<p class="no-map">${icon('warn')}${t('地図を読み込めませんでした')}</p>`);
+  if (noMap) fill(mapBox, `<p class="no-map">${icon('warn')}${t('地図を読み込めませんでした')}</p>`);
   fill($('t-free'), head(t('フリータイム')) + (free ? `<span class="mid">${figure(free.main.row)}</span><span class="shop-line"><b class="name">${esc(free.shop.name)}</b>${drinkSign(free.main.row)}</span>
     <span class="sub">${[untilText(free.main.entry), walk(free.shop)].filter(Boolean).map(x => `<span class="piece">${x}</span>`).join(' · ')}</span>` : `<span class="sub">${t('受付できるものなし')}</span>`));
   const s = byId(plan.shopId), total = s && hasPrices(s) ? planTotal(s).total : null;
@@ -401,7 +413,7 @@ const SMALL = {
     draw: () => ({ title: t('設定'), body: `${langBody()}<p class="label">${t('テーマの色')}</p>${chipRow(Object.entries(THEMES).map(([k, name]) =>
       chip(`data-pick="${k}"`, `<i class="swatch" data-theme="${k}"></i>${t(name)}`, themeNow() === k)))}${savedNote()}` }),
     tap: b => {
-      if (b.dataset.pick) saveTheme(document.documentElement.dataset.theme = b.dataset.pick);
+      if (b.dataset.pick) { saveTheme(document.documentElement.dataset.theme = b.dataset.pick); paintBar(); }
       else if (!applyLang(b)) return;
       small.el.redraw();
     },
@@ -950,7 +962,6 @@ resizer(grip, { heights: () => SHEETS.map(f => f * innerHeight), height: () => s
 addEventListener('resize', () => sizeList(listSize));
 
 // ---- Start ----
-const map = window.L ? makeMap() : null;
 $('search-btn').onclick = () => toggle('search');
 $('filter-btn').onclick = $('map-filter').onclick = () => toggle('filters');
 $('settings-btn').onclick = () => go({ type: 'settings' });
@@ -962,13 +973,30 @@ $('loc-btn').onclick = locate;
 $('list-info').onclick = () => go({ type: 'marks' });
 $('zoom-in').onclick = () => map.zoom(1);
 $('zoom-out').onclick = () => map.zoom(-1);
-$('zoom-in').hidden = $('zoom-out').hidden = !map;
+$('zoom-in').hidden = $('zoom-out').hidden = true; // until there is a map
 areaBtn.onclick = () => { setArea(map.view); saveView(spot); listBody.scrollTop = 0; if (shopView) openList({}, SHORT); }; // saved only here: a start alone saves nothing
 setArea(loadView()?.center ? loadView() : { center: { lat: 34.6695, lng: 135.5015 }, zoom: 15 }); // where the last search was; the first time Namba / Shinsaibashi
 place(true);
 wide.onchange = () => { place(true); if (shopView) map?.focus(shopView.shop, true); };
 setInterval(refresh, 60_000); // "now" prices move with the clock
 nav.start(show);
+// The map comes from another server (index.html): in its own time, wherever the user is by then. Without the clustering add-on: plain pins.
+const seconds = n => new Promise(ok => setTimeout(ok, n * 1000));
+outside.map.then(async ok => {
+  if (!ok) return mapMissing();
+  await Promise.race([outside.groups, seconds(4)]);
+  noMap = false;
+  mapBox.innerHTML = mapBox.drawn = '';
+  map = makeMap();
+  $('zoom-in').hidden = $('zoom-out').hidden = false;
+  refresh();
+  map.show(spot); // a map without a place can't go to a shop
+  place(true);
+  if (userPos) map.me(userPos);
+  if (shopView) map.focus(shopView.shop, true);
+});
+seconds(8).then(() => map ?? mapMissing());
+function mapMissing() { noMap = true; renderHome(); }
 $('home').classList.remove('loading');
 $('home').inert = false;
 if (isNew) askFirst();

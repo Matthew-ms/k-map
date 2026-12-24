@@ -30,7 +30,7 @@ const browser = await launch();
 // Opens the app. saved: what the phone already holds (something, so no first-start sheet); size: [w, h]; at: the clock;
 // context: more browser settings; answer: (request) => what to send instead of the real file, or nothing.
 const SEEN = { 'kmap.seen': 'true' };
-async function open(url, { saved = SEEN, answer, ready = true, size = [375, 812], at = '2026-12-23T18:50:00+09:00', real = false, context = {} } = {}) {
+async function open(url, { saved = SEEN, answer, ready = true, size = [375, 812], at = '2026-12-23T18:50:00+09:00', real = false, until, context = {} } = {}) {
   const ctx = await browser.newContext({ ...devices['iPhone 13'], viewport: { width: size[0], height: size[1] }, deviceScaleFactor: 1, locale: 'ja-JP',
     timezoneId: 'Asia/Tokyo', geolocation: NAMBA, permissions: ['geolocation'], serviceWorkers: real ? 'allow' : 'block', ...context });
   ctx.setDefaultTimeout(real ? 20_000 : 5000); // the real network can be slow
@@ -46,11 +46,11 @@ async function open(url, { saved = SEEN, answer, ready = true, size = [375, 812]
   if (!real) await page.clock.install({ time: new Date(at) }); // it also empties the browser's list of loaded files, which the offline copy needs
   const broke = new Promise((_, no) => page.once('pageerror', e => no(new Error(`the app does not start: ${e.message}`))));
   broke.catch(() => {});
-  await page.goto(url);
+  await page.goto(url, { waitUntil: until });
   if (ready) await Promise.race([broke, started(page)]);
   return page;
 }
-const started = page => page.waitForFunction(() => document.querySelector('#home') && !document.querySelector('#home').matches('.loading'));
+const started = page => page.waitForFunction(() => document.querySelector('#home') && !document.querySelector('#home').matches('.loading') && document.querySelector('.leaflet-container, .no-map')); // the map comes a moment after the shops
 const text = (page, sel) => page.locator(sel).first().innerText();
 const saved = (page, k) => page.evaluate(k => localStorage.getItem(k), `kmap.${k}`);
 
@@ -600,7 +600,7 @@ check('E15 the shop data does not load: said so, with a button that tries again'
   }
 });
 
-check('E15 only the map library fails: everything else works, and the map\'s place says so', ['app.js', 'window.L ? makeMap() : null', 'makeMap()'], async o => {
+check('E15 only the map library fails: everything else works, and the map\'s place says so', ['app.js', 'if (!ok) return mapMissing();', ''], async o => {
   const page = await o({ answer: r => /leaflet.*\.js/.test(r.url()) && 'none' });
   assert.match(await text(page, '#t-map .no-map'), /地図を読み込めませんでした/);
   assert.equal(await text(page, '#t-map-btn'), '地図 24店');
@@ -619,6 +619,37 @@ check('E15 only the map library fails: everything else works, and the map\'s pla
   await page.click('#map-back'); await waitTrail(page, '');
   await page.click('#search-btn'); await page.fill('.search-input', '難波'); await page.locator('.search-results .row').first().click();
   await waitTrail(page, 'search > card');
+});
+
+// A server that hangs is worse than one that fails: nothing arrives and nothing is said for minutes.
+const HELD = /googleapis|gstatic|cdnjs/;
+check('E15 Google or cdnjs hang: the shops show at once, the map place says so after a while, and a late map still comes', ['index.html', '  <script type="module"', '  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>\n  <script type="module"'], async o => {
+  const holding = async (which, size) => { // which: the addresses that hang until let go
+    let letGo; const wait = new Promise(ok => (letGo = ok)), began = Date.now();
+    const page = await o({ ready: false, size, until: 'commit', answer: async r => { if (which.test(r.url())) await wait; } });
+    await page.waitForFunction(() => /地図 24店/.test(document.querySelector('#t-map-btn')?.textContent) && document.querySelector('#home').getClientRects().length, null, { timeout: 4000 });
+    assert.ok(Date.now() - began < 4000);
+    return [page, letGo];
+  };
+  const [page, letGo] = await holding(HELD);
+  assert.match(await text(page, '#t-now'), /円/);
+  assert.equal(await page.locator('.no-map').count(), 0, 'not called missing while it may still come');
+  await openList(page);
+  await page.locator('#list .row').first().click(); await waitTrail(page, 'map > card');
+  await page.clock.fastForward('00:09');
+  await page.waitForFunction(() => /地図を読み込めませんでした/.test(document.querySelector('#strip').textContent));
+  letGo();
+  await page.locator('#strip .pin.open').waitFor(); // it goes to the shop that is open
+  assert.equal(await page.locator('.no-map').count(), 0);
+  await page.click('#shop-back'); await waitTrail(page, 'map'); await page.click('#map-back'); await waitTrail(page, '');
+  await page.waitForFunction(() => document.querySelector('#t-map .leaflet-container .pin'));
+  await page.click('#t-map-btn'); await waitTrail(page, 'map');
+  assert.equal(await page.evaluate(() => document.querySelector('#map-page').dataset.size), '0', 'the short list again, now there is a map');
+  assert.ok(await page.locator('#zoom-in').isVisible());
+  const [plain, free] = await holding(/markercluster/); // only the add-on hangs: plain pins
+  await plain.clock.fastForward('00:09');
+  await plain.waitForFunction(() => document.querySelectorAll('#t-map .pin').length === 24);
+  free();
 });
 
 check('geo.js: the area is the one Leaflet reports', ['geo.js', 'size.y / 2', 'size.y / 3'], async o => {
@@ -1377,14 +1408,14 @@ check('F66 計算の内訳: a line per slot adds up to the price each, marks nam
   const page = await planAt(o, SHOP3, { date: '2026-12-24', start: '14:00', blocks: 10 });
   assert.equal((await words(page, '#plan-page .fold summary'))[0], '計算の内訳 · ＊ † +1D');
   await page.click('#plan-page .fold summary');
-  const lines = await words(page, '#plan-page .notes li'), slots = lines.filter(l => / × \d+$/.test(l));
+  const lines = await words(page, '#plan-rest .notes li'), slots = lines.filter(l => / × \d+$/.test(l));
   assert.match(slots[0], /^14:00–18:00 昼 30分 平日：165円＊†\+1D × 8$/);
   const sum = slots.map(l => l.match(/：([\d,]+)円.* × (\d+)$/)).reduce((n, m) => n + m[1].replace(',', '') * m[2], 0);
   assert.equal(await planTotalOf(page), `約${sum.toLocaleString('en')}円`);
   const rest = lines.slice(slots.length).join('\n');
   for (const w of ['目安です。', '＊1名料金の記載なし', '†学生会員の料金がない店舗は', '+1D：ドリンク1杯', '全員が「学生会員」として計算。料金は2026-11-09時点']) assert.ok(rest.includes(w), w);
   await page.click('#plan-page [data-blocks="1"]');
-  assert.ok(await page.locator('#plan-page .notes').isVisible(), 'stays open');
+  assert.ok(await page.locator('#plan-rest .notes').isVisible(), 'stays open');
 });
 
 check('F67 compare: the full list at the plan\'s time and kind; back to a list that is open already', ['app.js', "openList({ at: 'plan', mode: plan.mode === 'free' ? 'free' : '30min' })", "openList({ mode: '30min' })"], async o => {
@@ -1430,7 +1461,7 @@ check('E10 E11 no prices: says why, official link; a part without a price: no to
     assert.deepEqual(await amber(none), [said]);
   }
   await part.click('#plan-page .fold summary');
-  assert.match((await words(part, '#plan-page .notes li'))[1], /^5:00–6:00：料金の掲載なし（営業時間外の可能性）$/);
+  assert.match((await words(part, '#plan-rest .notes li'))[1], /^5:00–6:00：料金の掲載なし（営業時間外の可能性）$/);
 });
 
 check('E12 no free time: past last entry, none listed, not offered (never "past last entry"), no shop yet', ['app.js', 'e.options.length && e.options.every(o => o.late) ?', 'e.options.length ?'], async o => {
@@ -1619,6 +1650,29 @@ check('Theme: kmap.theme picks it before the first paint, an unknown one is blue
   assert.ok(html.indexOf('kmap.theme') < html.indexOf('rel="stylesheet"'), 'set before any stylesheet');
 });
 
+check('Phone bar: the colour of the page, for each theme, light and dark; the same before the app runs; blue at the opening screen', ['app.js', "addEventListener('change', paintBar)", "addEventListener('change', () => {})"], async o => {
+  const page = await o({ context: { colorScheme: 'light' } }), seen = new Set();
+  const bar = () => page.evaluate(() => { const c = document.createElement('canvas').getContext('2d'), rgb = v => { c.fillStyle = v; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data].join(); };
+    const m = [...document.querySelectorAll('meta[name=theme-color]')].filter(x => matchMedia(x.media).matches); return [m.length, rgb(m[0].content), rgb(getComputedStyle(document.body).backgroundColor), m[0].content]; });
+  const html = await readFile(join(ROOT, 'index.html'), 'utf8'), hex = s => `rgb(${html.match(new RegExp(`scheme: ${s}\\)" content="#(\\w+)"`))[1].match(/../g).map(x => parseInt(x, 16)).join(', ')})`;
+  await page.click('#settings-btn');
+  for (const theme of ['teal', 'violet', 'pink', 'gray', 'blue']) {
+    await page.click(`${LAYER} [data-pick="${theme}"]`);
+    for (const colorScheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme });
+      let now = await bar();
+      for (let i = 0; i < 20 && now[1] !== now[2]; i++) { await new Promise(r => setTimeout(r, 50)); now = await bar(); } // the page hears of it a moment later
+      const [n, shown, ground, content] = now;
+      assert.equal(n, 1); assert.equal(shown, ground, `${theme} ${colorScheme}`); seen.add(shown);
+      if (theme === 'blue') assert.equal(content, hex(colorScheme), 'index.html says the same');
+    }
+    await page.emulateMedia({ colorScheme: 'light' });
+  }
+  assert.equal(seen.size, 10);
+  const manifest = JSON.parse(await readFile(join(ROOT, 'manifest.webmanifest'), 'utf8'));
+  assert.deepEqual([manifest.theme_color, manifest.background_color], ['#105698', '#105698']);
+});
+
 check('Letters: Nunito and Zen Maru Gothic, the phone\'s own font for Chinese, figures of one width', ['index.html', 'family=Nunito:wght@600;800;900&', ''], async o => {
   const page = await o();
   await page.evaluate(() => document.fonts.ready);
@@ -1647,7 +1701,7 @@ async function run(c, broken) {
 }
 let failed = 0, next = 0;
 const began = Date.now();
-try { await run({ run: o => o() }); } catch (e) { console.error(e.message); process.exit(1); } // one start first: a broken app would make every check wait
+try { await run({ run: async o => (await o()).evaluate(() => outside.letters.then(() => { document.body.offsetWidth; return document.fonts.ready.then(() => 1); })) }); } catch (e) { console.error(e.message); process.exit(1); } // one start first: a broken app would make every check wait, and the files from other sites are fetched once
 await Promise.all(Array.from({ length: Math.max(2, Math.min(8, availableParallelism() - 2)) }, async () => {
   while (next < wanted.length) {
     const c = wanted[next++];

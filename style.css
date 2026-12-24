@@ -258,6 +258,7 @@ button { font: inherit; color: inherit; }
 #stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 #map-wrap { position: absolute; inset: 0; overflow: hidden; }
 #map { position: absolute; inset: 0; z-index: 0; border-radius: inherit; } /* 0: its own layers stay under the buttons */
+#map:empty { background: linear-gradient(100deg, transparent 40%, var(--tint) 50%, transparent 60%) 0 / 300% 100% var(--tint); animation: appear .2s .3s backwards, shine 1.6s linear infinite; } /* on its way */
 #map.leaflet-container { font-family: inherit; background: var(--tint); }
 #map .leaflet-tile-pane { filter: var(--tiles); }
 #map .leaflet-control-attribution { background: var(--surface); color: var(--muted); }
@@ -494,5 +495,5 @@ button.hours span { min-width: 0; white-space: nowrap; overflow: hidden; text-ov
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
-  .loading .tile { animation: appear 0s .3s backwards !important; } /* still, but still only after 0.3 s */
+  .loading .tile, #map:empty { animation: appear 0s .3s backwards !important; } /* still, but still only after 0.3 s */
 }
