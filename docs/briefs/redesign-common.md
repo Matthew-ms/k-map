@@ -25,7 +25,8 @@ phone's own pickers lying invisibly over chips, one spelling per machine.
   the full list. Plan → plan.
 - The list is not a separate page beside the map, and there is no sideways swipe.
 - The plan's recommendations (its section 5): first-start sheet stays; list size not remembered; Google Fonts; area name =
-  commonest city or ward; app icon stays; phone tests after parts 3 and 6.
+  commonest city or ward; app icon stays. Phone tests were planned after parts 3 and 6; since 2026-12-24 they are
+  open until the owner has a phone to test with.
 
 ## Branch and session
 

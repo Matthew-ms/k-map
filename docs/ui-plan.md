@@ -67,7 +67,7 @@ sheet closed). Anyone with something saved already never sees the first-start sh
 3. **Typeface: Nunito + Zen Maru Gothic from Google Fonts?** Yes. Each phone then asks Google for the letters, as it already asks
    cdnjs for the map code. Without a connection the phone's own font shows until the letters have been saved once.
 4. **Real map pictures.** They are more colourful than the drawing. Soften them in light, darken them in dark; decide on
-   a screenshot with real tiles in part 3.
+   a screenshot with real tiles in part 3. Decided 2026-12-24: softened.
 5. **Area name** is the commonest city or ward among the shops shown (7 of 1,582 addresses give none). With no shop in the
    area the title is "K-map", never a guess. In English and Chinese it stays Japanese, like shop names.
 6. **App icon** stays as it is. The phone's bar follows the theme; the splash screen is fixed when installed, so it becomes blue.
@@ -75,6 +75,7 @@ sheet closed). Anyone with something saved already never sees the first-start sh
    your OK to push, a copy at `…/k-map/next/` that you open on the phone, while the normal address keeps the old look. It
    reads the same saved settings, and must not install its own offline copy: that would delete the normal app's.
    Between those, I check on a virtual phone and send screenshots.
+   Changed 2026-12-24: no iPhone to test with for now, so no test after part 3; it is open until there is a phone.
 8. **Who builds.** Recommended: one session per part, one after the other, from its written brief. I list them and ask
    before starting any.
 

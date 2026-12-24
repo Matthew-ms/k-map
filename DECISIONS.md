@@ -61,3 +61,5 @@ One line per decision and why.
 - 2026-12-24 UI redesign part 3: `kmap.sheet` is no longer read or written but not deleted, so the old app still finds its value.
 - 2026-12-24 UI redesign part 3: a long list draws 40 rows at once and the rest a moment later; all 451 of Tokyo at once took over a second per tap on a slow phone.
 - 2026-12-24 The copy for the iPhone test (`scripts/next-copy.js`) has no offline worker: its clean-up would delete the normal app's saved copy.
+- 2026-12-24 UI redesign: the map pictures stay softened (the owner's choice from pictures of both): pins and prices stand out more.
+- 2026-12-24 The owner accepted UI redesign part 3 without a phone test: no iPhone to test with for now. No test copy on `main`, nothing pushed; iPhone testing is open until there is a phone, no longer tied to parts 3 and 6.

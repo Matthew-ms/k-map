@@ -82,7 +82,7 @@ Until its part of `docs/ui-plan.md` is built, a screen follows the rules above; 
   scroll place and map are as they were.
 - **Pins:** chain mark and price, white; the cheapest one deep; the planned shop bigger with a ring; no price: quieter. A label that would cover another
   leaves its price out (planned shop first, then the cheapest). A group says how many shops and the lowest price.
-- **The map's pictures** are softened (less colour; turned dark in dark mode) so pins and prices stand out: `--tiles`, the owner's choice is open.
+- **The map's pictures** are softened (less colour; turned dark in dark mode) so pins and prices stand out: `--tiles`, the owner's choice (2026-12-24).
 - **Safe areas:** anything measured from the bottom adds the phone's bar once and never grows past the chain chips.
 - **Typeface:** Nunito for figures and Latin, Zen Maru Gothic for Japanese, the phone's own font for Chinese.
 - **Colour jobs:** theme colour = buttons and what is chosen; amber = warnings, always written out; chain colours = pins,

@@ -51,8 +51,9 @@ turning a tablet while a shop is open.
 - Start with settings saved by today's live version, use every screen, then compare what is saved: nothing gone, nothing renamed.
 - `/code-review` on the whole redesign, besides the two reviews of every part.
 
-## After this part: the owner's second phone test
+## After this part: the owner's phone test, if there is a phone
 
-With the owner's OK, a new `next/` copy. To try on the iPhone: search with the keyboard open, date and time pickers, installing
+Since 2026-12-24 the owner has no iPhone to test with, so part 3 was not tried either: ask first whether there is one now. If not, the
+test stays open. If so: with the owner's OK, a `next/` copy. Also try what is listed at the end of the part 3 brief. To try on the iPhone: search with the keyboard open, date and time pickers, installing
 to the home screen, dark mode, a call and a booking link, and offline (the normal app only, after the merge).
 Then the steps under "After part 6" in the common rules, where `next/` is taken away again.

@@ -56,7 +56,7 @@
   (4.5 needed; the marks were 2.15 and 3.30); pictures in 3 languages, light and dark, 375 and 320 px, blue, violet and pink, and 1,200 px wide;
   longest name, 20 people, no shop, no location, no price now, empty area; Android emulator (touch, Back, edge swipe, keyboard, map tiles);
   values saved by the old version read back; offline after one visit.
-  **Not verified on the owner's phone** (planned after parts 3 and 6): iOS Safari, the iPhone's edge swipe, home-screen mode, touch feel.
+  **Not verified on the owner's phone** (open until the owner has a phone to test with, see Next): iOS Safari, the iPhone's edge swipe, home-screen mode, touch feel.
   Not measured: screen readers. Typing on the emulator lost letters, but the same happened in the old version (the test tool).
 - **UI redesign part 2, Home (2026-12-24, branch `claude/redesign-2-home-ccc41c`, not pushed).** The owner accepted part 1 on 2026-12-24,
   without a test on their iPhone. The app now opens on a board of tiles: cheapest now, map, free time, plan and the four chains, each opening
@@ -68,7 +68,7 @@
   violet, 375 × 812 and 320 × 568); real map tiles; longest name, 20 people, location refused, no shop, empty area, no price now;
   Android emulator (touch, dragging the map, Back, keyboard). Audit 1.3: the plan's shop name shows 6 letters at 320 px (was 3), two lines on
   tall phones; 1.5: buttons 44 px at 320 px (was 40); 1.6: message and retry (was a blank page).
-  **Not verified on the owner's phone** (planned after parts 3 and 6): iOS Safari, safe areas, edge swipe, home-screen mode, touch feel, real GPS.
+  **Not verified on the owner's phone** (open until the owner has a phone to test with, see Next): iOS Safari, safe areas, edge swipe, home-screen mode, touch feel, real GPS.
 - **UI redesign part 3, Map and list (2026-12-24, branch `claude/redesign-3-map-list-b4d174`, not pushed).** The owner accepted part 2 on 2026-12-24,
   without a test on their iPhone. Map and comparison are one page: pins with prices, the list over the map in three sizes, time and kind above it,
   chains on the map, plan and filter in its header, ⓘ explains the marks. `kmap.sheet` is no longer read. New: `scripts/next-copy.js`.
@@ -78,10 +78,11 @@
   dark, 375 × 812 and 320 × 568, teal and pink, 1,200 px wide, real map tiles; longest name, 20 people, location refused, empty area, few prices, values
   saved by the old version; Android emulator (touch, dragging the grip, scrolling, Back, edge swipe). Pinch by two simulated fingers in Chromium only.
   **Not verified on the owner's phone:** iOS Safari, dragging and pinching by hand, safe areas, edge swipe, real GPS.
+  The owner accepted part 3 on 2026-12-24 without a phone test; the softened map pictures stay.
 
 ## Next
-- Owner: choose softened or plain map pictures (`--tiles` in style.css, light and dark; softened now), and whether the copy for the iPhone test goes on
-  `main`: run `node scripts/next-copy.js` on this branch, put the `next/` folder on `main`, push. Then open …/k-map/next/.
+- iPhone test of the redesign: open until the owner has a phone to test with (2026-12-24). To try for parts 1 to 3: dragging the grip, pinching the
+  map, the bottom edge, the edge swipe back, location; home-screen mode only after the merge (the copy has no manifest). `scripts/next-copy.js` stays for then; no test copy goes on `main` now.
 - UI redesign leftovers after part 3 (numbers used in the report): 1 a group in a crowded place shows only its count, even with the cheapest shop in it
   (deep colour); 2 at 320 px in English the person type is cut ("Student me…"); 3 on phones up to 680 px high + and − are hidden while the list is half
   open (pinch works); 4 a plan saved for earlier today still shows its past time (part 5); 5 pins leave out ＊ † +1D (as drawn; ⓘ says so);

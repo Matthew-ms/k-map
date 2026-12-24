@@ -48,7 +48,7 @@ map position and opened pin group; a new opening starts at the top (audit 2.5: t
 - Empty map tapped: list goes short. Escape: one step back.
 - © OpenStreetMap stays visible above the list at short and half size.
 - **Colours of the map pictures**: softened in light, darkened in dark, by a CSS filter on the picture layer only, never on pins or the
-  credit. Take pictures with **real** map tiles, with and without, light and dark, and let the owner choose. This is the one open decision.
+  credit. Take pictures with **real** map tiles, with and without, light and dark, and let the owner choose. Chosen 2026-12-24: softened.
 
 ## 4. Speed
 
@@ -62,6 +62,8 @@ strip 119 px), 1.1 and 1.2 (no price on the map; priced and unpriced look alike)
 area, tested on the frozen data for all five types, 1 and 2 people, both kinds.
 
 ## After this part: the owner's first phone test
+
+**Not done (2026-12-24):** the owner has no iPhone to test with for now and accepted the part without it. The script stays for later.
 
 GitHub Pages shows only `main`, so the test needs a copy at `…/k-map/next/`. Write `scripts/next-copy.js`: it writes a `next/` folder
 from the app's files, reading the data from `../data/`, without `sw.js`, its registration and the manifest (its own offline copy
