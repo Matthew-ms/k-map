@@ -1,8 +1,8 @@
-import { slotTable, currentPrice, whichDay, jst, estimate, slotName, nameNote, lastEntry, CUSTOMER_SUBS, rankNow, daySet, coversDay, inSpecial } from './price.js';
+import { slotTable, currentPrice, whichDay, jst, estimate, slotName, nameNote, lastEntry, CUSTOMER_SUBS, rankNow, daySet, coversDay, inSpecial, freeOptions } from './price.js';
 import { t, LANGS, getLang, setLang, trWords, dayText, dateText, yenText, walkText } from './i18n.js';
 import { firstStart, saveSeen, saveTheme, loadMe, saveMe, loadPlan, savePlan, nowParts, loadView, saveView } from './store.js';
 import { distance, boundsAt, inBounds, areaName } from './geo.js';
-import { esc, icon, chip, chipRow, seg, stepper, mainButton, secondButton, warnLine, fold, chainMark, listRow, emptyState, iconButton, press, say, redraw, growFrom, openLayer, closeLayer, nav } from './ui.js';
+import { esc, icon, chip, chipRow, seg, stepper, mainButton, secondButton, warnLine, fold, chainMark, listRow, emptyState, iconButton, iconLink, say, redraw, growFrom, openLayer, closeLayer, nav } from './ui.js';
 
 const BRAND_NAMES = { jankara: 'ジャンカラ', bigecho: 'ビッグエコー', manekineko: 'まねきねこ', karaokekan: 'カラオケ館' };
 const CUSTOMER_KEYS = ['student_member', 'student', 'member', 'senior', 'general'];
@@ -50,13 +50,13 @@ const cell = (r, unit = false) => !r ? '' : r.yen == null ? esc(r.text) : `${uni
 const figure = r => `${yenText(r.yen).replace(/[円¥]/, '<small>$&</small>')}<sup>${signs(r)}</sup>`;
 const plainPrice = r => `${yenText(r.yen)}${signs(r)}${r.drinks_included === false ? ' +1D' : ''}`; // the same in words only, for labels
 const marksOf = rows => ({ fallback: rows.some(r => r?.fallback), substitute: new Set(rows.map(r => r?.substitute).filter(Boolean)), drink: rows.some(r => r && r.drinks_included === false) });
-const markNotes = m => [
+const markNotes = (m, who = me.customer) => [ // who: the type whose price is looked for
   m.fallback && t('＊1名料金の記載なし・2名以上の料金を表示'),
-  m.substitute.size && t('†{me}の料金がない店舗は、{used}の料金を表示', { me: custName(me.customer), used: [...m.substitute].map(custName).join('・') }),
+  m.substitute.size && t('†{me}の料金がない店舗は、{used}の料金を表示', { me: custName(who), used: [...m.substitute].map(custName).join('・') }),
   m.drink && t('+1D：ドリンク1杯の注文が別途必要（1ドリンクオーダー制）'),
 ].filter(Boolean).map(n => `<li>${n}</li>`).join('');
 const hasPrices = s => s.prices.length > 0;
-// Limited-time prices (年末年始…), said in amber on the card and the plan for day `ymd`: a "special prices, ask staff"
+// Limited-time prices (年末年始…), said in amber on the shop page and the plan for day `ymd`: a "special prices, ask staff"
 // period, or the span of the shop's dated rows (in force that day, or still to come).
 function periodLine(s, ymd) {
   const sp = s.special_period;
@@ -71,19 +71,18 @@ function periodLine(s, ymd) {
 }
 const OUT = 'target="_blank" rel="noopener"'; // links to other sites
 const officialLink = s => secondButton(`${t('公式サイトで料金を見る')}${icon('ext')}`, `href="${esc(s.price_url ?? s.source_url)}" ${OUT}`);
-// The shop's own page and Google Maps: 44 px icon buttons beside the name (they used to take a 67 px row above prices).
-const iconLink = (href, label, title, name) => `<a class="icon-link" href="${esc(href)}" ${OUT} aria-label="${title}" title="${title}">${icon(name)}${label}</a>`;
-const shopLink = s => iconLink(s.source_url, t('公式'), t('店舗ページを開く'), 'ext');
+// The shop's own page and Google Maps: icon buttons on the map strip.
+const shopLink = s => iconLink('ext', t('店舗ページを開く'), `href="${esc(s.source_url)}" ${OUT}`);
 // Live availability isn't public: link to the chain's own booking (or the shop's phone), and to Google Maps
 // (reviews, photos, directions; its "popular times" chart was missing for the shops checked on 2026-10-27).
-// The booking link sits in the card's pinned foot, next to この店にする.
+// The booking link sits in the page's pinned foot, next to この店にする.
 const bookLink = s => (s.booking_url ? secondButton(`${t('空き状況・予約')}${icon('ext')}`, `href="${esc(s.booking_url)}" ${OUT}`)
   : s.tel ? secondButton(`${t('電話で空き確認')}${icon('tel')}`, `href="tel:${esc(s.tel)}"`) : '');
 const mapsLink = s => {
   const name = s.name.includes(BRAND_NAMES[s.brand]) ? s.name : `${BRAND_NAMES[s.brand]} ${s.name}`;
   // Street address only: the building and floor ("…ビル3〜4階") make Google show a list instead of the shop.
   const q = encodeURIComponent(`${name} ${s.address?.split(/\s+/)[0] ?? `${s.lat},${s.lng}`}`);
-  return iconLink(`https://www.google.com/maps/search/?api=1&query=${q}`, t('地図'), t('Googleマップ'), 'map');
+  return iconLink('place', t('Googleマップ'), `href="https://www.google.com/maps/search/?api=1&amp;query=${q}" ${OUT}`);
 };
 // Hand-entered prices: say where they came from and when, and warn once they're old.
 const manualNote = s => {
@@ -113,6 +112,7 @@ const planSummary = () => {
 // ---- Map: one Leaflet map, whose box moves between the home tile and the map page ----
 // Nothing outside makeMap() uses the map library: without it everything but the map itself still works (`map` is null).
 const sheet = $('panel'), panel = $('panel-body'), grip = $('grip'), areaBtn = $('area-btn'), mapBox = $('map'), mapPage = $('map-page'), stage = $('stage'), listBox = $('list'), listBody = $('list-body');
+const shopPage = $('shop-page'), strip = $('strip'), shopBody = $('shop-body');
 const still = matchMedia('(prefers-reduced-motion: reduce)'); // then the map jumps instead of flying
 const wide = matchMedia('(min-width: 768px)'); // the map stays beside the board
 const FOCUS_ZOOM = 17;
@@ -127,7 +127,7 @@ function makeMap() {
   }).addTo(lmap);
   // A pin is the chain's mark in a 44 px tap box; dress() below adds the price where there is room. A group is "3店", with its lowest price.
   const mark = s => L.divIcon({ className: 'pin-wrap', iconSize: [44, 44], html: `<span class="pin">${chainMark(s.brand, 'small')}</span>` });
-  const pinOf = new Map(shops.map(s => [s, L.marker([s.lat, s.lng], { icon: mark(s), title: s.name, keyboard: false }).on('click', () => go({ type: 'card', shop: s.id }))]));
+  const pinOf = new Map(shops.map(s => [s, L.marker([s.lat, s.lng], { icon: mark(s), title: s.name, keyboard: false }).on('click', () => openShop(s.id))]));
   // Pins closer than a fingertip merge into a bubble; tapping it zooms in, and shops in one building fan out.
   // Without the clustering add-on (CDN blocked), plain pins: overlapping, but the map still works.
   const pins = (L.markerClusterGroup ? L.markerClusterGroup({ maxClusterRadius: CLUSTER, showCoverageOnHover: false, spiderfyOnMaxZoom: true, animate: !still.matches,
@@ -187,24 +187,25 @@ function makeMap() {
     const shift = lmap.latLngToContainerPoint(ref.center).distanceTo(size.divideBy(2));
     if (lmap.getZoom() !== ref.zoom || shift > Math.min(size.x, size.y) * 0.1) areaBtn.hidden = false;
   });
-  lmap.on('click', closeSheet);
-  // The middle of the map so that `pos` sits in the part nothing covers: under the chain chips (or the credit's line, 22 px), above the list or the panel.
+  lmap.on('click', emptyMapTapped);
+  // The middle of the map so that `pos` sits in the part nothing covers: under the chain chips, above the list or the panel. In the shop page's
+  // strip: in the middle, or higher when このエリアで検索 is under it.
   function inSight(pos, zoom) {
-    const size = lmap.getSize(), box = mapBox.getBoundingClientRect(), chains = $('chains').getBoundingClientRect(), over = view ? sheet : listBox;
-    const top = wide.matches ? 0 : view ? 22 : chains.bottom - box.top, end = wide.matches ? size.y : Math.max(top + 40, over.getBoundingClientRect().top - box.top);
-    const right = view && !wide.matches && !areaBtn.hidden ? 50 : 0; // このエリアで検索 is on its left then
-    return lmap.unproject(lmap.project(pos, zoom).add([-right, size.y / 2 - (top + end) / 2]), zoom);
+    const size = lmap.getSize(), box = mapBox.getBoundingClientRect(), y = el => el.getBoundingClientRect().top - box.top;
+    let top = 0, end = size.y;
+    if (box.width && mapBox.parentElement === strip) { top = y($('shop-back')) - 6; end = areaBtn.hidden ? size.y : y(areaBtn); }
+    else if (!wide.matches) { top = $('chains').getBoundingClientRect().bottom - box.top; end = Math.max(top + 40, y(view ? sheet : listBox)); }
+    return lmap.unproject(lmap.project(pos, zoom).add([0, size.y / 2 - (top + end) / 2]), zoom);
   }
   const clearFocus = () => { focusPin?.remove(); focusPin = focused = null; };
   return {
     clearFocus,
     zoom: by => lmap.setZoom(lmap.getZoom() + by),
     get view() { setRef(); return ref; },
-    get where() { return { center: lmap.getCenter(), zoom: lmap.getZoom(), opened }; }, // to come back to after a shop
-    show({ center, zoom, opened: group }) { // at once: after its box moved, or back from a shop
-      const hidden = areaBtn.hidden;
+    get where() { return { center: lmap.getCenter(), zoom: lmap.getZoom(), opened, moved: !areaBtn.hidden }; }, // to come back to after a shop
+    show({ center, zoom, opened: group, moved }) { // at once: after its box moved, or back from a shop
       quietly(() => { lmap.invalidateSize({ pan: false }); lmap.setView(center, zoom, { animate: false }); });
-      areaBtn.hidden = group === undefined || hidden;
+      areaBtn.hidden = !moved;
       const open = () => { if (group && !opened) { const g = pins.getVisibleParent?.(group); if (g !== group) g?.spiderfy?.(); } };
       open();
       if (group && !opened) pins.once('animationend', open); // the bubbles are still moving
@@ -225,17 +226,20 @@ function makeMap() {
       const zoom = Math.max(lmap.getZoom(), 16);
       move(inSight(pos, zoom), zoom);
     },
-    // Opening a shop (pin, search, list, plan) zooms the map to street level with the shop above the sheet
-    // (phone), its pin drawn large on top: visible even inside a bubble, filtered out, or outside
-    // the searched area. Outside it, the list keeps its shops; "search this area" appears instead (owner's choice).
-    focus(s) {
-      const z = Math.max(lmap.getZoom(), FOCUS_ZOOM), pos = [s.lat, s.lng];
+    // Opening a shop (pin, search, list, plan) shows the map at street level with the shop's pin large on top: visible even inside a
+    // bubble, filtered out, or outside the searched area. Outside it, the list keeps its shops; "search this area" appears instead (owner's choice).
+    focus(s, atOnce) { // atOnce: the map has just come into the strip
+      const pos = [s.lat, s.lng];
       clearFocus();
       focused = s;
       focusPin = L.marker(pos, { icon: mark(s), zIndexOffset: 5000, keyboard: false }).addTo(lmap);
       dress();
-      if (!inBounds(area, s)) areaBtn.hidden = false;
-      quietly(() => move(inSight(pos, z), z));
+      areaBtn.hidden = inBounds(area, s);
+      quietly(() => {
+        if (atOnce) lmap.invalidateSize({ pan: false });
+        const z = Math.max(lmap.getZoom(), FOCUS_ZOOM), center = inSight(pos, z);
+        atOnce ? lmap.setView(center, z, { animate: false }) : move(center, z);
+      });
     },
   };
 }
@@ -276,6 +280,7 @@ function refresh() {
   shown = inArea.filter(passes);
   renderHome();
   drawChoice();
+  if (shopView) drawShop(); // the price right now moves with the clock, and follows who is going
 }
 function drawChoice() { // the pins and the list, after another kind, time or chain was chosen
   const { ranked } = rank(cmp.mode, cmp.at), seen = ranked.filter(x => ofChain(x.shop));
@@ -364,7 +369,7 @@ function locate() {
 const walkMeters = s => (userPos ? distance(userPos, s) * 1.25 : null);
 const walk = s => { const m = walkMeters(s); return m == null ? null : walkText(m); };
 
-const DRAW = { plan: openPlan, filters: openFilters, search: openSearch, card: () => openCard(view.shop) };
+const DRAW = { plan: openPlan, filters: openFilters, search: openSearch };
 function rerender() { if (!view) return; const top = panel.scrollTop; DRAW[view.type](); panel.scrollTop = top; }
 
 // Identity: 人数 stepper + 区分. Shared by the small sheet and the plan editor.
@@ -497,7 +502,7 @@ function openSearch() {
   };
   input.oninput = draw;
   input.onkeydown = e => e.key === 'Enter' && input.blur(); // put the keyboard away to see the results
-  results.onclick = e => { const b = e.target.closest('.row'); if (b) go({ type: 'card', shop: b.dataset.id }); };
+  results.onclick = e => { const b = e.target.closest('.row'); if (b) openShop(b.dataset.id); };
   draw();
   if (!searchQ) input.focus(); // coming back to earlier results: no keyboard over them
 }
@@ -571,7 +576,7 @@ function openPlan() {
     input.onclick = () => input.showPicker?.(); // desktop browsers open the picker only from its icon otherwise
     input.onchange = ev => { if (!ev.target.value) return; plan[id === 'plan-date' ? 'date' : 'start'] = ev.target.value; planChanged(); }; // a cleared picker gives ''
   }
-  panel.querySelector('.plan-shop')?.addEventListener('click', () => go({ type: 'card', shop: s.id }));
+  panel.querySelector('.plan-shop')?.addEventListener('click', () => openShop(s.id));
   panel.onclick = ev => {
     const b = ev.target.closest('button');
     if (!b) return;
@@ -592,7 +597,7 @@ function planChanged() {
   openPlan();
 }
 
-// ---- Shop card: prices first ----
+// ---- Shop page: the map strip, the price right now, then the rest ----
 // The customer column to show: mine, else the closest type this shop has.
 function myColumn(shop) {
   const present = CUSTOMER_KEYS.filter(c => shop.prices.some(x => x.customer === c));
@@ -615,9 +620,9 @@ function slotHead(r, d) {
   const lasts = [...time, ...extra].filter(([, x]) => x);
   const last = !lasts.length ? null : lasts.length === time.size && new Set(lasts.map(([, x]) => x)).size === 1 ? slotText(lasts[0][1])
     : lasts.map(([label, x]) => `${slotText(x)}（${label}）`).join('・');
-  return `<th class="slot"><b>${esc(sName(r))}</b>${d ? ` <span class="now-badge">${t('いま')}</span>` : ''}<br><span class="meta">${slotText(r.slot)}${last ? ` · ${t('受付〜{time}', { time: last })}` : ''}</span></th>`;
+  return `<th class="slot"><b>${esc(sName(r))}</b>${d ? ` <span class="now-badge">${t('いま')}</span>` : ''}<br><span class="meta">${slotText(r.slot)}${last ? ` · <span class="whole">${t('受付〜{time}', { time: last })}</span>` : ''}</span></th>`;
 }
-// Holiday columns, said once above the table: "休日＝土・日・祝（夜 30分は金・土・日・祝・祝前日）".
+// Holiday columns, said once under the table: "休日＝土・日・祝（夜 30分は金・土・日・祝・祝前日）".
 function holidayLine(rows) {
   const groups = new Map();
   for (const r of rows) for (const c of r.otherCols) { const l = otherLabel(c); groups.set(l, [...(groups.get(l) ?? []), r]); }
@@ -630,23 +635,23 @@ function holidayLine(rows) {
   const more = rest.map(([l, rs]) => t('{plans}は{days}', { plans: [...new Set(rs.map(plan))].join(p.plans), days: l }));
   return `<p class="meta day-legend">${t('休日')}${p.eq}${esc(main[0])}${more.length ? `${p.open}${esc(more.join(p.groups))}${p.close}` : ''}</p>`;
 }
-// The price right now for one customer type, large: the first thing on the card.
-function nowHero(shop, p, col, mine) {
-  const now = currentPrice(shop, { party: p, customer: col === mine ? me.customer : col, holidays }); // my own column keeps its † substitute mark
-  if (!now) return `<div class="now-hero none">${t('いまの時間帯の30分料金は掲載されていません')}</div>`;
+// Two tiles for one customer type: the 30分 price right now, large, and the cheapest free time or pack that can still be entered.
+const TILE = (id, cls, head, body) => `<div class="tile ${cls}" id="${id}"><b>${head}</b>${body}</div>`;
+const tilePrice = r => (r.yen == null ? `<span class="mid words">${esc(r.text)}</span>` : `<span class="mid">${figure(r)}</span>`); // the site's own words where it gives no number
+function nowHero(shop, p, col, now) {
+  if (!now) return TILE('s-now', 'deep', t('いま 30分'), `<span class="sub what">${t('いまの時間帯の30分料金は掲載されていません')}</span>`);
   // A date column (Big Echo year-end tables) is named by the day itself, not 平日
   const dayWord = now.row.dates && now.row.day_label ? dateText(jst(new Date()).ymd) : dayName(now.entry, now.day);
-  return `<div class="now-hero"><span class="now-badge">${t('いま')}</span>
-    <span class="nh-main"><b>${esc(sName(now.entry))} · ${esc(dayWord)}</b><span class="meta">${esc(t('{n}名・{type}', { n: p === 'solo' ? 1 : Math.max(2, me.count), type: custLabel(shop, col) }))}</span></span>
-    <span class="nh-price">${cell(now.row, true)}</span></div>`;
+  return TILE('s-now', 'deep', t('いま 30分'), `${tilePrice(now.row)}<span class="sub"><span class="what">${esc(sName(now.entry))} · ${esc(dayWord)}</span> ${now.row.yen == null ? '' : drinkSign(now.row)}</span>
+    <span class="sub who">${esc(t('{n}名・{type}', { n: p === 'solo' ? 1 : Math.max(2, me.count), type: custLabel(shop, col) }))}</span>`);
 }
+const freeTile = free => TILE('s-free', '', t('いまフリー'), !free ? `<span class="sub">${t('受付できるものなし')}</span>`
+  : `${tilePrice(free.row)}<span class="sub"><span class="what">${esc(sName(free.entry))}</span> ${drinkSign(free.row)}</span>
+    <span class="sub">${[untilText(free.entry), free.last && t('受付〜{time}', { time: slotText(free.last) })].filter(Boolean).map(x => `<span class="piece">${x}</span>`).join(' · ')}</span>`);
 // One customer type's table (平日 / 休日 per slot). The type is chosen with chips above it: the wide every-type
-// table scrolled sideways (676 px in 345). A slot with a third day column gets an extra line for it.
-function cardTable(shop, p, col) {
-  const { mine } = myColumn(shop);
+// table scrolled sideways (676 px in 345). A slot with a third day column gets an extra line for it. Under it, everything the marks mean.
+function cardTable(shop, p, col, mine, rows, tiles) {
   const at = new Date();
-  // ponytail: today's calendar table; between midnight and 5:00 on a period's first/last day the hero (yesterday's) may differ
-  const rows = slotTable(shop, p, jst(at).ymd).filter(r => r.weekday[col] || r.otherCols.some(c => r[c.key][col]));
   // いま: the column usable right now — 30分 while the slot runs, free time and packs until their last entry.
   const nowKey = r => {
     const k = whichDay(r, at, holidays);
@@ -654,75 +659,90 @@ function cardTable(shop, p, col) {
     if (row?.yen == null) return null;
     return r.plan === '30min' || !lastEntry(r, row, at, holidays).late ? k : null;
   };
-  const marks = marksOf(rows.flatMap(r => [r.weekday[col], ...r.otherCols.map(c => r[c.key][col])]));
-  if (col === mine && mine !== me.customer) marks.substitute.add(mine);
-  if (!rows.length) return nowHero(shop, p, col, mine) + warnLine(t('今日の料金は掲載されていません。'));
+  const marks = marksOf([...tiles, ...rows.flatMap(r => [r.weekday[col], ...r.otherCols.map(c => r[c.key][col])])]);
+  if (rows.length && col === mine && mine !== me.customer) marks.substitute.add(mine);
+  const td = (x, on) => `<td class="${on ? 'now' : ''}${x && x.yen == null ? ' words' : ''}">${cell(x)}</td>`;
+  const explained = `<ul class="notes mark-notes">${markNotes(marks, col === mine ? me.customer : col)}</ul>`;
+  if (!rows.length) return warnLine(t('今日の料金は掲載されていません。')) + explained;
   // Big Echo year-end tables price by date: today's column is named by the date, and there is no 休日 column
   const byDate = rows.every(r => !r.otherCols.length && Object.values(r.weekday).every(x => x.dates && x.day_label));
-  return `${nowHero(shop, p, col, mine)}${holidayLine(rows)}<table class="prices mine">
+  return `<div class="card"><table class="prices">
     <thead><tr><th class="slot"></th><th>${byDate ? esc(dateText(jst(at).ymd)) : t('平日')}</th><th>${byDate ? '' : t('休日')}</th></tr></thead>
     <tbody>${rows.map(r => { const d = nowKey(r); return `<tr>${slotHead(r, d)}
-      <td class="${d === 'weekday' ? 'now' : ''}">${cell(r.weekday[col])}</td><td class="${d === 'other' ? 'now' : ''}">${cell(r.other[col])}</td></tr>
-      ${r.otherCols.slice(1).map(c => `<tr class="sub"><th class="slot"><span class="meta">${esc(otherLabel(c))}</span></th><td></td><td class="${d === c.key ? 'now' : ''}">${cell(r[c.key][col])}</td></tr>`).join('')}`; }).join('')}</tbody></table>
-    <ul class="notes">${markNotes(marks)}</ul>`;
+      ${td(r.weekday[col], d === 'weekday')}${td(r.other[col], d === 'other')}</tr>
+      ${r.otherCols.slice(1).map(c => `<tr class="sub"><th class="slot"><span class="meta">${esc(otherLabel(c))}</span></th><td></td>${td(r[c.key][col], d === c.key)}</tr>`).join('')}`; }).join('')}</tbody></table>
+    ${holidayLine(rows)}${explained}</div>`;
 }
 
 const BACK_TO = { map: () => t('比較に戻る'), search: () => t('検索に戻る') }; // from anywhere else: 戻る
-function openCard(s) {
-  const { from } = view;
+// The shop that is open. p and col are what is looked at (1 / 2+ people, price type): for looking only, never saved, back to mine when who is going changes.
+let shopView = null; // { shop, from, me, p, col, hours }
+function drawShop(same = true) {
+  const { shop: s, from } = shopView, now = new Date(), today = jst(now).ymd;
   const hasSolo = s.prices.some(p => p.party === 'solo');
   const { present, mine } = myColumn(s);
-  let p = hasSolo ? party() : 'group', col = mine ?? present[0];
-  const w = walk(s);
+  if (shopView.me !== party() + me.customer) Object.assign(shopView, { me: party() + me.customer, p: hasSolo ? party() : 'group', col: mine ?? present[0] });
+  const { p, col } = shopView;
   const chosen = plan.shopId === s.id;
   const slotNotes = [...new Set(s.prices.filter(x => x.slot_note).map(x => `${sName(x)}：${x.slot_note}`))];
   // Where the short plan name dropped real information, the site's own heading.
   const headings = [...new Set(s.prices.map(x => nameNote(x) && `${sName(x)}（${slotText(x.slot)}）：${t('公式の表記')}「${x.name}」`).filter(Boolean))];
   const notes = [...s.notes, ...slotNotes, ...headings];
-  const hours = [hoursText(s.hours), w].filter(Boolean).join(' · ');
-  const typeChips = present.map(c => chip(`data-col="${c}"`, `${esc(custLabel(s, c))}${c === mine && mine !== me.customer ? '†' : ''}${c === me.customer ? t('（あなた）') : ''}`, c === col));
-  paint(`
-    <div class="panel-head">${from ? `<button class="back" data-back>${icon('back')}${BACK_TO[from]?.() ?? t('戻る')}</button>` : ''}${closeButton()}</div>
-    <div class="card-head">
-      <div class="ch-main">
-        <p class="brand">${chainMark(s.brand, 'small')}${esc(brandName(s.brand))}</p>
-        <h2>${esc(s.name)}</h2>
-        ${hours.length > 24 ? `<button class="hours meta" aria-expanded="false"><span>${esc(hours)}</span>${icon('down')}</button>` : `<p class="meta">${esc(hours)}</p>`}
-      </div>
-      ${mapsLink(s)}${shopLink(s)}
-    </div>
-    ${periodLine(s, jst(new Date()).ymd)}
-    ${!hasPrices(s) ? `${inSpecial(s, jst(new Date()).ymd) ? '' : `<p class="meta">${s.price_error ? t('この店舗の料金表はアプリで読み取れないため掲載していません。') : t('この店舗の料金表は公式サイトで画像・PDFとして公開されているため、アプリには掲載していません。')}</p>`}${s.price_url && s.price_url !== s.source_url ? officialLink(s) : ''}` : `
-    <div class="card-controls side">
+  const hours = hoursText(s.hours), long = hours.length > 24; // long hours (Big Echo: 4 lines) fold to one; tap to read
+  let prices = '';
+  if (hasPrices(s)) {
+    const who = { party: p, customer: col === mine ? me.customer : col, holidays }; // my own column keeps its † substitute mark
+    const price = currentPrice(s, { ...who, now }), free = freeOptions(s, { ...who, start: now }).find(o => !o.late && o.row.yen != null);
+    // shortcut: today's calendar table; between midnight and 5:00 on a period's first/last day the tiles (yesterday's) may differ. Split by slot start if that confuses anyone.
+    const rows = slotTable(s, p, today).filter(r => r.weekday[col] || r.otherCols.some(c => r[c.key][col]));
+    prices = `${rows.length || price || free ? `<div class="two">${nowHero(s, p, col, price)}${freeTile(free)}</div>` : ''}
       ${hasSolo ? seg('party', [['solo', t('1名')], ['group', t('2名以上')]], p, t('料金表の人数')) : ''}
-      ${present.length > 1 ? chipRow(typeChips, { attrs: `role="group" aria-label="${t('区分')}"` }) : ''}
-    </div>
-    <div class="price-area">${cardTable(s, p, col)}</div>
-    <p class="meta">${t('料金（円・税込）')}${s.prices.every(x => x.drinks_included) ? ` · ${t('ドリンク飲み放題')}` : ''}</p>`}
+      ${present.length > 1 ? chipRow(present.map(c => chip(`data-col="${c}"`, `${esc(custLabel(s, c))}${c === mine && mine !== me.customer ? '†' : ''}${c === me.customer ? t('（あなた）') : ''}`, c === col)), { attrs: `role="group" aria-label="${t('区分')}"` }) : ''}
+      <div class="price-area">${cardTable(s, p, col, mine, rows, [price?.row, free?.row])}</div>
+      <p class="meta price-line">${t('料金（円・税込）')}${s.prices.every(x => x.drinks_included) ? ` · ${t('ドリンク飲み放題')}` : ''}</p>`;
+  } else {
+    prices = `${inSpecial(s, today) ? '' : `<p class="meta">${s.price_error ? t('この店舗の料金表はアプリで読み取れないため掲載していません。') : t('この店舗の料金表は公式サイトで画像・PDFとして公開されているため、アプリには掲載していません。')}</p>`}${s.price_url && s.price_url !== s.source_url ? officialLink(s) : ''}`;
+  }
+  const back = BACK_TO[from]?.() ?? t('戻る');
+  label('shop-back', 'back', back).title = back;
+  fill($('shop-links'), mapsLink(s) + shopLink(s));
+  const html = `<p class="s-chain sub">${chainMark(s.brand, 'small')}${dots([esc(brandName(s.brand)), walk(s), !long && hours && `<span class="hours">${esc(hours)}</span>`])}</p>
+    <h1 id="shop-name" tabindex="-1">${esc(s.name)}</h1>
+    ${long ? `<button class="hours sub" data-hours aria-expanded="${!!shopView.hours}"><span>${esc(hours)}</span>${icon('down')}</button>` : ''}
+    ${periodLine(s, today)}
+    ${prices}
     ${s.machines.length ? `<ul class="chips">${s.machines.map(m => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
     ${notes.length ? fold(t('お店からの注意（{n}）', { n: notes.length }), `<ul class="notes">${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>`) : ''}
-    ${hasPrices(s) ? (s.manual ? manualNote(s) : `<p class="meta source">${t('料金は{date}時点 · 最終確認 {checked}', { date: esc(s.prices_as_of), checked: esc(s.fetched_at) })}</p>`) : ''}
-    <div class="sheet-foot">${mainButton(chosen ? `${icon('check')}${t('選択中')}` : t('この店にする'), `data-choose aria-pressed="${chosen}"`)}${bookLink(s)}</div>`);
-  const drawPrices = () => (panel.querySelector('.price-area').innerHTML = cardTable(s, p, col));
-  panel.querySelectorAll('[data-party]').forEach(b => b.onclick = () => { p = b.dataset.party; press(b); drawPrices(); });
-  panel.querySelectorAll('[data-col]').forEach(b => b.onclick = () => { col = b.dataset.col; press(b); drawPrices(); });
-  const hoursBtn = panel.querySelector('.hours');
-  if (hoursBtn) hoursBtn.onclick = () => hoursBtn.setAttribute('aria-expanded', hoursBtn.getAttribute('aria-expanded') !== 'true');
-  panel.querySelector('[data-choose]').onclick = () => {
+    ${hasPrices(s) ? (s.manual ? manualNote(s) : `<p class="meta source">${t('料金は{date}時点 · 最終確認 {checked}', { date: esc(s.prices_as_of), checked: esc(s.fetched_at) })}</p>`) : ''}`;
+  if (!same || shopBody.drawn !== html) redraw(shopBody, shopBody.drawn = html, same);
+  const foot = mainButton(chosen ? `${icon('check')}${t('選択中')}` : t('この店にする'), `data-choose aria-pressed="${chosen}"`) + bookLink(s);
+  if ($('shop-foot').drawn !== foot) redraw($('shop-foot'), $('shop-foot').drawn = foot);
+}
+shopPage.onclick = e => {
+  const b = e.target.closest('button');
+  if (!b || !shopView) return;
+  const d = b.dataset, s = shopView.shop;
+  if (d.choose !== undefined) {
+    const chosen = plan.shopId === s.id;
     plan.shopId = chosen ? null : s.id;
     savePlan(plan);
     refresh();
-    openCard(s);
     if (!chosen) say(t('「{name}」をプランに設定しました', { name: s.name }), { label: t('プランを開く'), run: () => go({ type: 'plan' }) });
-  };
-}
+    return;
+  }
+  if (d.party) shopView.p = d.party;
+  else if (d.col) shopView.col = d.col;
+  else if (d.hours !== undefined) shopView.hours = !shopView.hours;
+  else return;
+  drawShop();
+};
+
 // ---- The list: what you could pay at a moment (right now, or the plan's start), cheapest first, over the map ----
 // One list: each chain's cheapest carries a チェーン最安 tag (a separate per-chain section repeated the same rows).
 // "·" between pieces is drawn by the style sheet, so it never starts a line (.dots).
 const dots = pieces => `<span class="dots"><span>${pieces.filter(Boolean).map(x => `<span>${x}</span>`).join(' ')}</span></span>`;
 function drawHead() {
-  $('map-title').textContent = view?.type === 'card' ? t('地図 {n}店', { n: shown.length })
-    : cmp.at === 'plan' ? t('{when}の最安', { when: t('{date} {time}', { date: dateText(plan.date), time: hm(planStart()) }) }) : t('いまの最安');
+  $('map-title').textContent = cmp.at === 'plan' ? t('{when}の最安', { when: t('{date} {time}', { date: dateText(plan.date), time: hm(planStart()) }) }) : t('いまの最安');
   fill($('map-who'), `<span>${esc(meLabel())}</span>${icon('down')}`);
   $('map-who').title = t('人数と区分を変更');
 }
@@ -764,40 +784,49 @@ mapPage.onclick = e => {
   if (d.at) setCmp({ at: d.at });
   else if (d.mode) setCmp({ mode: d.mode });
   else if (d.brand !== undefined) setCmp({ brand: d.brand || null });
-  else if (d.id) go({ type: 'card', shop: d.id });
+  else if (d.id) openShop(d.id);
   else if (d.reset !== undefined) { resetFilters(); refresh(); listBox.focus(); }
   else if (d.toMap !== undefined) sizeList(SHORT);
 };
 
 // ---- What is open (ui.js keeps the steps; this makes the screen match them) ----
 const closeButton = () => iconButton('x', t('閉じる'), 'data-home'); // back to the map page or home; ← goes one step
-const go = v => nav.open(v, { scroll: panel.scrollTop });
+const go = v => nav.open(v, { scroll: (view ? panel : shopBody).scrollTop });
+const openShop = id => go({ type: 'card', shop: id, page: true });
 const toggle = type => (view?.type === type ? nav.back() : go({ type }));
-// The empty map was tapped: the sheet over it goes, or the list goes short; the map stays.
-function closeSheet() { if (!view) sizeList(SHORT); else if (wide.matches || listOpen) nav.home(); else openList({}, SHORT); }
-// Home or the map page, and the map's box in the one that is seen. In the tile it is zoomed out one step, so the third of
-// the height still shows most of the area.
-const needsMap = () => nav.trail.some(v => ['map', 'card'].includes(v.type));
+// The empty map was tapped: the panel over it goes, or the list goes short. On the shop page only beside it (wide screens), not in its strip.
+function emptyMapTapped() {
+  if (view) nav.home();
+  else if (!shopView) sizeList(SHORT);
+  else if (wide.matches) nav.back();
+}
+// The page that is seen: home, the map page or the shop page, and the map's box in it. In the tile it is zoomed out one step, so the
+// third of the height still shows most of the area. On wide screens the map stays beside the column.
+const pageNow = () => nav.trail.findLast(v => v.page)?.type;
+const PLACES = { map: 'map-wrap', card: 'strip' };
 async function place(atOnce) {
-  const on = needsMap(), was = document.body.classList.contains('on-map');
-  if (on !== was) {
-    if (on) growFrom(mapPage);
-    mapPage.classList.toggle('still', !!atOnce);
-    mapPage.classList.toggle('leaving', !on && !atOnce);
-    document.body.classList.toggle('on-map', on);
+  const { classList } = document.body, was = classList.contains('on-map'), on = nav.trail.some(v => v.type === 'map'), shop = pageNow() === 'card', wasShop = classList.contains('on-shop');
+  for (const [el, name, before, after] of [[mapPage, 'on-map', was, on], [shopPage, 'on-shop', wasShop, shop]]) {
+    if (before === after) continue;
+    if (after) growFrom(el);
+    el.classList.toggle('still', !!atOnce);
+    el.classList.toggle('leaving', !after && !atOnce);
+    classList.toggle(name, after);
   }
-  if (was && !on && !wide.matches) { // the map leaves its page after the page has shrunk into the tile
+  if (wasShop && !shop) Promise.allSettled(shopPage.getAnimations().map(a => a.finished)).then(() => shopPage.classList.remove('leaving'));
+  if (was && !on && !shop && !wide.matches) { // the map leaves its page after the page has shrunk into the tile
     await Promise.allSettled(mapPage.getAnimations().map(a => a.finished));
     mapPage.classList.remove('leaving');
-    if (needsMap()) return;
+    if (pageNow()) return;
   }
-  const tile = !on && !wide.matches, box = $(tile ? 't-map' : 'map-wrap');
+  const tile = !pageNow() && !wide.matches, box = $(wide.matches ? 'map-wrap' : PLACES[pageNow()] ?? 't-map');
   if (mapBox.parentElement === box && map?.placed) return;
   box.prepend(mapBox);
+  (box === strip ? strip : $('map-wrap')).append(areaBtn);
   mapBox.inert = tile;
   if (!map) return;
   map.placed = true;
-  map.show({ ...spot, zoom: spot.zoom - (tile ? 1 : 0) });
+  if (box !== strip) map.show({ ...spot, zoom: spot.zoom - (tile ? 1 : 0) });
 }
 let before = null; // where the map was when a shop was opened over the list
 let small = null; // the small sheet that is open: { type, el }
@@ -810,42 +839,46 @@ function show({ back = false, still = false, changed = false }) {
     listOpen = !!page;
     if (fresh) freshList(page.h);
   }
-  const card = nav.trail.some(v => v.type === 'card'), top1 = nav.trail.findLast(v => !SMALL[v.type]);
-  mapPage.classList.toggle('with-card', top1?.type === 'card');
-  if (top1?.type === 'card' && !before && listOpen) before = map?.where;
-  place(still);
-  if (!card && before) { if (listOpen) map.show(before); before = null; }
   const { trail } = nav, top = trail.at(-1), at = trail.findLastIndex(v => !SMALL[v.type]), open = trail[at];
+  const shopAt = pageNow() === 'card' ? trail.findLastIndex(v => v.page) : -1, was = shopView?.shop, wasIn = mapBox.parentElement;
+  if (shopAt >= 0 && !before && listOpen) before = map?.where;
+  shopView = shopAt < 0 ? null : was?.id === trail[shopAt].shop ? shopView : { shop: byId(trail[shopAt].shop), from: trail[shopAt - 1]?.type };
+  place(still || (back && shopAt >= 0)); // back to a shop: it is there at once, under the page that goes
+  if (shopView && shopView.shop !== was) {
+    drawShop(false);
+    shopBody.scrollTop = back ? trail[shopAt].scroll ?? 0 : 0;
+    map?.focus(shopView.shop, wasIn !== mapBox.parentElement);
+  } else if (!shopView && was) {
+    map?.clearFocus();
+    if (before && listOpen) map.show(before);
+    before = null;
+  }
   if (small?.type !== top?.type) {
     if (small) closeLayer(small.el, still);
     small = SMALL[top?.type] ? { type: top.type, el: openLayer('small', SMALL[top.type].draw, SMALL[top.type].tap, still) } : null;
   }
-  if (!open || open.type === 'map') {
+  if (!open || open.page) {
     closePanel();
     drawHead();
-    if (open && !back && !small) $('map-title').focus({ preventScroll: true });
+    if (open && !back && !small) (shopView ? $('shop-name') : $('map-title')).focus({ preventScroll: true });
     return;
   }
-  if (keyOf(open) === panel.dataset.view && !changed) return; // only a small sheet over it came or went
-  view = { type: open.type, shop: open.shop && byId(open.shop), from: trail[at - 1]?.type };
+  if (open.type === panel.dataset.view && !changed) return; // only a small sheet over it came or went
+  view = { type: open.type };
   drawHead();
   DRAW[view.type]();
   panel.scrollTop = back ? open.scroll ?? 0 : 0;
-  if (view.type === 'card') map?.focus(view.shop);
   if (!back && !panel.contains(document.activeElement)) panel.querySelector('h2').focus({ preventScroll: true });
 }
-const keyOf = v => v.type + (v.shop?.id ?? v.shop ?? '');
 function paint(html) {
   panel.onclick = null; // the plan and the filters set their own
-  if (view.type !== 'card') map?.clearFocus();
   sheet.hidden = false;
-  const same = panel.dataset.view === keyOf(view);
-  panel.dataset.view = keyOf(view);
+  const same = panel.dataset.view === view.type;
+  panel.dataset.view = view.type;
   redraw(panel, html.replace('<h2>', '<h2 tabindex="-1">'), same);
 }
 function closePanel() {
   view = null;
-  map?.clearFocus();
   sheet.hidden = true;
   panel.dataset.view = '';
   panel.onclick = null;
@@ -894,8 +927,7 @@ function freshList(size) { // a new opening: its own size at once, at the top, t
 }
 resizer($('list-grip'), { heights: listHeights, height: () => parseFloat(stage.style.getPropertyValue('--h')), settle: sizeList, drag: h => { mapPage.classList.add('dragging'); listHeight(h); } });
 const SHEETS = [0.35, 0.55, 0.78], setSheet = h => { sheet.style.setProperty('--sheet-h', `${Math.round(h)}px`); };
-resizer(grip, { heights: () => SHEETS.map(f => f * innerHeight), height: () => sheet.offsetHeight, drag: setSheet,
-  settle: i => { setSheet(SHEETS[i] * innerHeight); if (view?.type === 'card') map?.focus(view.shop); } }); // keep the shop's pin above the sheet's new edge
+resizer(grip, { heights: () => SHEETS.map(f => f * innerHeight), height: () => sheet.offsetHeight, drag: setSheet, settle: i => setSheet(SHEETS[i] * innerHeight) });
 addEventListener('resize', () => sizeList(listSize));
 
 // ---- Start ----
@@ -912,10 +944,10 @@ $('list-info').onclick = () => go({ type: 'marks' });
 $('zoom-in').onclick = () => map.zoom(1);
 $('zoom-out').onclick = () => map.zoom(-1);
 $('zoom-in').hidden = $('zoom-out').hidden = !map;
-areaBtn.onclick = () => { setArea(map.view); saveView(spot); listBody.scrollTop = 0; }; // saved only here: a start alone saves nothing
+areaBtn.onclick = () => { setArea(map.view); saveView(spot); listBody.scrollTop = 0; if (shopView) openList({}, SHORT); }; // saved only here: a start alone saves nothing
 setArea(loadView()?.center ? loadView() : { center: { lat: 34.6695, lng: 135.5015 }, zoom: 15 }); // where the last search was; the first time Namba / Shinsaibashi
 place(true);
-wide.onchange = () => place(true);
+wide.onchange = () => { place(true); if (shopView) map?.focus(shopView.shop, true); };
 setInterval(refresh, 60_000); // "now" prices move with the clock
 nav.start(show);
 $('home').classList.remove('loading');

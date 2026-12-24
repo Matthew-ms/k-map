@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="format-detection" content="telephone=no, date=no, address=no, email=no"> <!-- the iPhone would turn hours and dates into links -->
   <title>K-map</title>
   <meta name="theme-color" content="#e60012">
   <script>try { document.documentElement.dataset.theme = localStorage.getItem('kmap.theme') ?? ''; } catch {} // before the first paint, or it flashes blue</script>
@@ -45,6 +46,12 @@
       <div id="chains"></div>
       <div id="list" tabindex="-1"><div id="list-head"><span id="list-unit"></span><button id="list-grip"></button><button id="list-info" class="ib"></button></div><div id="list-body"></div></div>
     </div>
+  </section>
+  <!-- One shop: the map moves into its strip (on wide screens the map stays beside it) -->
+  <section id="shop-page" aria-labelledby="shop-name">
+    <div id="strip"><button id="shop-back" class="ib" data-back></button><div id="shop-links"></div></div>
+    <div id="shop-body"></div>
+    <div id="shop-foot" class="foot"></div>
   </section>
   <aside id="panel" hidden><button id="grip"></button><div id="panel-body"></div></aside>
   <div id="toast" role="status"></div>

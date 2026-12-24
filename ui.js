@@ -15,6 +15,7 @@ const PATHS = {
   map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>',
   ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>',
   tel: '<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>',
+  place: '<path d="M12 21c-4-5-7-8-7-11.5a7 7 0 0 1 14 0C19 13 16 16 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
   loc: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
   warn: '<path d="M12 4 2.5 20h19zM12 10v4M12 17h.01"/>',
@@ -23,6 +24,7 @@ export const icon = name => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="tr
 
 // ---- Controls ----
 export const iconButton = (name, label, attrs = '') => `<button class="ib" ${attrs} aria-label="${label}">${icon(name)}</button>`;
+export const iconLink = (name, label, attrs) => `<a class="ib" ${attrs} aria-label="${label}" title="${label}">${icon(name)}</a>`;
 export const chip = (attrs, label, on) => `<button class="chip" ${attrs} aria-pressed="${!!on}">${label}</button>`;
 // A choice in a form wraps; a filter above a list scrolls sideways and fades at the edge where there is more.
 export const chipRow = (chips, { scroll = false, attrs = '' } = {}) => `<div class="chip-row${scroll ? ' side' : ''}" ${attrs}>${chips.join('')}</div>`;
@@ -40,13 +42,6 @@ const MARKS = { jankara: 'ジ', bigecho: 'BE', manekineko: 'ま', karaokekan: '�
 export const chainMark = (brand, size = '') => `<span class="mark ${size}" data-chain="${esc(brand)}" aria-hidden="true">${MARKS[brand] ?? '?'}</span>`;
 export const listRow = ({ attrs, lead = '', title, meta = '', end = '' }) => `<button class="row" ${attrs}>${lead}<span class="row-main"><b>${title}</b><span class="meta">${meta}</span></span>${end}</button>`;
 export const emptyState = (text, action = '') => `<div class="empty"><p>${text}</p>${action}</div>`;
-
-// A choice made without a redraw: marks the pressed button and slides the marker.
-export function press(b) {
-  const all = [...b.parentElement.querySelectorAll('button')];
-  all.forEach(x => x.setAttribute('aria-pressed', x === b));
-  b.parentElement.style.setProperty('--at', all.indexOf(b));
-}
 
 // ---- Message at the foot of the screen, with an optional button { label, run } ----
 let quiet;

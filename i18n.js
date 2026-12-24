@@ -80,7 +80,7 @@ export function walkText(m) {
 
 export const DICT = {
   en: {
-    'いま最安': 'Cheapest now', '地図 {n}店': 'Map, {n} shops', '〜{time}': 'until {time}', '受付できるものなし': 'None open now', '店を選ぶと合計が出ます': 'Pick a shop for the total',
+    'いま最安': 'Cheapest now', '地図 {n}店': 'Map, {n} shops', '〜{time}': 'until {time}', '受付できるものなし': 'None open now', 'いま 30分': 'Now, 30 min', 'いまフリー': 'Now, free time', '店を選ぶと合計が出ます': 'Pick a shop for the total',
     'この範囲に店舗がありません': 'No shops in this area', '地図を動かして「このエリアで検索」を押してください。': 'Move the map and tap "Search this area".', '設定': 'Settings', 'テーマの色': 'Theme colour', '青': 'Blue',
     '青緑': 'Teal', '紫': 'Violet', 'ピンク': 'Pink', 'グレー': 'Grey', 'いまの料金を見る': "See today's prices",
     'あとから変更できます': 'You can change this later', 'データを読み込めませんでした': 'The shop data did not load', '通信を確認して、もう一度お試しください。': 'Check your connection and try again.', 'もう一度読み込む': 'Try again', '地図を読み込めませんでした': 'The map did not load',
@@ -139,7 +139,7 @@ export const DICT = {
     '料金（円・税込）': 'Prices (¥, tax incl.)', ドリンク飲み放題: 'drinks included',
      
     '料金は{date}時点 · 最終確認 {checked}': 'Prices as of {date} · last checked {checked}',
-    店舗ページを開く: 'Open shop page', '（あなた）': ' (you)', 地図: 'Map', 公式: 'Site', 'お店からの注意（{n}）': 'Shop notes ({n})', 空き状況・予約: 'Availability & booking', 電話で空き確認: 'Call to check rooms', Googleマップ: 'Google Maps', '{plans}は{days}': '{days} for {plans}', 公式の表記: 'site wording',
+    店舗ページを開く: 'Open shop page', '（あなた）': ' (you)', 'お店からの注意（{n}）': 'Shop notes ({n})', 空き状況・予約: 'Availability & booking', 電話で空き確認: 'Call to check rooms', Googleマップ: 'Google Maps', '{plans}は{days}': '{days} for {plans}', 公式の表記: 'site wording',
     '「{name}」をプランに設定しました': '"{name}" set as your plan',
     '受付〜{time}': 'entry until {time}', '/30分': '/30 min',
     全て: 'All',
@@ -154,7 +154,7 @@ export const DICT = {
     '対象は「このエリアで検索」した範囲の店舗。地図を動かして検索し直すと変わります': 'Covers shops in the area of your last "Search this area". Move the map and search again to change it.',
   },
   'zh-Hant': {
-    'いま最安': '現在最便宜', '地図 {n}店': '地圖 {n}家', '〜{time}': '至{time}', '受付できるものなし': '目前沒有可入場的', '店を選ぶと合計が出ます': '選店後顯示總額',
+    'いま最安': '現在最便宜', '地図 {n}店': '地圖 {n}家', '〜{time}': '至{time}', '受付できるものなし': '目前沒有可入場的', 'いま 30分': '現在 30分鐘', 'いまフリー': '現在無限歡唱', '店を選ぶと合計が出ます': '選店後顯示總額',
     'この範囲に店舗がありません': '此範圍沒有店舖', '地図を動かして「このエリアで検索」を押してください。': '請移動地圖並按「搜尋此區域」。', '設定': '設定', 'テーマの色': '主題顏色', '青': '藍',
     '青緑': '藍綠', '紫': '紫', 'ピンク': '粉紅', 'グレー': '灰', 'いまの料金を見る': '看現在價格',
     'あとから変更できます': '之後可以更改', 'データを読み込めませんでした': '無法載入店舖資料', '通信を確認して、もう一度お試しください。': '請確認網路後再試一次。', 'もう一度読み込む': '重新載入', '地図を読み込めませんでした': '無法載入地圖',
@@ -212,7 +212,7 @@ export const DICT = {
     '料金（円・税込）': '價格（日圓・含稅）', ドリンク飲み放題: '飲料暢飲',
      
     '料金は{date}時点 · 最終確認 {checked}': '價格為{date}的資料 · 最後確認 {checked}',
-    店舗ページを開く: '開啟店舖頁面', '（あなた）': '（你）', 地図: '地圖', 公式: '官網', 'お店からの注意（{n}）': '店家注意事項（{n}）', 空き状況・予約: '空房・預約', 電話で空き確認: '致電查詢空房', Googleマップ: 'Google 地圖', '{plans}は{days}': '{plans}為{days}', 公式の表記: '官網原文',
+    店舗ページを開く: '開啟店舖頁面', '（あなた）': '（你）', 'お店からの注意（{n}）': '店家注意事項（{n}）', 空き状況・予約: '空房・預約', 電話で空き確認: '致電查詢空房', Googleマップ: 'Google 地圖', '{plans}は{days}': '{plans}為{days}', 公式の表記: '官網原文',
     '「{name}」をプランに設定しました': '已將「{name}」設為方案',
     '受付〜{time}': '入場至{time}', '/30分': '/30分鐘',
     全て: '全部',

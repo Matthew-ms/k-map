@@ -26,15 +26,15 @@
   --gap-s: 4px; --gap: 8px; --gap-l: 24px; /* label to figure; heading to card; between groups */
   --font: Nunito, "Zen Maru Gothic", "Hiragino Maru Gothic ProN", system-ui, sans-serif;
   --mark-font: system-ui, sans-serif; /* the letters in a chain's mark */
-  --t-xl: 62px; --t-fig: 27px; --t-when: 18px; --t-xs: 12px; /* the cheapest price; figures in the smaller tiles; the plan's time; under a chain's price */
+  --t-xl: 62px; --t-now: 34px; --t-fig: 27px; --t-when: 18px; --t-xs: 12px; /* the cheapest price; a shop's price now; figures in the smaller tiles; the plan's time; under a chain's price */
   --t-s: 13px; --t: 15px; --t-l: 19px; --t-input: 16px; /* 16: under it, iPhones zoom in on focus */
   --smooth: cubic-bezier(.32, .72, 0, 1); --spring: cubic-bezier(.3, 1.5, .5, 1); /* large things; small things */
   --tap: 44px; /* minimum touch target */
   color-scheme: light dark;
 
   /* The old names, for screens not rebuilt yet. Each part takes out the ones it no longer needs; none after part 6. */
-  --bg: var(--surface); --fg: var(--ink); --chip: var(--tint); --btn: var(--surface); --btn-line: var(--line);
-  --accent: var(--action); --on-accent: var(--on-action); --hl: var(--soft); --warn: var(--warn-ink);
+  --bg: var(--surface); --fg: var(--ink); --chip: var(--tint); --btn-line: var(--line);
+  --accent: var(--action); --hl: var(--soft);
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -56,6 +56,7 @@
 /* The board on short screens: a phone's browser with its bars (about 660 px), then the smallest phones */
 @media (max-height: 720px) { :root { --t-xl: 50px; --t-fig: 22px; --t-when: 16px; } }
 @media (max-height: 600px) { :root { --t-xl: 42px; --t-fig: 20px; --t-when: 15px; } }
+@media (max-width: 350px) { :root { --t-now: 27px; } }
 /* Chinese: the phone's own font after Nunito, because Zen Maru Gothic lacks some characters. */
 :root:lang(zh-Hant) { --font: Nunito, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif; }
 /* The other themes. data-theme is set in index.html before the first paint; an unknown one matches nothing: blue. */
@@ -139,8 +140,8 @@ button { font: inherit; color: inherit; }
 .layer h1, .layer h2 { flex: 1; min-width: 0; margin: 0; font-size: var(--t-l); font-weight: 800; }
 :is(h1, h2):focus { outline: none; } /* focused by the app for screen readers, not something to press */
 .layer-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px calc(20px + env(safe-area-inset-bottom)); }
-.layer .foot { display: flex; gap: var(--gap); flex: none; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); }
-.layer .foot > * { flex: 1; }
+.foot { display: flex; gap: var(--gap); flex: none; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); }
+.foot > * { flex: 1; }
 .layer .foot:empty { display: none; }
 .layer-body:has(+ .foot:not(:empty)) { padding-bottom: 8px; }
 .layer .label { margin: 14px 0 8px; font-weight: 700; }
@@ -200,7 +201,7 @@ button { font: inherit; color: inherit; }
 .deep .chip { flex: 0 1 auto; min-width: 0; margin: -6px -8px 0 8px; background: var(--win-tint); }
 .deep .chip span { overflow: hidden; text-overflow: ellipsis; }
 .per { display: none; align-self: flex-end; margin: 0 0 4px 2px; font-size: var(--t-s); font-weight: 700; white-space: nowrap; }
-.now-line { display: flex; align-items: center; margin-bottom: 4px; }
+.now-line { display: flex; align-items: center; margin: 4px 0 8px; }
 .next { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin-left: 14px; font-size: var(--t-s); }
 .next > span { display: flex; align-items: baseline; gap: 6px; }
 .next .name { flex: 1; }
@@ -219,12 +220,12 @@ button { font: inherit; color: inherit; }
 #t-map-btn:focus-visible { outline-offset: -3px; }
 #t-map .chip { position: absolute; left: 8px; bottom: 8px; min-height: 36px; background: var(--surface); }
 /* The tile shows the map without its buttons; the © OpenStreetMap line stays, as its licence asks */
-#t-map .leaflet-control-attribution > :not([href*="openstreetmap"]) { display: none; }
+:is(#t-map, #strip) .leaflet-control-attribution > :not([href*="openstreetmap"]) { display: none; }
 .no-map { height: 100%; margin: 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; color: var(--warn-ink); background: var(--warn-bg); }
 #t-map .no-map { box-sizing: border-box; padding-bottom: 36px; }
 @media (max-height: 720px) { #board { gap: 8px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); } .tile { padding-block: 9px; } .ch { gap: 1px; } }
 @media (max-height: 600px) { .ch .mark { width: 24px; height: 24px; font-size: 11px; } .ch .d1 { top: 3px; right: 3px; } }
-@media (max-height: 680px) { [data-size="1"]:not(.with-card) :is(#zoom-in, #zoom-out) { display: none; } } /* half a list leaves no room; pinch still works */
+@media (max-height: 680px) { [data-size="1"] :is(#zoom-in, #zoom-out) { display: none; } } /* half a list leaves no room; pinch still works */
 @media (max-height: 600px) { .next, .unit { display: none; } .per { display: inline; } } /* no room for places 2 and 3: the unit goes beside the price */
 @media (max-width: 350px) { #board { padding-inline: 10px; } .tile:not(.ch) { padding-inline: 11px; } #t-map { padding: 0; } .deep .chip { padding: 0 8px 0 10px; gap: 2px; font-size: var(--t-xs); } .deep .chip .ic { width: 16px; height: 16px; } }
 /* Loading: grey shapes with a light moving over them, and only after 0.3 s, or a quick start flickers */
@@ -308,9 +309,55 @@ button { font: inherit; color: inherit; }
   #map-page h1 { font-size: 16px; }
   #when { gap: 6px; padding-inline: 8px; } #when .seg button { font-size: var(--t-s); }
 }
-/* A shop is open over the map (old look, until part 4): only the map is behind it, moved up into the place of the two choices */
-.with-card :is(#when, #chains, #list) { visibility: hidden; }
-.with-card :is(#area-btn, #map-btns) { top: 24px; }
+/* ---------- The shop page: over the map page, grows out of what was tapped ---------- */
+#shop-page { position: fixed; inset: 0; z-index: 600; display: flex; flex-direction: column; visibility: hidden; background: var(--ground); }
+.on-shop #shop-page { visibility: visible; animation: grow .42s var(--smooth); }
+#shop-page.leaving { visibility: visible; animation: shrink .3s var(--smooth) forwards; }
+#shop-page.still { animation: none; }
+.on-shop :is(#home, #map-page) { visibility: hidden; transition: visibility 0s .42s; } /* only once the page covers them */
+#strip { position: relative; flex: none; height: calc(clamp(130px, 23vh, 190px) + env(safe-area-inset-top)); overflow: hidden; background: var(--tint); }
+#strip .ib { background: var(--ground); box-shadow: var(--shadow-s); color: var(--ink); }
+#shop-back, #shop-links { position: absolute; z-index: 1; top: calc(6px + env(safe-area-inset-top)); left: 8px; }
+#shop-links { left: auto; right: 8px; display: flex; gap: var(--gap); }
+#strip #area-btn { top: auto; bottom: 8px; }
+#strip .no-map { box-sizing: border-box; padding-top: 50px; }
+#shop-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 16px 16px; }
+#shop-body > * { margin: 12px 0 0; }
+#shop-body .s-chain { display: flex; align-items: center; gap: 6px; margin: 0; }
+#shop-body h1 { margin: 0; font-size: 20px; font-weight: 900; line-height: 1.3; word-break: auto-phrase; text-wrap: balance; }
+button.hours { display: flex; align-items: center; gap: var(--gap-s); width: 100%; min-height: var(--tap); padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+#shop-body > button.hours { margin: -8px 0; } /* 44 px to tap, no taller to look at */
+button.hours span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hours[aria-expanded="true"] span { white-space: normal; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.two .tile { padding-inline: 12px; cursor: auto; }
+.two .tile:active { transform: none; }
+.two .mid { font-size: var(--t-now); }
+.two .words { font-size: var(--t-l); line-height: 1.3; white-space: normal; } /* "0円（3時間まで）" */
+.two .d1 { white-space: nowrap; }
+.prices { width: 100%; border-collapse: collapse; }
+.prices th { padding: 4px 8px; color: var(--muted); font-size: var(--t-s); font-weight: 500; text-align: right; }
+.prices td { padding: 9px 8px; border-top: 1px solid var(--line); font-size: 18px; font-weight: 700; text-align: right; white-space: nowrap; }
+.prices .slot { padding-left: 0; font-size: 14px; line-height: 1.4; text-align: left; }
+.prices tbody .slot { padding-block: 9px; border-top: 1px solid var(--line); color: var(--ink); }
+.prices .slot .meta { font-size: var(--t-s); }
+.whole { display: inline-block; } /* breaks before, not inside, while it fits a line */
+.prices tr.sub > * { border: 0; padding-top: 0; }
+.prices tr.sub td { color: var(--ink); }
+.prices td.words { min-width: 6em; font-size: 14px; white-space: normal; text-wrap: balance; } /* the site's own text may be long */
+.prices .d1 { font-size: 11px; }
+.prices td.now { background: var(--soft); border-radius: 8px; }
+.now-badge { display: inline-block; padding: 0 6px; border-radius: 6px; background: var(--ink); color: var(--ground); font-size: var(--t-xs); font-weight: 700; }
+.price-area .card { padding-block: 6px 10px; }
+.day-legend { margin: 8px 0 0; }
+.mark-notes:empty { display: none; }
+#shop-body .source { margin-top: 4px; }
+.source a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 700; color: var(--action-ink); }
+@media (max-width: 350px) {
+  .two { gap: 8px; } .two .tile { padding-inline: 10px; }
+  .prices td { padding-inline: 5px; }
+  #strip #area-btn { left: 8px; transform: none; } /* beside the credit */
+}
 
 /* Pins and groups: the marker box is 44 px (the tap area); what is seen sits in its middle and may be wider */
 .pin-wrap { background: none; border: 0; display: grid; place-content: center; }
@@ -347,10 +394,7 @@ button { font: inherit; color: inherit; }
 #grip::before { content: ""; width: 40px; height: 5px; border-radius: 3px; background: var(--btn-line); }
 /* Phones: the size the user dragged to (set by app.js); the search sheet stays full so its box sits above the keyboard */
 @media (max-width: 767px) {
-  [data-size="2"]:not(.dragging, .with-card) #map-wrap :is(#area-btn, #map-btns, .leaflet-control-container) { visibility: hidden; } /* under the full list */
-  .with-card #stage { margin: -58px 0 58px; }
-  .with-card #area-btn { left: 10px; transform: none; } /* beside the shop's pin, never on it */
-  .with-card #map-wrap .leaflet-bottom { bottom: calc(100% - 22px); right: auto; left: 0; transition: none; } /* the credit: the panel covers the foot */
+  [data-size="2"]:not(.dragging) #map-wrap :is(#area-btn, #map-btns, .leaflet-control-container) { visibility: hidden; } /* under the full list */
   #panel { max-height: var(--sheet-h, 78vh); } /* a ceiling: a short sheet (plan, filters) stays as tall as its content */
   #panel:has(.search-input) { height: 78vh; max-height: 78vh; }
   #panel:has(.search-input) #grip { display: none; }
@@ -372,6 +416,9 @@ button { font: inherit; color: inherit; }
   #map-page #map-wrap { position: relative; grid-area: 1 / 2 / -1 / 3; margin: 8px 8px 8px 0; border-radius: var(--radius); visibility: visible; }
   #map-wrap .leaflet-bottom { bottom: 0; }
   #area-btn, #map-btns { top: 10px; }
+  /* The shop page is the column; its strip holds only the buttons */
+  #shop-page { right: auto; width: 400px; }
+  #strip { height: calc(56px + env(safe-area-inset-top)); background: none; }
   #panel { right: auto; top: 54px; width: 400px; max-height: none; }
   #grip { display: none; }
 }
@@ -379,53 +426,11 @@ button { font: inherit; color: inherit; }
 #panel h2 { margin: 0 0 4px; font-size: 20px; }
 #panel h3 { margin: 14px 0 8px; font-size: 15px; }
 #panel p { margin: 4px 0; }
-.brand { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .meta { color: var(--muted); font-size: 12px; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 12px 0 8px; list-style: none; }
-.chips li { background: var(--chip); border-radius: 999px; padding: 2px 10px; font-size: 12px; }
-
-/* Shop card: name with two icon links, then the price right now, type chips and one 2-column table */
-.card-head { display: flex; gap: 6px; align-items: flex-start; }
-.ch-main { flex: 1; min-width: 0; }
-.icon-link { flex: none; width: 48px; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  border: 1px solid var(--btn-line); border-radius: 12px; font-size: 10px; font-weight: 700; text-decoration: none; color: var(--fg); }
-.hours { display: block; width: 100%; border: 0; background: none; padding: 0; min-height: var(--tap); margin: -8px 0; /* 44 px to tap, no taller to look at */ text-align: left; cursor: pointer;
-  display: flex; align-items: center; gap: 4px; } /* long hours (Big Echo: 4 lines) fold to one; tap to read */
-.hours span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hours[aria-expanded="true"] span { white-space: normal; }
-.now-hero { display: flex; align-items: center; gap: 10px; margin: 10px 0 8px; padding: 10px 12px; border-radius: 14px; background: var(--chip); }
-.now-hero.none { color: var(--muted); font-size: 13px; }
-.now-hero .now-badge { font-size: 12px; padding: 2px 8px; box-shadow: inset 0 0 0 2px var(--fg); }
-.nh-main { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 13px; }
-.nh-price { font-size: 28px; font-weight: 800; letter-spacing: -.5px; white-space: nowrap; }
-.card-controls { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
-.card-controls > * { flex: none; }
-.card-controls .chip-row { flex-wrap: nowrap; }
-.card-controls .seg button { padding: 0 14px; }
-
-/* Price tables: scroll inside their own box so the slot column and header can both stay put */
-.prices { border-collapse: separate; border-spacing: 0; font-size: 12px; font-variant-numeric: tabular-nums; }
-.prices th, .prices td { padding: 6px 6px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; background: var(--bg); }
-.prices thead th { position: sticky; top: 0; z-index: 2; color: var(--muted); font-weight: 500; text-align: center; }
-.prices thead tr:nth-child(2) th { top: 27px; }
-.prices .slot { position: sticky; left: 0; z-index: 1; text-align: left; font-weight: 400; border-right: 1px solid var(--line); white-space: normal; min-width: 7.5em; max-width: 11em; }
-.prices tr.sub th, .prices tr.sub td { border-top: 0; padding-top: 0; }
-.day-legend { margin: 0 0 6px !important; }
-.prices thead .slot { z-index: 3; }
-.prices.mine { width: 100%; font-size: 16px; } /* one type: big and readable, never wider than the phone */
-.prices.mine td { font-weight: 700; padding: 8px 10px; height: 32px; } /* with the cell padding: 48 px rows */
-.prices.mine .slot { position: static; border-right: 0; max-width: none; }
-.prices.mine thead th { font-size: 12px; }
-.prices.mine .slot { font-size: 13px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; list-style: none; }
+.chips li { background: var(--tint); border-radius: 6px; padding: 3px 9px; font-size: var(--t-xs); font-weight: 700; }
 
 .notes { padding-left: 18px; margin: 8px 0; color: var(--muted); font-size: 12px; }
-.source { margin-top: 12px; }
-
-/* "Now" markers */
-.now-line { margin: 4px 0 8px; }
-.now-price { color: var(--fg); font-size: 16px; }
-.now-badge { display: inline-block; color: var(--fg); box-shadow: inset 0 0 0 1.5px var(--fg); border-radius: 999px; padding: 0 6px; font-size: 10px; font-weight: 800; vertical-align: 1px; }
-.prices td.now { outline: 2px solid var(--fg); outline-offset: -3px; }
 
 /* Comparison: controls stay at the top, one ranked list scrolls under them */
 .cmp-head { position: sticky; top: -8px; z-index: 3; background: var(--bg); margin: -8px -16px 0; padding: 8px 16px 8px; border-bottom: 1px solid var(--line); }
@@ -435,7 +440,6 @@ button { font: inherit; color: inherit; }
 .plan-hero + .seg, .hint + .seg { margin-top: 12px; }
 /* Plan sheet: total first, then the visit as a sentence of chips */
 .panel-head h2 { margin: 0; flex: 1; }
-.back { display: inline-flex; align-items: center; gap: 4px; min-height: var(--tap); padding: 0 8px 0 0; border: 0; background: none; color: var(--muted); font-weight: 700; cursor: pointer; }
 .panel-head [data-home] { margin-left: auto; }
 .plan-hero { text-align: center; padding: 4px 0 10px; }
 .plan-hero .total { font-size: 40px; font-weight: 800; letter-spacing: -1px; line-height: 1.2; margin: 2px 0 !important; }

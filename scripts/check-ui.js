@@ -174,13 +174,13 @@ const panelOpen = page => page.locator('#panel').isVisible();
 check('Back: ←, Escape and Back are the same one step, and the list is where it was', ['app.js', 'back ? open.scroll ?? 0 : 0', '0'], async o => {
   const page = await o();
   const scroll = () => page.evaluate(() => document.querySelector('#list-body').scrollTop);
-  for (const back of [() => page.click('#panel .back'), () => page.keyboard.press('Escape'), () => page.goBack()]) {
+  for (const back of [() => page.click('#shop-back'), () => page.keyboard.press('Escape'), () => page.goBack()]) {
     await openList(page);
     assert.equal(await scroll(), 0, 'a new opening starts at the top');
     await page.locator('#list .row').nth(12).click();
     await waitTrail(page, 'map > card');
-    assert.equal(await text(page, '#panel .back'), '比較に戻る');
-    assert.equal(await page.evaluate(() => document.activeElement.tagName), 'H2', 'the title has the focus');
+    assert.equal(await page.getAttribute('#shop-back', 'aria-label'), '比較に戻る');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'shop-name', 'the title has the focus');
     await back();
     await waitTrail(page, 'map');
     assert.ok(await scroll() > 100, 'the list is where it was');
@@ -192,10 +192,10 @@ check('Back: ←, Escape and Back are the same one step, and the list is where i
   await openList(page); // a panel is where it was, too
   await page.locator('#list .row').nth(12).click(); await waitTrail(page, 'map > card');
   await page.click('[data-choose]');
-  await page.evaluate(() => { document.querySelector('#panel-body').scrollTop = 120; });
+  await page.evaluate(() => { document.querySelector('#shop-body').scrollTop = 120; });
   await page.click('#toast button'); await waitTrail(page, 'map > card > plan');
   await page.goBack(); await waitTrail(page, 'map > card');
-  assert.equal(await page.evaluate(() => document.querySelector('#panel-body').scrollTop), 120);
+  assert.equal(await page.evaluate(() => document.querySelector('#shop-body').scrollTop), 120);
   await page.goBack(); await waitTrail(page, 'map'); await page.goBack(); await waitTrail(page, '');
   await page.keyboard.press('Escape'); // nothing open: stays in the app
   assert.equal(await text(page, WHO_NOW), '1名・学生会員');
@@ -216,13 +216,16 @@ check('Back: every panel is one step; × closes all; the empty map too', ['ui.js
   await openList(page);
   await page.locator('.leaflet-marker-icon .pin:not(.group)').first().dispatchEvent('click');
   await waitTrail(page, 'map > card');
-  await page.click('#map', { position: { x: 60, y: 60 } }); // the empty map beside a shop: the shop goes, the page stays
-  await waitTrail(page, 'map');
-  assert.equal(await panelOpen(page), false);
+  await page.click('#map', { position: { x: 90, y: 150 } }); // the strip's empty map: nothing goes
+  await page.waitForTimeout(200);
+  await waitTrail(page, 'map > card');
+  await page.click('#shop-back'); await waitTrail(page, 'map');
   await page.locator('#list .row').first().click();
   await waitTrail(page, 'map > card');
-  await page.click('#panel [data-home]'); // × over the map page: back to the list
-  await waitTrail(page, 'map');
+  await page.click('[data-choose]'); await page.click('#toast button'); await waitTrail(page, 'map > card > plan');
+  await page.click('#panel [data-home]'); // × over a page: back to that page
+  await waitTrail(page, 'map > card');
+  await page.click('#shop-back'); await waitTrail(page, 'map');
   await page.click('#map-back');
   await waitTrail(page, '');
 });
@@ -604,7 +607,9 @@ check('E15 only the map library fails: everything else works, and the map\'s pla
   await page.locator('#list .row').first().click(); await waitTrail(page, 'map > card');
   await page.click('[data-choose]'); await page.click('#toast button'); await waitTrail(page, 'map > card > plan');
   assert.match(await text(page, '#panel .total'), /円/);
-  await page.click('#panel [data-home]'); await waitTrail(page, 'map');
+  await page.click('#panel [data-home]'); await waitTrail(page, 'map > card');
+  assert.match(await text(page, '#strip .no-map'), /地図を読み込めませんでした/);
+  await page.click('#shop-back'); await waitTrail(page, 'map');
   await page.click('#map-back'); await waitTrail(page, '');
   await page.click('#search-btn'); await page.fill('.search-input', '難波'); await page.locator('.search-results .row').first().click();
   await waitTrail(page, 'search > card');
@@ -717,12 +722,12 @@ check('F13 a shop from the list: street level, its pin large and in sight; Back 
   await page.evaluate(() => { document.querySelector('#list-body').scrollTop = 500; });
   const state = async () => [await mapAt(page), await size(page), await page.evaluate(() => document.querySelector('#list-body').scrollTop)], before = await state();
   await page.locator('#list .row').nth(9).click(); await waitTrail(page, 'map > card'); await settle(page);
-  const pin = await page.evaluate(() => { const b = document.querySelector('.pin.open').getBoundingClientRect(), m = document.querySelector('#map').getBoundingClientRect(), s = document.querySelector('#panel').getBoundingClientRect(); return { free: b.top >= Math.max(m.top, 54) && b.bottom <= s.top, w: b.height }; });
+  const pin = await page.evaluate(() => { const b = document.querySelector('.pin.open').getBoundingClientRect(), m = document.querySelector('#strip').getBoundingClientRect(); return { free: Math.abs((b.top + b.bottom - m.top - m.bottom) / 2) < 3 && Math.abs((b.left + b.right - m.left - m.right) / 2) < 3, w: b.height, b, m }; });
   assert.ok(pin.free && pin.w >= 36, JSON.stringify(pin));
   const tiny = await o({ size: [320, 568] });
   await openMap(tiny); await tiny.locator('#list .row').first().click(); await waitTrail(tiny, 'map > card'); await settle(tiny);
-  const [p, c, s] = await tiny.evaluate(() => ['.pin.open', '#map .leaflet-control-attribution', '#panel'].map(q => document.querySelector(q).getBoundingClientRect().toJSON()));
-  assert.ok(p.top >= c.bottom && p.bottom <= s.top, `the pin between the credit and the card: ${JSON.stringify([p, c, s])}`);
+  const [p, c, s] = await tiny.evaluate(() => ['.pin.open', '#map .leaflet-control-attribution', '#shop-back'].map(q => document.querySelector(q).getBoundingClientRect().toJSON()));
+  assert.ok(p.bottom <= c.top && p.left >= s.right, `the pin beside the arrow and above the credit: ${JSON.stringify([p, c, s])}`);
   assert.match(await mapAt(page), /z17$/);
   await page.goBack(); await waitTrail(page, 'map'); await settle(page);
   assert.deepEqual(await state(), before);
@@ -749,12 +754,12 @@ check('F14 このエリアで検索: after a zoom, a far move, or a shop outside
   await page.click('#zoom-in'); await settle(page);
   assert.equal(await shownNow(), true, 'a zoom');
   await page.click('#map-back'); await waitTrail(page, '');
-  for (const lang of ['ja', 'en', 'zh-Hant']) for (const width of [320, 375]) { // a shop outside the searched area: the button beside its pin
+  for (const lang of ['ja', 'en', 'zh-Hant']) for (const width of [320, 375]) { // a shop outside the searched area: the button under its pin
     const far = await o({ size: [width, 667], saved: { ...SEEN, 'kmap.lang': lang }, context: { reducedMotion: 'reduce' } });
     await far.click('#search-btn'); await far.fill('.search-input', '武庫川'); await far.locator('.search-results .row').first().click(); await waitTrail(far, 'search > card'); await settle(far);
     assert.equal(await far.locator('#area-btn').isVisible(), true, 'a shop outside');
-    const [pin, button, plus, credit] = await far.evaluate(() => ['.pin.open', '#area-btn', '#zoom-in', '#map .leaflet-control-attribution'].map(q => document.querySelector(q).getBoundingClientRect().toJSON()));
-    assert.ok(pin.left >= button.right && pin.right <= plus.left && pin.top >= credit.bottom, `${lang} ${width}: ${JSON.stringify([pin, button, plus, credit])}`);
+    const [pin, button, back, links, credit] = await far.evaluate(() => ['.pin.open', '#area-btn', '#shop-back', '#shop-links', '#map .leaflet-control-attribution'].map(q => document.querySelector(q).getBoundingClientRect().toJSON()));
+    assert.ok(pin.bottom <= button.top && pin.top >= 0 && pin.left >= back.right && pin.right <= links.left && button.right <= credit.left, `${lang} ${width}: ${JSON.stringify([pin, button, back, links, credit])}`);
   }
 });
 
@@ -924,8 +929,8 @@ check('F38 F40 shops without a price: folded, each with its reason, open the sho
   await early.click('#t-free'); await early.locator('#list .fold summary').click();
   assert.match(await early.locator('#list .fold').innerText(), /武庫川店[\s\S]*料金は公式サイトで/);
   await fold.locator('.row').first().click(); await waitTrail(page, 'map > card');
-  assert.equal(await text(page, '#panel .back'), '比較に戻る');
-  await page.click('#panel .back'); await waitTrail(page, 'map');
+  assert.equal(await page.getAttribute('#shop-back', 'aria-label'), '比較に戻る');
+  await page.click('#shop-back'); await waitTrail(page, 'map');
   assert.equal(await fold.evaluate(e => e.open), true, 'the fold is open still');
   await page.click('[data-at=plan]');
   assert.match(await fold.locator('summary').innerText(), /この時間に料金のない店舗/);
@@ -997,6 +1002,218 @@ check('E3 E4 an empty list says why, with a way out', ['app.js', "else if (d.res
 });
 
 // Nothing sticks out sideways, everything to tap is 44 px, inputs are 16 px. The map's credit link is exempt (inline text).
+// ---------- The shop page ----------
+// Any shop, by its own name in the search. `change` alters the frozen shops first: { id: { …new values } }.
+const openShop = async (page, id) => {
+  const name = await page.evaluate(async id => (await (await fetch('data/shops.json')).json()).find(s => s.id === id).name, id);
+  await page.click('#search-btn'); await page.fill('.search-input', name); await page.click(`.search-results [data-id="${id}"]`);
+  await waitTrail(page, 'search > card'); await settle(page);
+};
+const frozen = JSON.parse(await readFile(join(ROOT, FROZEN['data/shops.json']), 'utf8'));
+const changed = change => r => r.url().endsWith('data/shops.json') && { contentType: 'application/json', body: JSON.stringify(frozen.map(s => ({ ...s, ...change[s.id] }))) };
+const words = (page, sel) => page.locator(sel).allInnerTexts().then(l => l.map(x => x.replace(/\s+/g, ' ').trim()));
+const shopAt = async (o, id, opts) => { const page = await o(opts); await openShop(page, id); return page; };
+const ROW = (slot, day, yen, more) => ({ party: 'group', period: '夜', name: '30分', plan: '30min', slot, day, customer: 'student_member', yen, drinks_included: true, ...more });
+
+check('F14 F13 このエリアで検索 in the strip: searches there, and the map opens with the short list', ['app.js', 'if (shopView) openList({}, SHORT);', ''], async o => {
+  const page = await shopAt(o, 'manekineko-mukogawa-store');
+  await page.click('#area-btn'); await waitTrail(page, 'search > card > map');
+  assert.equal(await page.getAttribute('#map-page', 'data-size'), '0');
+  await page.click('#list .fold summary');
+  assert.match((await words(page, '#list .row b')).join(), /武庫川店/);
+  assert.ok(JSON.parse(await saved(page, 'view')).center.lat > 34.72, 'saved as the searched area');
+  assert.equal(await page.evaluate(() => document.querySelector('#map').parentElement.id), 'map-wrap');
+  await page.goBack(); await waitTrail(page, 'search > card');
+  assert.equal(await page.evaluate(() => document.querySelector('#map').parentElement.id), 'strip');
+  assert.equal(await page.locator('#area-btn').isVisible(), false, 'the shop is inside the area now');
+  assert.equal(await text(page, '#shop-name'), '武庫川店');
+});
+
+check('F41 the arrow leads back to where it was opened, and says where: list, search with its words, plan', ['app.js', "from: trail[shopAt - 1]?.type", 'from: null'], async o => {
+  const page = await o({ saved: PLAN('jankara-222') }), label = () => page.getAttribute('#shop-back', 'aria-label');
+  await openShop(page, 'jankara-222');
+  assert.equal(await label(), '検索に戻る');
+  await page.click('#shop-back'); await waitTrail(page, 'search');
+  assert.equal(await page.inputValue('.search-input'), '宗右衛門町店');
+  await page.click('#panel [data-home]'); await waitTrail(page, '');
+  await openList(page); await page.locator('#list .row').first().click(); await waitTrail(page, 'map > card');
+  assert.equal(await label(), '比較に戻る');
+  await page.click('#shop-back'); await waitTrail(page, 'map'); await page.goBack(); await waitTrail(page, '');
+  await page.click('#t-plan'); await page.click('.plan-shop'); await waitTrail(page, 'plan > card');
+  assert.equal(await label(), '戻る');
+  await page.click('#shop-back'); await waitTrail(page, 'plan');
+  assert.match(await text(page, '#panel'), /宗右衛門町店/);
+});
+
+check('F42 F43 chain, name, walk, hours (long ones fold), and both links without an outline', ['app.js', 'shopView.hours = !shopView.hours', 'shopView.hours = false'], async o => {
+  const page = await shopAt(o, 'jankara-222');
+  assert.match((await words(page, '.s-chain'))[0], /ジャンカラ.*24時間営業/);
+  assert.equal(await page.locator('[data-hours]').count(), 0);
+  const links = await page.locator('#shop-links a').evaluateAll(l => l.map(a => [a.ariaLabel, a.href, a.target, a.rel, getComputedStyle(a).borderTopWidth, a.offsetWidth, a.offsetHeight]));
+  assert.deepEqual(links.map(l => l.toSpliced(1, 1)), [['Googleマップ', '_blank', 'noopener', '0px', 44, 44], ['店舗ページを開く', '_blank', 'noopener', '0px', 44, 44]]);
+  assert.match(decodeURIComponent(links[0][1]), /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=ジャンカラ 宗右衛門町店 大阪府大阪市中央区心斎橋筋2-3-16$/);
+  assert.equal(links[1][1], frozen.find(s => s.id === 'jankara-222').source_url);
+  const long = await o(); await long.click('#t-map-btn'); await long.click('#loc-btn'); await long.waitForSelector('.me-dot'); await long.goBack(); await waitTrail(long, '');
+  await openShop(long, 'bigecho-0117');
+  assert.match((await words(long, '.s-chain'))[0], /ビッグエコー.*(徒歩約|約[\d.]+km)/);
+  const tall = () => long.locator('[data-hours]').evaluate(e => e.offsetHeight), before = await tall();
+  assert.equal(before, 44);
+  await long.click('[data-hours]');
+  assert.ok(await tall() > before && await long.getAttribute('[data-hours]', 'aria-expanded') === 'true');
+  assert.match(await text(long, '[data-hours]'), /日曜・祝祭日 9:00~5:00/);
+  await long.click('[data-hours]'); assert.equal(await tall(), 44);
+});
+
+check('F44 E6 E7 F57 period lines, and shops without prices: the reason and the link, no tiles and no table', ['app.js', "inSpecial(s, today) ? '' : `<p class=\"meta\">", "`<p class=\"meta\">"], async o => {
+  const line = page => words(page, '#shop-body > .alert');
+  assert.deepEqual(await line(await shopAt(o, 'jankara-222')), ['期間限定の料金（12/18(金)〜1/3(日)）です。']);
+  assert.deepEqual(await line(await shopAt(o, 'jankara-222', { at: '2026-12-10T18:50:00+09:00' })), ['12/18(金)〜1/3(日)は期間限定の料金です。プランでその日を選ぶと反映されます。']);
+  const special = await shopAt(o, 'bigecho-0077'), none = '.two, .prices, .price-area, [data-col]';
+  assert.deepEqual(await line(special), ['11/27(金)〜1/3(日)は特別料金です。料金は店頭でご確認ください。']);
+  assert.doesNotMatch(await text(special, '#shop-body'), /掲載していません/);
+  const unread = await shopAt(o, 'bigecho-0117');
+  assert.match(await text(unread, '#shop-body'), /この店舗の料金表はアプリで読み取れないため掲載していません。/);
+  const pdf = await shopAt(o, 'manekineko-mukogawa-store');
+  assert.match(await text(pdf, '#shop-body'), /この店舗の料金表は公式サイトで画像・PDFとして公開されているため/);
+  assert.match(await pdf.getAttribute('#shop-body a.second', 'href'), /673-12\.pdf$/);
+  for (const p of [special, unread, pdf]) { assert.equal(await p.locator(none).count(), 0); assert.equal(await p.locator('#shop-foot [data-choose]').count(), 1); }
+  assert.equal(await unread.locator('#shop-body a.second').count(), 0, 'no separate price page');
+});
+
+check('F45 F46 F47 two tiles as price.js says, for every type, 1 and 2+; only looked at, never saved', ['app.js', "customer: col === mine ? me.customer : col, holidays }; // my own", 'customer: me.customer, holidays }; // my own'], async o => {
+  for (const id of ['jankara-222', 'manekineko-namba-hips-store']) {
+    const page = await shopAt(o, id), solo = id.startsWith('jankara');
+    assert.equal(await page.locator('[data-party]').count(), solo ? 2 : 0);
+    const chips = await words(page, '[data-col]');
+    if (solo) assert.deepEqual(chips, ['学生会員（あなた）', '学生', '会員', 'シニア', '一般']); else assert.ok(chips.some(c => c.endsWith('†')), chips.join());
+    const tops = await page.locator('[data-col]').evaluateAll(l => l.map(e => [e.getBoundingClientRect().left, e.getBoundingClientRect().right]));
+    assert.ok(tops.every(([l, r]) => l >= 0 && r <= 375), 'every type is on the screen');
+    const seen = new Set();
+    for (const party of solo ? ['solo', 'group'] : ['group']) for (const col of await page.locator('[data-col]').evaluateAll(l => l.map(e => e.dataset.col))) {
+      if (solo) await page.click(`[data-party="${party}"]`);
+      await page.click(`[data-col="${col}"]`);
+      assert.equal(await page.getAttribute(`[data-col="${col}"]`, 'aria-pressed'), 'true');
+      const [now, free] = await page.evaluate(async ([id, party, col]) => {
+        const p = await import('./price.js'), get = async f => (await fetch(`data/${f}.json`)).json(), shop = (await get('shops')).find(s => s.id === id), q = { party, customer: col, holidays: await get('holidays') };
+        return [p.currentPrice(shop, { ...q, now: new Date() })?.row.yen, p.freeOptions(shop, { ...q, start: new Date() }).find(x => !x.late && x.row.yen != null)?.row.yen];
+      }, [id, party, col]);
+      const yen = async sel => (await page.locator(sel).count() ? +(await text(page, sel)).replace(/\D/g, '') : undefined);
+      assert.deepEqual([await yen('#s-now .mid'), await yen('#s-free .mid')], [now, free], `${id} ${party} ${col}`);
+      seen.add(now);
+    }
+    assert.ok(seen.size > 1);
+    if (solo) assert.match((await words(page, '#s-now'))[0], /昼 30分 · 平日.* 2名・一般$/);
+    assert.equal(await saved(page, 'identity'), null, 'nothing saved');
+    await page.click('#shop-back'); await waitTrail(page, 'search'); await page.click('.search-results .row');
+    if (solo) assert.equal(await page.getAttribute('[data-party="solo"]', 'aria-pressed'), 'true', 'a new opening starts with mine');
+    await page.goBack(); await page.goBack(); await waitTrail(page, '');
+    assert.equal(await text(page, WHO_NOW), '1名・学生会員');
+  }
+});
+
+check('F48 F49 F50 table: days, third column, legend, last entries, the cell that applies now, words for a number, date heading', ['app.js', 'r.otherCols.slice(1)', 'r.otherCols.slice(2)'], async o => {
+  const free = (day, yen, last, more) => ROW('17:00-23:00', day, yen, { name: 'フリータイム', plan: 'free_time', last_entry: last, ...more });
+  const page = await shopAt(o, 'jankara-222', { answer: changed({ 'jankara-222': { prices: [ROW('18:00-05:00', 'weekday', 500), ROW('18:00-05:00', 'fri+sat', 600), ROW('18:00-05:00', 'sun+hol', 700),
+    free('weekday', 1500, '20:00'), free('sat+sun+hol', null, '19:00', { text: '未実施' })] } }) });
+  assert.deepEqual(await words(page, '.prices thead th'), ['', '平日', '休日']);
+  assert.deepEqual(await words(page, '.prices tbody tr'), ['夜 30分 いま 18:00–5:00 500 600', '日・祝 700', 'フリータイム いま 17:00–23:00 · 受付〜20:00（平日）・19:00（休日） 1,500 未実施']);
+  assert.deepEqual(await words(page, '.prices td.now'), ['500', '1,500']);
+  assert.match(await text(page, '.day-legend'), /^休日＝/);
+  await page.clock.fastForward('02:00:00'); // 20:50: too late for free time
+  await page.waitForFunction(() => document.querySelectorAll('.prices td.now').length === 1);
+  assert.match((await words(page, '#s-free'))[0], /受付できるものなし/);
+  const dated = await shopAt(o, 'jankara-222', { answer: changed({ 'jankara-222': { prices: [ROW('18:00-05:00', 'weekday', 810, { dates: ['2026-12-23~2026-12-23'], day_label: '12/23' })] } }) });
+  assert.deepEqual(await words(dated, '.prices thead th'), ['', '12/23(水)', '']);
+  assert.match((await words(dated, '#s-now'))[0], /810円 夜 30分 · 12\/23\(水\)/);
+  const text30 = await shopAt(o, 'jankara-222', { answer: changed({ 'jankara-222': { prices: [ROW('18:00-05:00', 'weekday', null, { text: '0円（3時間まで）', drinks_included: false })] } }) });
+  assert.equal(await text(text30, '#s-now .mid'), '0円（3時間まで）');
+  assert.doesNotMatch(await text(text30, '#s-now'), /\+1D/);
+});
+
+check('F51 F52 F53 price and drink line, machines, the notes fold', ['app.js', 's.prices.every(x => x.drinks_included)', 'false'], async o => {
+  const page = await shopAt(o, 'jankara-222', { answer: changed({ 'jankara-222': { notes: ['注意<b>1'], prices: [ROW('18:00-05:00', 'weekday', 500, { slot_note: '枠の注意' })] } }) });
+  assert.equal(await text(page, '.price-line'), '料金（円・税込） · ドリンク飲み放題');
+  assert.deepEqual(await words(page, '.chips li'), frozen.find(s => s.id === 'jankara-222').machines);
+  assert.equal(await text(page, '.fold summary'), 'お店からの注意（2）');
+  assert.equal(await page.locator('.fold li').first().isVisible(), false);
+  await page.click('.fold summary');
+  assert.deepEqual(await words(page, '.fold li'), ['注意<b>1', '夜 30分：枠の注意']);
+  const site = await shopAt(o, 'manekineko-namba-hips-store');
+  assert.equal(await text(site, '.price-line'), '料金（円・税込）');
+});
+
+check('F54 E14 where the prices come from; amber only after 90 days', ['app.js', 'days > 90', 'days > 9'], async o => {
+  const page = await shopAt(o, 'jankara-222'), s = frozen.find(x => x.id === 'jankara-222');
+  assert.equal(await text(page, '.source'), `料金は${s.prices_as_of}時点 · 最終確認 ${s.fetched_at}`);
+  const typed = checked_on => changed({ 'jankara-222': { manual: { checked_on, source: 'https://x.test/list.pdf' } } });
+  const fresh = await shopAt(o, 'jankara-222', { answer: typed('2026-10-01') });
+  assert.match(await text(fresh, '.source'), /公式の料金表から手入力 · 2026-10-01確認/);
+  assert.equal(await fresh.getAttribute('.source a', 'href'), 'https://x.test/list.pdf');
+  assert.doesNotMatch(await text(fresh, '#shop-body'), /日経っています/);
+  const old = await shopAt(o, 'jankara-222', { answer: typed('2026-09-01') });
+  assert.match(await text(old, '#shop-body'), /確認から113日経っています。最新の料金は公式の料金表でご確認ください。/);
+});
+
+check('F55 F56 この店にする: says so, a way to the plan, a second tap clears it; booking, phone or nothing', ['app.js', 'plan.shopId = chosen ? null : s.id', 'plan.shopId = s.id'], async o => {
+  const page = await shopAt(o, 'jankara-222'), shop = async () => JSON.parse(await saved(page, 'plan') ?? '{}').shopId;
+  assert.deepEqual(await words(page, '#shop-foot > *'), ['この店にする', '空き状況・予約']);
+  assert.match(await page.getAttribute('#shop-foot a', 'href'), /getVacancyList\?facilityId=222/);
+  await page.click('[data-choose]');
+  assert.match(await text(page, '#toast'), /「宗右衛門町店」をプランに設定しました/);
+  assert.deepEqual([await text(page, '[data-choose]'), await page.getAttribute('[data-choose]', 'aria-pressed'), await shop()], ['選択中', 'true', 'jankara-222']);
+  await page.click('#toast button'); await waitTrail(page, 'search > card > plan');
+  assert.match(await text(page, '#panel'), /宗右衛門町店/);
+  await page.click('[data-clear]'); await page.goBack(); await waitTrail(page, 'search > card');
+  assert.equal(await text(page, '[data-choose]'), 'この店にする', 'cleared on the plan, seen here');
+  await page.click('[data-choose]'); await page.click('[data-choose]');
+  assert.deepEqual([await text(page, '[data-choose]'), await shop()], ['この店にする', null]);
+  const phone = await shopAt(o, 'karaokekan-233');
+  assert.deepEqual([await text(phone, '#shop-foot a'), await phone.getAttribute('#shop-foot a', 'href')], ['電話で空き確認', 'tel:06-4862-6502']);
+  const neither = await shopAt(o, 'karaokekan-233', { answer: changed({ 'karaokekan-233': { tel: null } }) });
+  assert.deepEqual(await words(neither, '#shop-foot > *'), ['この店にする']);
+});
+
+check('E8 no 30-minute price right now; no price at all today', ['app.js', "rows.length || price || free ? `<div", "true ? `<div"], async o => {
+  const shut = await shopAt(o, 'jankara-222', { answer: changed({ 'jankara-222': { prices: [ROW('08:00-12:00', 'weekday', 500)] } }) });
+  assert.match(await text(shut, '#s-now'), /いまの時間帯の30分料金は掲載されていません/);
+  assert.equal(await shut.locator('.prices tbody tr').count(), 1);
+  const none = await shopAt(o, 'karaokekan-233');
+  assert.match(await text(none, '.price-area'), /今日の料金は掲載されていません。/);
+  assert.equal(await none.locator('.two, .prices').count(), 0, 'no tile says "none open": nothing is known');
+});
+
+check('F71 F47 the open shop follows the clock and keeps the scroll place, the focus, the fold and what is looked at', ['app.js', '  if (shopView) drawShop(); // the price', '  // the price'], async o => {
+  const page = await shopAt(o, 'jankara-222');
+  await page.click('[data-party="group"]'); await page.click('[data-col="general"]'); await page.click('.fold summary');
+  await page.evaluate(() => { document.querySelector('#shop-body').scrollTop = 200; document.querySelector('[data-col="general"]').focus({ preventScroll: true }); });
+  const state = () => page.evaluate(() => ({ top: document.querySelector('#shop-body').scrollTop, open: document.querySelector('.fold').open, col: document.activeElement.dataset.col, on: [...document.querySelectorAll('#shop-body [aria-pressed="true"]')].map(e => e.textContent) }));
+  const before = await state(), price = await text(page, '#s-now');
+  assert.deepEqual(before, { top: 200, open: true, col: 'general', on: ['2名以上', '一般'] });
+  await page.clock.fastForward('12:00'); // 19:02
+  await page.waitForFunction(() => /夜/.test(document.querySelector('#s-now').textContent));
+  assert.notEqual(await text(page, '#s-now'), price);
+  assert.deepEqual(await state(), before);
+});
+
+check('Shop page: the price first, both buttons on screen, no figure cut, at both sizes and in every language', ['style.css', 'clamp(130px, 23vh, 190px)', '420px'], async o => {
+  for (const [size, most] of [[[375, 812], 300], [[320, 568], 330]]) for (const lang of ['ja', 'en', 'zh-Hant']) for (const id of ['karaokekan-233', 'jankara-222']) {
+    const page = await shopAt(o, id, { size, at: '2027-01-13T20:10:00+09:00', saved: { ...SEEN, 'kmap.lang': lang } }); // after the year-end prices
+    const got = await page.evaluate(() => { const r = q => document.querySelector(q).getBoundingClientRect(); return { price: r('#s-now .mid').top, foot: r('#shop-foot').bottom, cut: [...document.querySelectorAll('.two .tile, .two .mid')].filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').length,
+      out: [...document.querySelectorAll('.two .mid')].filter(e => { const x = document.createRange(); x.selectNodeContents(e); return x.getBoundingClientRect().right > e.closest('.tile').getBoundingClientRect().right - 4; }).length }; });
+    assert.ok(got.price <= most && got.foot <= size[1] && !got.cut && !got.out, `${size} ${lang} ${id}: ${JSON.stringify(got)}`);
+  }
+  assert.match(await readFile(join(ROOT, 'index.html'), 'utf8'), /name="format-detection" content="telephone=no, date=no/);
+});
+
+check('Shop page on a wide screen: a column beside the map; a tap on the empty map closes it', ['app.js', 'else if (wide.matches) nav.back();', ''], async o => {
+  const page = await shopAt(o, 'jankara-222', { size: [1200, 800] });
+  const [col, map] = await page.evaluate(() => ['#shop-page', '#map'].map(q => document.querySelector(q).getBoundingClientRect().toJSON()));
+  assert.ok(col.width === 400 && map.left >= 400 && map.width > 700, JSON.stringify([col, map]));
+  assert.ok(await page.locator('.pin.open').isVisible());
+  await page.click('#map', { position: { x: 30, y: 700 } });
+  await waitTrail(page, 'search');
+});
+
 const measure = page => page.evaluate(() => {
   const bad = [], name = e => `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ''}.${e.className} "${(e.innerText || e.ariaLabel || '').slice(0, 20)}"`;
   const home = document.querySelector('#home');
@@ -1009,7 +1226,7 @@ const measure = page => page.evaluate(() => {
     for (const e of tile.querySelectorAll('.name')) if (e.clientWidth && e.clientWidth < 48 && e.scrollWidth > e.clientWidth) bad.push(`${name(e)} has only ${e.clientWidth} px`);
   }
   if (document.documentElement.scrollWidth > innerWidth) bad.push(`page is ${document.documentElement.scrollWidth} px wide`);
-  for (const e of document.querySelectorAll('#panel-body, [role=dialog] *')) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === 'auto' && !e.matches('.chip-row, .chips-toggle')) bad.push(`${name(e)} scrolls sideways`);
+  for (const e of document.querySelectorAll('#panel-body, #shop-page *, [role=dialog] *')) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === 'auto' && !e.matches('.chip-row, .chips-toggle')) bad.push(`${name(e)} scrolls sideways`);
   for (const e of document.querySelectorAll('button, a[href], input, summary, [role=button]')) {
     const b = e.getBoundingClientRect(), s = getComputedStyle(e);
     if (!b.width || s.visibility === 'hidden' || e.closest('.leaflet-control-attribution, [hidden], [inert]') || s.display === 'inline') continue;
