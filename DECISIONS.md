@@ -50,3 +50,8 @@ One line per decision and why.
 - 2026-12-24 UI redesign part 1: going back uses the browser's history, one step per panel, so all ways back act alike; × still closes everything, Escape now goes one step (it closed everything before).
 - 2026-12-24 UI redesign part 1: the letters are not in the offline list (`SHELL`): if Google did not answer, installing the offline copy would fail. The app asks for them again once the offline worker runs, so they are saved on the first visit.
 - 2026-12-24 UI redesign part 1: `check-ui.js` runs on 42 frozen real shops and a fixed clock, so the weekly data cannot break it; `--faults` breaks each function on purpose, because a check that never failed proves nothing.
+- 2026-12-24 The owner accepted UI redesign part 1 without a test on their iPhone; the phone tests stay after parts 3 and 6.
+- 2026-12-24 UI redesign part 2: prices show only when both the shops and the holidays loaded; without the holidays the wrong day’s prices would show.
+- 2026-12-24 UI redesign part 2: an error page (404, 500) counts as no connection: the offline worker gives the saved copy instead.
+- 2026-12-24 UI redesign part 2: in its tile the map is zoomed out one step, so the third of the height still shows most of the searched shops.
+- 2026-12-24 UI redesign part 2: the first-start sheet can’t be waved away (no ×, no tap beside it): one button, because every price depends on who is going.

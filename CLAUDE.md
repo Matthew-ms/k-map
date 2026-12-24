@@ -50,9 +50,9 @@ See DECISIONS.md (why things are the way they are).
 - Pins that would overlap merge into an ink count bubble (Leaflet.markercluster, 32 px radius); tapping zooms in and
   shops in one building fan out. Without the add-on the map falls back to plain pins. Reason: 24 Namba pins stacked
   and taps landed on the wrong shop.
-- Primary buttons name their result ("25店の料金を比較"), with the line break set per language in i18n.js.
-- The language button is a globe (its word took 86 px of the header); the footer plan card says what the plan is
-  ("今日 20:30〜 2時間"), not an instruction.
+- Primary buttons name their result ("12店を表示").
+- Home (redesign part 2, 2026-12): a board of tiles, no two opening the same thing; it fits one screen from 320 × 568. Language and
+  theme colour are in settings (gear). The plan tile says what the plan is ("今日 20:30〜 2時間"), not an instruction.
 - Shop card: the price right now is the first thing, large (it used to sit 339 px down, 620 px for Big Echo).
   Customer-type chips switch one 2-column table; there is no every-type table (it was 676 px wide in 345 and
   scrolled sideways inside a scrolling card). この店にする and the booking/phone button are pinned in the sheet

@@ -7,43 +7,7 @@
   too but left the official site in the 2026-11 crawl, so it no longer shows.
 - Manekineko one-click round (2026-11-08): `node scripts/manekineko-pdfs.js` moves the PDFs the owner clicked from Downloads
   into `manual/` and writes the list of what is left (`manual/manekineko-download-list.html`). Tried on real downloads 2026-11-08: file names match.
-- Big Echo parser step 1 (2026-11-01, pushed): reads "週末（土・日・祝日）" / "【平日】" day labels and the time in a
-  30分 table's first row; reads the drink rule from the heading; skips conditional 30分 tables (限定, 学生パスポート);
-  reports rows it drops. On the saved pages: 11 more shops priced, wrong "30分" rows removed at 0613, 1168, 1213, 1361.
-  `data/shops.json` is not rebuilt: the saved pages are older than the data, so the next weekly crawl applies it.
-- Big Echo parser step 2 (2026-11-01): 30分 tables with the days in the heading and one column per drink plan.
-  On the saved pages: 7 more shops priced (0585, 0916, 0926, 1221, 1344, 1428, 1449), 0667 gains its 日・祝 night rows.
-- Big Echo member-only shops (2026-11-01): shops listing only 会員 prices keep them (52 on the saved pages; 一般 sees no
-  price there). One-drink rule now read in all its spellings (ワンドリンク, ワンオーダー, 1オーダー) with who the notes spare:
-  ~800 live rows were showing one-drink prices as drinks included, or the reverse.
-
-- Weekly crawl fix (2026-11-21): the 2026-11-09 and 2026-11-16 runs failed (Jankara answered 403 on its shop list, then
-  429 on 2 shop pages), so data stayed at 2026-11-02. Now refused pages are retried longer and a still-refused shop keeps
-  last run's record. Checked: tests (incl. one that failed with the logic broken on purpose) and the retry / give-up
-  timing against a local test server. Not verified: a real run on GitHub, and whether Jankara's refusals stop.
-- Shop search and zoom to shop (2026-11-22): a magnifier button in the header searches all 1,577 shops by name, chain or
-  address (width, kana type and spaces don't matter; kana doesn't find kanji: no readings in the data). Opening any shop
-  card (pin, search, comparison, plan) zooms the map to street level (17) with that shop's pin large on top; a shop
-  outside the searched area brings up このエリアで検索. Narrow phones lose the header logo to fit the button. Checked in
-  Chromium (iPhone 13, 3 languages, screenshots; zoom/area/redraw check failed with the zoom switched off). Not verified on
-  the real phone: keyboard over the search sheet, the zoom animation, touch feel. Map tiles don't load in the local
-  headless browser, so the street view around the pin was not seen.
-- Resizable sheets (2026-11-25): on phones every sheet but search has a grip; drag it (25–78% of the screen) or tap it
-  to step 35/55/78%. The size is a ceiling saved on the device, shared by all sheets; under half height the comparison's
-  controls scroll with the list. Checked in Chromium (iPhone 13): drag, clamp, tap steps, saved after reload, list scrolls,
-  pin stays above the sheet after a resize (check failed with dragging broken on purpose); screenshots in 3 languages.
-  Not verified on the real phone: touch drag feel, iOS pull-to-refresh near the grip, home-screen mode.
-
-- Weekly crawl diagnosis (2026-12-07): the 2026-11-30 and 2026-12-07 runs failed, so data is still from 2026-11-22
-  (and the monthly Manekineko / Karaoke-kan refresh of 12-07 did not happen). Causes: year-end changes on both sites.
-  - Jankara (12-07): 187 and 96 had a 夕方フリータイム row with an empty day cell (now 金日祝祝前, no Saturday); Super
-    Jankara 105 wrote "15時～22時【金土日祝祝前】15時～21時" as one slot. Fixed and tested (commit 4ec2814): blank rows are
-    skipped and logged, 金日祝祝前 leaves Saturday without a price (like 日祝), the 【…】 part becomes the slot note.
-  - Big Echo (11-30): shops with prices fell 390 → 261, which trips the drop guard. Three kinds of page: year-end tables
-    with date columns ("12/1~12/4・12/6~12/11", e.g. ?p=5087), normal tables with "11/27~1/4迄特別料金 詳細は店員に"
-    (?p=5211), and prices removed (?p=5175). Not fixed yet: needs the date-limited price feature.
-  - Jankara's second tab ("12/18〜1/3の料金") loads from /shop/{id}/?date=20261218&tab=2 (group) and
-    ?hk_tab=2&date=…&tab=1 (1名); at 187 it charges the weekend price every day.
+- Older finished work (2026-11-01 to 2026-12-07: Big Echo parser, crawl fixes, shop search, resizable sheets): [docs/progress-archive.md](docs/progress-archive.md).
 - Limited-time (year-end) prices (2026-12-07, owner OK'd the plan): rows carry `dates`; the app picks rows by the visit's
   day (slot start day), so いま, the plan and the comparison use the right table and normal prices return after the
   period. Jankara reads every date tab (2名以上 + 1名). Big Echo reads date-column tables (戸田公園五差路 layout), stores
@@ -94,11 +58,25 @@
   values saved by the old version read back; offline after one visit.
   **Not verified on the owner's phone** (planned after parts 3 and 6): iOS Safari, the iPhone's edge swipe, home-screen mode, touch feel.
   Not measured: screen readers. Typing on the emulator lost letters, but the same happened in the old version (the test tool).
+- **UI redesign part 2, Home (2026-12-24, branch `claude/redesign-2-home-ccc41c`, not pushed).** The owner accepted part 1 on 2026-12-24,
+  without a test on their iPhone. The app now opens on a board of tiles: cheapest now, map, free time, plan and the four chains, each opening
+  its own thing. New: first-start sheet, settings (language, theme colour), loading shapes, and a message with a button when the shops
+  don't load. The searched area is saved only when someone searches an area. The shop's × is on the plan sheet.
+  Fixed on the way: an error page from the server was used although a good copy was saved; letters still loading at the first visit were not kept for offline
+  use (already so in part 1); English "1 shops" / "1 ppl"; part 1 leftovers 1, 2, 3 (header and plan card) and `LANG_SHORT`.
+  Checked: 77 tests; `check-ui.js` 47 of 47, each caught its planted fault; lowest contrast 4.80; 152 pictures (3 languages, light, dark,
+  violet, 375 × 812 and 320 × 568); real map tiles; longest name, 20 people, location refused, no shop, empty area, no price now;
+  Android emulator (touch, dragging the map, Back, keyboard). Audit 1.3: the plan's shop name shows 6 letters at 320 px (was 3), two lines on
+  tall phones; 1.5: buttons 44 px at 320 px (was 40); 1.6: message and retry (was a blank page).
+  **Not verified on the owner's phone** (planned after parts 3 and 6): iOS Safari, safe areas, edge swipe, home-screen mode, touch feel, real GPS.
 
 ## Next
-- UI redesign leftovers after part 1 (numbers used in the report): 1 plan card hides a long shop name at 320 px, as before (part 2);
-  2 search and language buttons are 40 px wide at 320 px, as before (part 2); 3 outlines on the old header, map buttons, plan card and
-  the shop card's two icon buttons (parts 2–4); 4 `planSummary` in app.js and `LANG_SHORT` in i18n.js are unused, take out in parts 5 and 2;
+- UI redesign leftovers after part 2 (numbers used in the report): 1 filter and plan can't be opened from the map page, only from home (part 3);
+  2 with a shop chosen, its total is not on the map page, only a message with プランを開く right after choosing (part 3); 3 the searched
+  area is up to 68 px taller than before, so a shop or two more at the edge, and narrower on wide screens (part 6); 4 on phones up to 600 px
+  high, places 2 and 3 are hidden on the deep tile, as in the drawing; 5 if Google or cdnjs hang instead of failing, the page stays blank until
+  the browser gives up (part 6); 6 a whole but wrong data file would replace the saved copy, as before.
+- UI redesign leftovers after part 1 (numbers used in the report): 3 outlines on the shop card's two icon buttons (part 4); 4 `planSummary` in app.js is unused, take out in part 5;
   5 the phone's bar and icon screen are still red (part 6); 6 zoom button tooltips are English (part 3);
   7 the old colour names in style.css go one part at a time, none after part 6; 8 offline the pins don't merge into bubbles: that add-on is not saved, as before.
 - UI redesign (branch `ui-redesign`, local only, no app code changed): audit and function list in `docs/ui-functions.md`, three looks in
@@ -106,9 +84,8 @@
   phone. The owner picked look 2, the tile board (2026-12-23). Every screen in that look is in `docs/ui-board.html` (57 states,
   3 languages, light and dark, 5 theme colours); where each function lives: `docs/ui-functions.md` section 5; the plan: `docs/ui-plan.md`.
   The owner OK'd the plan (2026-12-23). The common rules and six briefs are in `docs/briefs/redesign-*.md`; every function F1–F73 has a
-  part (checked by script). The owner OK'd the briefs and the start of part 1 (2026-12-23). **Part 1 (Base) is built** (see Done); part 2 (Home) needs the owner's yes. Of the drawing, not checked: a real phone, iOS Safari, real map
+  part (checked by script). The owner OK'd the briefs and the start of part 1 (2026-12-23). **Parts 1 (Base) and 2 (Home) are built** (see Done); part 3 (Map and list) needs the owner's yes. Of the drawing, not checked: a real phone, iOS Safari, real map
   tiles, the phone's keyboard; F18, F71 and F73 can't be drawn and are tested in the app.
-  Bug found in today's app, not fixed (part 2): a first load without data or map library shows no message.
 - Year-end prices: pushed 2026-12-07 (69e6d1f); the live site serves the new code and data (checked: files, and a
   screenshot of the live 四条大宮 card on a fake 12/20). Test on the phone: 四条大宮駅前店 (Jankara) card, and the plan
   set to 12/20; 恵比寿南 (Big Echo) card. The 12-14 crawl failed (fixed, see Done); the all-chains run by hand on

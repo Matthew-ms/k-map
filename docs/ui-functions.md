@@ -6,13 +6,13 @@ Tick a line only after trying it in the finished app. "Text" quotes are the Japa
 ## 1. Functions
 
 ### Always on screen
-- [ ] F1 Search button (magnifier) opens / closes search
-- [ ] F2 Filter button: 絞り込み, or 絞り込み（n） filled when filters are on; opens / closes filters
+- [x] F1 Search button (magnifier) opens / closes search
+- [x] F2 Filter button: 絞り込み, or 絞り込み（n） filled when filters are on; opens / closes filters
 - [x] F3 Who button: "1名・学生会員"; opens / closes who is going
 - [x] F4 Language button (globe); its label names the current language
-- [ ] F5 Plan card, no shop: "プラン · 店舗未選択" + "今日 20:30〜 2時間"; tap opens / closes the plan (Enter and Space too)
-- [ ] F6 Plan card, shop chosen: badge, name, time, total "約3,080円" or 料金を確認; × clears the shop
-- [ ] F7 Compare button names the count ("24店の料金を比較"); disabled at 0 shops; opens / closes the comparison
+- [x] F5 Plan card, no shop: "プラン · 店舗未選択" + "今日 20:30〜 2時間"; tap opens / closes the plan (Enter and Space too)
+- [x] F6 Plan card, shop chosen: badge, name, time, total "約3,080円" or 料金を確認; × clears the shop
+- [x] F7 Compare button names the count ("24店の料金を比較"); disabled at 0 shops; opens / closes the comparison
 
 ### Map
 - [ ] F8 OpenStreetMap tiles with the © credit (required by its licence)
@@ -24,7 +24,7 @@ Tick a line only after trying it in the finished app. "Text" quotes are the Japa
 - [ ] F14 このエリアで検索 appears after a zoom or a move over 10% of the screen, or for a shop outside the area; searches the visible area
 - [ ] F15 My location: blue dot, zoom to it, walking times everywhere (straight line × 1.25, 80 m a minute; over 4.8 km in km)
 - [ ] F16 Tapping the empty map or Escape closes the sheet and popovers
-- [ ] F17 Opens where the last search was; the first time at Namba / Shinsaibashi
+- [x] F17 Opens where the last search was; the first time at Namba / Shinsaibashi
 - [ ] F18 Plain pins when the clustering add-on does not load
 
 ### Who is going
@@ -104,10 +104,10 @@ Tick a line only after trying it in the finished app. "Text" quotes are the Japa
 
 | # | State | What it shows today |
 |---|---|---|
-| E1 | First start | Namba, 1名・学生会員, plan at the next half hour, no shop. No introduction |
+| E1 | First start | Namba, 1名・学生会員, plan at the next half hour, no shop. No introduction. Since part 2: a sheet asks language, people and type once |
 | E2 | No account | The app has no sign-in, so there is no signed-out state |
-| E3 | No shop in the area or filters | Compare button "0店…" disabled; 条件に合う店舗がありません。 |
-| E4 | No price for this kind now / at the plan's time | いま使えるこのプランの料金がありません。 / この時間に使えるこのプランの料金がありません。 |
+| E3 | No shop in the area or filters | Compare button "0店…" disabled; 条件に合う店舗がありません。 Since part 2 the tiles say so; an empty area says この範囲に店舗がありません and what to do |
+| E4 | No price for this kind now / at the plan's time | いま使えるこのプランの料金がありません。 / この時間に使えるこのプランの料金がありません。 Tiles: –, 受付できるものなし |
 | E5 | Search: nothing typed / nothing found | 全国1,582店舗から探せます / 見つかりませんでした。漢字の地名や住所の一部（例：梅田、中央区）でも探せます |
 | E6 | Shop without prices | 料金表は公式サイトで画像・PDF… / アプリで読み取れない… |
 | E7 | Special-price period | …は特別料金です。料金は店頭でご確認ください。 |
@@ -118,13 +118,13 @@ Tick a line only after trying it in the finished app. "Text" quotes are the Japa
 | E12 | Plan: no free time / past last entry / no shop yet | この開始時刻から使えるフリータイムがありません（最終受付を過ぎています）。 / この開始時刻に使えるフリータイムの掲載がありません。 / 店舗を選ぶと、使えるフリータイムが表示されます。 |
 | E13 | Location not supported / refused | この端末では位置情報を使えません / 位置情報を取得できませんでした。… |
 | E14 | Prices typed in over 90 days ago | 確認から…日経っています。… |
-| E15 | Data or map library does not load, nothing saved yet | **Nothing at all**: empty buttons or a blank page (see audit 1.6) |
+| E15 | Data or map library does not load, nothing saved yet | **Nothing at all**: empty buttons or a blank page (see audit 1.6). Since part 2: データを読み込めませんでした with もう一度読み込む; without the map library everything else works |
 
 ## 3. Stored on the phone (keep the keys and shapes)
 
 `kmap.lang` · `kmap.identity` {count, customer} (reads the older `party` too) · `kmap.plan` {date, start, mode, blocks,
 freeKey, shopId} · `kmap.view` {center, zoom} · `kmap.sheet` (share of the screen height) ·
-`kmap.theme` (new in part 1: teal / violet / pink / gray, plain text; anything else is blue)
+`kmap.theme` (new in part 1: teal / violet / pink / gray, plain text; anything else is blue) · `kmap.seen` (new in part 2: `true` once the first-start sheet was closed)
 
 ## 4. Audit, measured
 

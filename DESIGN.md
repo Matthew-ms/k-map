@@ -68,7 +68,7 @@ for a real warning.
   default freezes today's answer; a worked-out one lets a better default reach
   everything nobody chose.
 
-## The new look: tile board (picked 2026-12-23; part 1 of 6 built 2026-12-24)
+## The new look: tile board (picked 2026-12-23; parts 1 and 2 of 6 built 2026-12-24)
 
 Until its part of `docs/ui-plan.md` is built, a screen follows the rules above; after that, this section wins. Drawing:
 `docs/ui-board.html`. Style list: C:\Users\matth\claude-workflow\ui\STYLE.md (whole-app style S2).
@@ -94,6 +94,9 @@ Until its part of `docs/ui-plan.md` is built, a screen follows the rules above; 
   and the iPhone's edge swipe do the same. × on a panel closes everything. A reload starts at home.
 - **Exceptions to STYLE.md:** S2 has no way between subjects except through home; here the list has its own plan and filter
   buttons, because people compare and plan back and forth.
+- **Home fits one screen** down to 320 × 568, in every language. When it gets low, places 2 and 3 on the deep tile go first; a long shop name takes
+  two lines only from 721 px of height. Tiles change their contents, never themselves, so a finger on one survives the minute clock.
+- **Nothing to show is always said** on the tile itself (–, 受付できるものなし, この範囲に店舗がありません), with what to do when there is something to do.
 - **Finds used:** none.
 
 ## Before calling a screen done
