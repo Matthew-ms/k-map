@@ -189,7 +189,7 @@ check('Back: ←, Escape and Back are the same one step, and the list is where i
     await waitTrail(page, '');
     assert.equal(await panelOpen(page), false);
   }
-  await openList(page); // a panel is where it was, too
+  await openList(page); // a shop is where it was, too
   await page.locator('#list .row').nth(12).click(); await waitTrail(page, 'map > card');
   await page.click('[data-choose]');
   await page.evaluate(() => { document.querySelector('#shop-body').scrollTop = 120; });
@@ -197,6 +197,12 @@ check('Back: ←, Escape and Back are the same one step, and the list is where i
   await page.goBack(); await waitTrail(page, 'map > card');
   assert.equal(await page.evaluate(() => document.querySelector('#shop-body').scrollTop), 120);
   await page.goBack(); await waitTrail(page, 'map'); await page.goBack(); await waitTrail(page, '');
+  await page.click('#search-btn'); await page.fill('.search-input', '店'); // a panel is where it was, too
+  await page.evaluate(() => { document.querySelector('#panel-body').scrollTop = 300; });
+  await page.locator('.search-results .row').nth(8).click(); await waitTrail(page, 'search > card');
+  await page.click('#shop-back'); await waitTrail(page, 'search');
+  assert.equal(await page.evaluate(() => document.querySelector('#panel-body').scrollTop), 300);
+  await page.goBack(); await waitTrail(page, '');
   await page.keyboard.press('Escape'); // nothing open: stays in the app
   assert.equal(await text(page, WHO_NOW), '1名・学生会員');
   await page.goBack(); // at home Back leaves the app
@@ -719,6 +725,7 @@ check('F13 a shop from the list: street level, its pin large and in sight; Back 
   const page = await o();
   await openMap(page);
   await page.click('#list-grip'); await page.waitForTimeout(450);
+  await page.click('#zoom-in'); await settle(page); // not where the last search left it
   await page.evaluate(() => { document.querySelector('#list-body').scrollTop = 500; });
   const state = async () => [await mapAt(page), await size(page), await page.evaluate(() => document.querySelector('#list-body').scrollTop)], before = await state();
   await page.locator('#list .row').nth(9).click(); await waitTrail(page, 'map > card'); await settle(page);
@@ -783,7 +790,7 @@ check('F15 E13 my location: dot, closer, walking times in the list, nearer first
   assert.match(await text(old, '#toast'), /この端末では位置情報を使えません/);
 });
 
-check('F16 the empty map tapped: the list goes short; Escape: one step back', ['app.js', "if (!view) sizeList(SHORT);", "if (!view) null;"], async o => {
+check('F16 the empty map tapped: the list goes short; Escape: one step back', ['app.js', "else if (!shopView) sizeList(SHORT);", "else if (!shopView) null;"], async o => {
   const page = await o();
   await openMap(page);
   await page.click('#list-grip'); await page.waitForTimeout(450);
@@ -1017,6 +1024,8 @@ const ROW = (slot, day, yen, more) => ({ party: 'group', period: '夜', name: '3
 
 check('F14 F13 このエリアで検索 in the strip: searches there, and the map opens with the short list', ['app.js', 'if (shopView) openList({}, SHORT);', ''], async o => {
   const page = await shopAt(o, 'manekineko-mukogawa-store');
+  await page.evaluate(() => { document.querySelector('#shop-body').scrollTop = 60; });
+  const place = await page.evaluate(() => document.querySelector('#shop-body').scrollTop);
   await page.click('#area-btn'); await waitTrail(page, 'search > card > map');
   assert.equal(await page.getAttribute('#map-page', 'data-size'), '0');
   await page.click('#list .fold summary');
@@ -1027,6 +1036,7 @@ check('F14 F13 このエリアで検索 in the strip: searches there, and the ma
   assert.equal(await page.evaluate(() => document.querySelector('#map').parentElement.id), 'strip');
   assert.equal(await page.locator('#area-btn').isVisible(), false, 'the shop is inside the area now');
   assert.equal(await text(page, '#shop-name'), '武庫川店');
+  assert.equal(await page.evaluate(() => document.querySelector('#shop-body').scrollTop), place);
 });
 
 check('F41 the arrow leads back to where it was opened, and says where: list, search with its words, plan', ['app.js', "from: trail[shopAt - 1]?.type", 'from: null'], async o => {

@@ -90,6 +90,13 @@ await Promise.all(langs.map(async lang => { // side by side
     await page.locator('.search-results .row').first().click();
     await page.waitForTimeout(500);
   });
+  await shot('card-end', async () => { // the foot of the same shop: table, notes, source
+    await page.click('#search-btn');
+    await page.fill('.search-input', shop.name);
+    await page.locator('.search-results .row').first().click();
+    if (await page.isVisible('#shop-body .fold')) await page.click('#shop-body .fold summary');
+    await page.evaluate(() => document.querySelector('#shop-body').scrollTo(0, 9999));
+  });
   // The home screen with a shop chosen, as a new visit draws it.
   await shot('home-shop', async () => {
     await page.evaluate(id => localStorage.setItem('kmap.plan', JSON.stringify({ shopId: id })), shop.id);
@@ -112,6 +119,12 @@ await Promise.all(langs.map(async lang => { // side by side
       await page.waitForTimeout(700);
     }
     await pin.first().dispatchEvent('click', {}, { timeout: 5000 }); // a real tap could land on a neighbouring pin
+  });
+  await shot('card-chosen', async () => { // chosen already (home-shop); a first tap clears it, a second one says so
+    await openMap();
+    await page.click('#list .row');
+    await page.click('[data-choose]');
+    if (!await page.isVisible('#toast button')) await page.click('[data-choose]');
   });
   if (!theme && !customer) await shot('first-start', async () => { // nothing saved; the language is the browser's (Japanese here)
     await page.evaluate(() => { localStorage.clear(); sessionStorage.first = 1; });
