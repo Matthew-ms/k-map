@@ -47,6 +47,7 @@
   longest name, 20 people, long hours, text instead of prices, third day column, no prices; values saved by the old version; Android emulator (touch, dragging the strip,
   scrolling, price types, choosing, Back, edge swipe, keyboard, a shop outside the area). Found on the way: part of the hours row did not take taps (36 of 44 px).
   **Not verified on the owner's phone:** iOS Safari, safe areas, edge swipe, that iPhones don't turn numbers into phone links, touch feel. Not measured: screen readers.
+  The owner accepted part 4 on 2026-12-24 without a phone test.
 
 ## Next
 - UI redesign leftovers after part 4 (numbers used in the report): 1 between midnight and 5:00 on the first or last day of a special period, the tiles use last night's prices (right) but
