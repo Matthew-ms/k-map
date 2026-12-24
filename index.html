@@ -49,8 +49,9 @@
   <script>if ('serviceWorker' in navigator) { // installable + works offline
     navigator.serviceWorker.register('sw.js');
     // The letters arrive before the worker is in charge (first visit, or a new version): ask for them again through it, so it saves them.
-    navigator.serviceWorker.addEventListener('controllerchange', () => performance.getEntriesByType('resource')
-      .filter(r => /\/\/fonts\./.test(r.name)).forEach(r => fetch(r.name).catch(() => {})));
+    // First wait for the ones still on their way: they are not in the list yet, and the worker never sees them.
+    navigator.serviceWorker.addEventListener('controllerchange', () => document.fonts.ready.then(() => performance.getEntriesByType('resource')
+      .filter(r => /\/\/fonts\./.test(r.name)).forEach(r => fetch(r.name).catch(() => {}))));
   }</script>
 </body>
 </html>

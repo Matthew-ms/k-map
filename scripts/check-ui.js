@@ -18,9 +18,10 @@ const check = (name, fault, run) => checks.push({ name, fault, run });
 
 // Files from other sites are fetched once and handed to every page; map pictures are blank.
 const outside = new Map();
+const patient = (url, o, tries = 3) => fetch(url, o).catch(e => { if (tries > 1) return patient(url, o, tries - 1); throw e; }); // one lost connection must not end the run
 const fetchOnce = req => {
   const url = req.url();
-  if (!outside.has(url)) outside.set(url, fetch(url, { headers: { 'User-Agent': req.headers()['user-agent'] } }).then(async r => ({ status: r.status,
+  if (!outside.has(url)) outside.set(url, patient(url, { headers: { 'User-Agent': req.headers()['user-agent'] } }).then(async r => ({ status: r.status,
     headers: { 'content-type': r.headers.get('content-type') ?? '', 'access-control-allow-origin': '*' }, body: Buffer.from(await r.arrayBuffer()) })));
   return outside.get(url);
 };
@@ -32,7 +33,7 @@ const SEEN = { 'kmap.seen': 'true' };
 async function open(url, { saved = SEEN, answer, ready = true, size = [375, 812], at = '2026-12-23T18:50:00+09:00', real = false, context = {} } = {}) {
   const ctx = await browser.newContext({ ...devices['iPhone 13'], viewport: { width: size[0], height: size[1] }, deviceScaleFactor: 1, locale: 'ja-JP',
     timezoneId: 'Asia/Tokyo', geolocation: NAMBA, permissions: ['geolocation'], serviceWorkers: real ? 'allow' : 'block', ...context });
-  ctx.setDefaultTimeout(5000);
+  ctx.setDefaultTimeout(real ? 20_000 : 5000); // the real network can be slow
   if (!real) await ctx.route(u => !u.href.startsWith(url), async r => (/tile\.openstreetmap/.test(r.request().url())
     ? r.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: '<svg xmlns="http://www.w3.org/2000/svg"/>' })
     : r.fulfill(await fetchOnce(r.request()))));
@@ -313,10 +314,11 @@ check('Pieces: page, message with a button, sliding marker, fading edge', ['ui.j
 });
 
 check('Offline: after one visit the app, its icons and its letters are there without a network', ['index.html', '/\\/\\/fonts\\./', '/nothing/'], async o => {
-  const page = await o({ real: true });
+  // Letters still on their way when the worker takes over were saved by nobody: slow them down so that always happens.
+  const page = await o({ real: true, answer: async r => { if (r.url().includes('.woff2') && !r.serviceWorker()) await new Promise(ok => setTimeout(ok, 1500)); } });
   const savedFonts = () => page.evaluate(async () => { const n = []; for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) if (r.url.includes('//fonts.')) n.push(r.url); return n; });
   await page.waitForFunction(() => document.fonts.status === 'loaded' && performance.getEntriesByType('resource').filter(r => r.name.includes('.woff2')).length > 5, null, { timeout: 20000 }); // the real network
-  const used = await page.evaluate(() => performance.getEntriesByType('resource').filter(r => r.name.includes('//fonts.')).length);
+  const used = await page.evaluate(() => new Set(performance.getEntriesByType('resource').map(r => r.name).filter(n => n.includes('//fonts.'))).size);
   for (let i = 0; i < 60 && (await savedFonts()).length < used; i++) await new Promise(r => setTimeout(r, 100));
   await page.context().setOffline(true);
   await page.reload();
@@ -365,7 +367,7 @@ check('F7 each tile opens its own thing, and Back returns to it', ['app.js', "op
   assert.match(await list(), /^いま 18:50/, 'a tile always starts at now');
 });
 
-check('F1 F2 search and filter: open and close, the count on the button', ['app.js', "(active ? `<span class=\"count\">", "(false ? `<span class=\"count\">"], async o => {
+check('F1 F2 search and filter: open and close, the count on the button', ['app.js', "active ? `<span class=\"count\">", "false ? `<span class=\"count\">"], async o => {
   const page = await o();
   for (const [b, type] of [['#search-btn', 'search'], ['#filter-btn', 'filters']]) {
     await page.click(b); await waitTrail(page, type);
