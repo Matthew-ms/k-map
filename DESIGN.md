@@ -68,7 +68,7 @@ for a real warning.
   default freezes today's answer; a worked-out one lets a better default reach
   everything nobody chose.
 
-## The new look: tile board (picked 2026-12-23; parts 1 to 4 of 6 built 2026-12-24)
+## The new look: tile board (picked 2026-12-23; parts 1 to 5 of 6 built 2026-12-24)
 
 Until its part of `docs/ui-plan.md` is built, a screen follows the rules above; after that, this section wins. Drawing:
 `docs/ui-board.html`. Style list: C:\Users\matth\claude-workflow\ui\STYLE.md (whole-app style S2).
@@ -85,6 +85,9 @@ Until its part of `docs/ui-plan.md` is built, a screen follows the rules above; 
 - **The map's pictures** are softened (less colour; turned dark in dark mode) so pins and prices stand out: `--tiles`, the owner's choice (2026-12-24).
 - **Shop page:** the map strip with ← and the two links, then name, warning line, price right now (deep tile) beside the free time that can still be entered,
   then people, price types and the table. The first screen answers "how much is it now". No outlines; the links are icon buttons on the map.
+- **Plan page:** the total first and large on the deep tile, under it what stands in the way (amber) and a cheaper free time with a one-tap switch, then the
+  choices. The total must stay on screen at 320 × 568, because every choice below changes it. How it was worked out is folded; the row names its marks.
+- **The app never changes a saved plan by itself:** a start that has passed is said in amber, because a total that moves alone can't be trusted.
 - **No tiles when nothing is listed today:** two empty tiles above "今日の料金は掲載されていません" would say the same thing twice.
 - **Tapping the empty map in the strip does nothing,** because a finger that means to move the map would close the shop.
 - **Safe areas:** anything measured from the bottom adds the phone's bar once and never grows past the chain chips.

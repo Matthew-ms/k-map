@@ -790,7 +790,7 @@ check('F15 E13 my location: dot, closer, walking times in the list, nearer first
   assert.match(await text(old, '#toast'), /この端末では位置情報を使えません/);
 });
 
-check('F16 the empty map tapped: the list goes short; Escape: one step back', ['app.js', "else if (!shopView) sizeList(SHORT);", "else if (!shopView) null;"], async o => {
+check('F16 the empty map tapped: the list goes short; Escape: one step back', ['app.js', "else if (!shopView && !planOnTop()) sizeList(SHORT);", "else if (!shopView && !planOnTop()) null;"], async o => {
   const page = await o();
   await openMap(page);
   await page.click('#list-grip'); await page.waitForTimeout(450);

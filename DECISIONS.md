@@ -69,3 +69,8 @@ One line per decision and why.
 - 2026-12-24 UI redesign part 4: the free time tile shows the cheapest one that can still be entered, the same rule as the list, so the two never disagree.
 - 2026-12-24 UI redesign part 4: an open shop page follows the minute clock, so “now” stays now; scroll place and open folds are kept.
 - 2026-12-24 UI redesign part 4: このエリアで検索 on a shop page searches there and opens the map with the short list; before, the result stayed hidden behind the card.
+- 2026-12-24 UI redesign part 5: the plan page lies over the page it was opened from, and a shop opened from it lies over the plan, so ← always goes one step back.
+- 2026-12-24 UI redesign part 5: a start more than 30 minutes ago is said in amber, and the saved plan stays as it is: moving it by itself would change the total without a word. 今に戻す is one tap away.
+- 2026-12-24 UI redesign part 5: the calculation is folded, and its row names the marks inside (＊ † +1D), so folding never hides that a price is an inference.
+- 2026-12-24 UI redesign part 5: the date and time pickers are never redrawn: the minute clock would shut one that is open. An empty value or a day before today is ignored.
+- 2026-12-24 UI redesign part 5: a free time the shop marks 未実施 says "none listed", not "past last entry": the old words were wrong.

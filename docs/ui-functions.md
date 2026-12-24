@@ -79,16 +79,16 @@ Tick a line only after trying it in the finished app. "Text" quotes are the Japa
 - [x] F57 公式サイトで料金を見る for shops without prices (when there is a separate price page)
 
 ### Plan
-- [ ] F58 Shop name (opens its card), walking time, period line for the planned day
-- [ ] F59 Total first and large ("約3,080円"), "1人 … × n名", type
-- [ ] F60 Cheaper free-time hint with 切り替える
-- [ ] F61 時間で指定 / フリータイム
-- [ ] F62 Date (from today) and start time: chips over the phone's own pickers; 今に戻す
-- [ ] F63 Length in 30-minute steps, 30分 to 12時間
-- [ ] F64 Free-time choices: name, window, last entry, 受付終了 (disabled), slot note, price per person
-- [ ] F65 People and price type (same as F19, F20)
-- [ ] F66 How it was calculated: one line per slot (price × blocks), marks, "目安です…", price date
-- [ ] F67 "このプランの時間で比較（20:30）" opens the comparison at the plan's time
+- [x] F58 Shop name (opens its card), walking time, period line for the planned day
+- [x] F59 Total first and large ("約3,080円"), "1人 … × n名", type
+- [x] F60 Cheaper free-time hint with 切り替える
+- [x] F61 時間で指定 / フリータイム
+- [x] F62 Date (from today) and start time: chips over the phone's own pickers; 今に戻す
+- [x] F63 Length in 30-minute steps, 30分 to 12時間
+- [x] F64 Free-time choices: name, window, last entry, 受付終了 (disabled), slot note, price per person
+- [x] F65 People and price type (same as F19, F20)
+- [x] F66 How it was calculated: one line per slot (price × blocks), marks, "目安です…", price date
+- [x] F67 "このプランの時間で比較（20:30）" opens the comparison at the plan's time
 
 ### Marks (everywhere a price shows)
 - [x] F68 ＊ 2+ price shown for 1 person · † closest customer type · +1D one drink on top; each explained in words
@@ -112,10 +112,10 @@ Tick a line only after trying it in the finished app. "Text" quotes are the Japa
 | E6 | Shop without prices | 料金表は公式サイトで画像・PDF… / アプリで読み取れない… Since part 4 without price tiles or a table |
 | E7 | Special-price period | …は特別料金です。料金は店頭でご確認ください。 |
 | E8 | No 30-min price now / none today | いまの時間帯の30分料金は掲載されていません / 今日の料金は掲載されていません。 Free time tile: 受付できるものなし. Since part 4, with nothing listed today the second sentence stands alone, without tiles |
-| E9 | Plan without a shop | 店舗が未選択です。地図のピンから店舗を開き「この店にする」を押してください。 |
+| E9 | Plan without a shop | 店舗が未選択です。地図のピンから店舗を開き「この店にする」を押してください。 Since part 5 the visit, 店を選ぶと合計が出ます and the button 「20:30に安い店を選ぶ」 |
 | E10 | Plan: shop without prices | この店舗の料金はアプリに掲載していません… + official link |
 | E11 | Plan: part of the time has no price | 計算できません + 掲載分のみ：1人 … |
-| E12 | Plan: no free time / past last entry / no shop yet | この開始時刻から使えるフリータイムがありません（最終受付を過ぎています）。 / この開始時刻に使えるフリータイムの掲載がありません。 / 店舗を選ぶと、使えるフリータイムが表示されます。 |
+| E12 | Plan: no free time / past last entry / no shop yet | この開始時刻から使えるフリータイムがありません（最終受付を過ぎています）。 / この開始時刻に使えるフリータイムの掲載がありません。 / 店舗を選ぶと、使えるフリータイムが表示されます。 Since part 5 each is said once, and a free time the sheet marks 未実施 (not offered) is no longer called "past last entry" |
 | E13 | Location not supported / refused | この端末では位置情報を使えません / 位置情報を取得できませんでした。… |
 | E14 | Prices typed in over 90 days ago | 確認から…日経っています。… |
 | E15 | Data or map library does not load, nothing saved yet | **Nothing at all**: empty buttons or a blank page (see audit 1.6). Since part 2: データを読み込めませんでした with もう一度読み込む; without the map library everything else works |
@@ -189,6 +189,16 @@ freeKey, shopId} · `kmap.view` {center, zoom} · `kmap.sheet` (share of the scr
 - **Prices before and after:** 1,582 shops at 5 times, 3 languages, 1 and 2 people, 5 types, every tap: 143,860 states of the card. No price, time
   window or name differs. Two explained differences: 35,960 states have no tiles because nothing is listed that day (the line says so);
   836 explain a mark that a tile's price carries.
+
+**After part 5 (2026-12-24): the plan page**
+- 4.1: without a shop the page names the visit and its button leads to the list at that time.
+- 4.2: the total ends at 161 px (375 × 812) and 149 px (320 × 568), always on screen. The page is 687 px in 684 with a total, 768 in 684 with
+  free times (was 701 in 597); at 320 × 568 678 px in 440. 4.3: it always opens at the top.
+- The shop's name took taps on 37 of its 44 px (the large total's box lay over it): fixed, checked at its lower edge.
+- **Totals before and after:** 100,192 states of the plan (42 frozen shops and none, 3 languages, 4 days; all 1,582 shops, 2 days; 4 start times, lengths
+  and free time, 1 and 3 people). No total, price each, choice, window or line of the calculation differs. Explained differences, in words only:
+  the line 開始時刻を過ぎています (6,192), a warning said twice before (7,268), the new wording of the cheaper free time with the same price (7,448),
+  no shop (1,184), and 226 states that said "past last entry" about a free time the shop does not offer that day (未実施).
 
 ## 5. Where each function lives in the new look (2026-12-23)
 
