@@ -45,7 +45,7 @@ await Promise.all(langs.map(async lang => { // side by side
   if (customer) await ctx.addInitScript(c => localStorage.setItem('kmap.identity', JSON.stringify({ count: 1, customer: c })), customer);
   ctx.setDefaultTimeout(8000);
   const page = await ctx.newPage();
-  if (time) await page.clock.setFixedTime(new Date(time));
+  if (time) await page.clock.install({ time: new Date(time) }); // it runs on: with a stopped clock the map's own movements never end
   if (leaflet) {
     await page.route('**/leaflet.min.js', r => r.fulfill({ path: join(leaflet, 'leaflet.js') }));
     await page.route('**/leaflet.min.css', r => r.fulfill({ path: join(leaflet, 'leaflet.css') }));
@@ -63,7 +63,7 @@ await Promise.all(langs.map(async lang => { // side by side
     try {
       await home();
       if (action) await action();
-      await page.waitForTimeout(400);
+      await page.waitForTimeout(900);
       const file = join(out, `${lang}-${name}.png`);
       await page.screenshot({ path: file });
       console.log(file);
@@ -71,15 +71,13 @@ await Promise.all(langs.map(async lang => { // side by side
   };
   await page.goto(url, { waitUntil: 'networkidle' });
   await shot('home');
-  await shot('map', () => page.click('#t-map-btn'));
+  const openMap = async () => { if (await page.isVisible('#t-map-btn')) await page.click('#t-map-btn'); }; // a wide screen shows the map beside the board
+  await shot('map', openMap);
   await shot('list-chain', () => page.click('[data-chain="jankara"]'));
-  // The sheet dragged small: the map shows above, the controls scroll away with the list. Then back to full.
-  const dragGrip = async dy => {
-    const g = await page.locator('#grip').boundingBox(), x = g.x + g.width / 2, y = g.y + g.height / 2;
-    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y + dy, { steps: 8 }); await page.mouse.up();
-  };
-  await shot('list-small', async () => { await page.click('#t-free'); await dragGrip(400); });
-  await shot('list', async () => { await page.click('#t-free'); await dragGrip(-1000); }); // the size is saved: leave it full for the other screens
+  await shot('list-half', async () => { await openMap(); if (await page.isVisible('#list-grip')) await page.click('#list-grip'); });
+  await shot('list', () => page.click('#t-free'));
+  await shot('list-30', async () => { await page.click('#t-free'); await page.click('[data-mode="30min"]'); });
+  await shot('marks', async () => { await page.click('#t-free'); await page.click('#list-info'); });
   await shot('plan', () => page.click('#t-plan'));
   await shot('filter', () => page.click('#filter-btn'));
   await shot('who', () => page.click('#t-now'));
@@ -102,14 +100,14 @@ await Promise.all(langs.map(async lang => { // side by side
   await shot('card', async () => {
     await page.evaluate(([lat, lng]) => localStorage.setItem('kmap.view', JSON.stringify({ center: { lat, lng }, zoom: 18 })), [shop.lat, shop.lng]);
     await page.reload({ waitUntil: 'networkidle' });
-    await page.click('#t-map-btn');
+    await openMap();
     await page.waitForTimeout(500);
     const pin = page.locator(`.leaflet-marker-icon[title="${shop.name}"]`);
     for (let i = 0; i < 3 && !(await pin.count()); i++) {
       await page.evaluate(() => {
         const m = document.querySelector('#map').getBoundingClientRect(), cx = m.x + m.width / 2, cy = m.y + m.height / 2;
         const d = el => { const b = el.getBoundingClientRect(); return Math.hypot(b.x + b.width / 2 - cx, b.y + b.height / 2 - cy); };
-        [...document.querySelectorAll('.cluster')].map(c => c.closest('.leaflet-marker-icon')).sort((a, b) => d(a) - d(b))[0]?.click();
+        [...document.querySelectorAll('.pin.group')].map(c => c.closest('.leaflet-marker-icon')).sort((a, b) => d(a) - d(b))[0]?.click();
       });
       await page.waitForTimeout(700);
     }

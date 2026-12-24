@@ -15,23 +15,21 @@ test('storage: nothing saved gives the defaults, and reading saves nothing', t =
   at(t, '2026-12-23T20:10:00+09:00'); fresh();
   assert.deepEqual(store.loadMe(TYPES), { count: 1, customer: 'student_member' });
   assert.deepEqual(store.loadPlan(), { date: '2026-12-23', start: '20:30', mode: 'time', blocks: 4, freeKey: null, shopId: null });
-  assert.deepEqual([store.loadLang(), store.loadView(), store.loadSheet()], [null, null, null]);
+  assert.deepEqual([store.loadLang(), store.loadView()], [null, null]);
   assert.deepEqual(data, {});
 });
 
-test('storage: the five names and their exact text', () => {
+test('storage: the names and their exact text', () => {
   fresh();
   store.saveLang('zh-Hant');
   store.saveMe({ count: 3, customer: 'general' });
   store.savePlan({ date: '2026-12-26', start: '20:30', mode: 'free', blocks: 6, freeKey: 'k', shopId: 'jankara-187' });
   store.saveView({ center: { lat: 34.6695, lng: 135.5015 }, zoom: 15 });
-  store.saveSheet(0.55);
   assert.deepEqual(data, {
     'kmap.lang': 'zh-Hant', // plain text, not JSON
     'kmap.identity': '{"count":3,"customer":"general"}',
     'kmap.plan': '{"date":"2026-12-26","start":"20:30","mode":"free","blocks":6,"freeKey":"k","shopId":"jankara-187"}',
     'kmap.view': '{"center":{"lat":34.6695,"lng":135.5015},"zoom":15}',
-    'kmap.sheet': '0.55',
   });
 });
 
@@ -44,7 +42,7 @@ test('storage: values saved by the live version come back', t => {
   assert.deepEqual(store.loadMe(TYPES), { count: 3, customer: 'general' });
   assert.deepEqual(store.loadPlan(), plan);
   assert.deepEqual(store.loadView(), { center: { lat: 35, lng: 139 }, zoom: 16 });
-  assert.equal(store.loadSheet(), 0.35);
+  assert.equal(data['kmap.sheet'], '0.35'); // the old app's list size: not read any more, and left alone
 });
 
 test('storage: the older party form is still read, an unknown price type is not', () => {
@@ -72,7 +70,7 @@ test('storage: storage that throws, or holds rubbish, gives the defaults', () =>
   assert.deepEqual(store.loadMe(TYPES), { count: 1, customer: 'student_member' });
   assert.equal(store.loadPlan().blocks, 4);
   assert.equal(store.loadLang(), null);
-  for (const save of [store.saveLang, store.saveMe, store.savePlan, store.saveView, store.saveSheet]) save('x'); // must not throw
+  for (const save of [store.saveLang, store.saveMe, store.savePlan, store.saveView]) save('x'); // must not throw
 });
 
 test('storage: the first start is when none of the seven names is there; storage that throws is not one', () => {

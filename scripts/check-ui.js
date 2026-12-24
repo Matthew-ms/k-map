@@ -97,12 +97,12 @@ check('F4 F22 language: three, saved, redraws what is open, shop names stay', ['
     await page.locator('#settings-btn').dispatchEvent('click'); // the list covers it
     assert.deepEqual(await page.locator(`${LANG} [data-lang]`).allInnerTexts(), ['日本語', 'English', '繁體中文']);
     await page.click(`${LANG} [data-lang="${k}"]`);
-    assert.equal(await text(page, '#panel h2'), title);
+    assert.equal(await text(page, '#map-title'), title);
     assert.deepEqual(await page.locator('.row b').allInnerTexts(), names);
     assert.equal(await page.evaluate(() => document.documentElement.lang), k);
     assert.equal(await text(page, `${LANG} [data-lang][aria-pressed=true]`), own);
     await page.keyboard.press('Escape');
-    await waitTrail(page, 'compare');
+    await waitTrail(page, 'map');
   }
   assert.equal(await saved(page, 'lang'), 'zh-Hant');
   await page.reload();
@@ -113,7 +113,7 @@ check('F4 F22 language: three, saved, redraws what is open, shop names stay', ['
 check('F68 marks: ＊ † +1D beside the price, each explained', ['app.js', "m.drink && t('+1D", "false && t('+1D"], async o => {
   const page = await o();
   await openList(page);
-  const prices = (await page.locator('.rr-price').allInnerTexts()).join(' '), notes = await text(page, '#panel ul.notes');
+  const prices = (await page.locator('.rr-price').allInnerTexts()).join(' '), open = page.click('#list-info'), notes = (await open, await text(page, `${LAYER} ul.notes`));
   for (const [mark, words] of [['＊', '＊1名料金の記載なし'], ['†', '†学生会員の料金がない店舗は'], ['+1D', '+1D：ドリンク1杯の注文']]) {
     assert.ok(prices.includes(mark), `${mark} beside a price`);
     assert.ok(notes.includes(words), `${mark} explained`);
@@ -123,7 +123,7 @@ check('F68 marks: ＊ † +1D beside the price, each explained', ['app.js', "m.d
 check('F71 prices follow the clock without a tap', ['app.js', 'setInterval(refresh, 60_000)', ''], async o => {
   const page = await o();
   await openList(page);
-  const list = () => page.locator('#panel').innerText(), before = await list();
+  const list = () => page.locator('#list').innerText(), before = await list();
   assert.match(before, /昼/);
   await page.clock.fastForward('12:00'); // 19:02: evening prices
   await page.waitForFunction(() => /19:0\d/.test(document.querySelector('[data-at=now]').textContent));
@@ -166,29 +166,37 @@ check('Saved: values of the live version come back, and stay as they are', ['sto
   assert.equal(await page.evaluate(() => localStorage.length), 5, 'nothing added');
 });
 
-// What is open, as the browser's history remembers it: "compare > card".
+// What is open, as the browser's history remembers it: "map > card".
 const trail = page => page.evaluate(() => (history.state?.trail ?? []).map(v => v.type).join(' > '));
 const waitTrail = (page, want) => page.waitForFunction(w => (history.state?.trail ?? []).map(v => v.type).join(' > ') === w, want).catch(async () => assert.equal(await trail(page), want));
 const panelOpen = page => page.locator('#panel').isVisible();
 
 check('Back: ←, Escape and Back are the same one step, and the list is where it was', ['app.js', 'back ? open.scroll ?? 0 : 0', '0'], async o => {
   const page = await o();
-  const scroll = () => page.evaluate(() => document.querySelector('#panel-body').scrollTop);
+  const scroll = () => page.evaluate(() => document.querySelector('#list-body').scrollTop);
   for (const back of [() => page.click('#panel .back'), () => page.keyboard.press('Escape'), () => page.goBack()]) {
     await openList(page);
     assert.equal(await scroll(), 0, 'a new opening starts at the top');
-    await page.locator('.row').nth(12).click();
-    await waitTrail(page, 'compare > card');
+    await page.locator('#list .row').nth(12).click();
+    await waitTrail(page, 'map > card');
     assert.equal(await text(page, '#panel .back'), '比較に戻る');
     assert.equal(await page.evaluate(() => document.activeElement.tagName), 'H2', 'the title has the focus');
     await back();
-    await waitTrail(page, 'compare');
+    await waitTrail(page, 'map');
     assert.ok(await scroll() > 100, 'the list is where it was');
     assert.ok(await page.evaluate(() => document.activeElement.matches('.row')), 'the focus is on the row again');
     await page.goBack();
     await waitTrail(page, '');
     assert.equal(await panelOpen(page), false);
   }
+  await openList(page); // a panel is where it was, too
+  await page.locator('#list .row').nth(12).click(); await waitTrail(page, 'map > card');
+  await page.click('[data-choose]');
+  await page.evaluate(() => { document.querySelector('#panel-body').scrollTop = 120; });
+  await page.click('#toast button'); await waitTrail(page, 'map > card > plan');
+  await page.goBack(); await waitTrail(page, 'map > card');
+  assert.equal(await page.evaluate(() => document.querySelector('#panel-body').scrollTop), 120);
+  await page.goBack(); await waitTrail(page, 'map'); await page.goBack(); await waitTrail(page, '');
   await page.keyboard.press('Escape'); // nothing open: stays in the app
   assert.equal(await text(page, WHO_NOW), '1名・学生会員');
   await page.goBack(); // at home Back leaves the app
@@ -197,7 +205,7 @@ check('Back: ←, Escape and Back are the same one step, and the list is where i
 
 check('Back: every panel is one step; × closes all; the empty map too', ['ui.js', "write('pushState')", "write('replaceState')"], async o => {
   const page = await o(), length = () => page.evaluate(() => history.length), before = await length();
-  for (const [button, type] of [['#t-free', 'compare'], ['#t-plan', 'plan'], ['#filter-btn', 'filters'], ['#search-btn', 'search'], ['#t-now', 'who'], ['#settings-btn', 'settings'], ['#t-map-btn', 'map']]) {
+  for (const [button, type] of [['#t-free', 'map'], ['#t-plan', 'plan'], ['#filter-btn', 'filters'], ['#search-btn', 'search'], ['#t-now', 'who'], ['#settings-btn', 'settings'], ['#t-map-btn', 'map']]) {
     await page.click(button);
     await waitTrail(page, type);
     assert.equal(await length(), before + 1);
@@ -206,34 +214,31 @@ check('Back: every panel is one step; × closes all; the empty map too', ['ui.js
     assert.equal(await page.locator(`#panel:visible, ${LAYER}`).count(), 0, type);
   }
   await openList(page);
-  await page.locator('.row').first().click();
-  await page.click('#panel [data-home]');
-  await waitTrail(page, '');
-  await openList(page);
-  await page.click('#map', { position: { x: 200, y: 30 } }); // the empty map: the sheet goes, the map stays
-  await waitTrail(page, 'compare > map');
+  await page.locator('.leaflet-marker-icon .pin:not(.group)').first().dispatchEvent('click');
+  await waitTrail(page, 'map > card');
+  await page.click('#map', { position: { x: 60, y: 60 } }); // the empty map beside a shop: the shop goes, the page stays
+  await waitTrail(page, 'map');
   assert.equal(await panelOpen(page), false);
-  await page.locator('.leaflet-marker-icon .pin').first().dispatchEvent('click');
-  await waitTrail(page, 'compare > map > card');
-  await page.click('#panel [data-home]'); // × over the map page: back to the map
-  await waitTrail(page, 'compare > map');
+  await page.locator('#list .row').first().click();
+  await waitTrail(page, 'map > card');
+  await page.click('#panel [data-home]'); // × over the map page: back to the list
+  await waitTrail(page, 'map');
   await page.click('#map-back');
-  await waitTrail(page, 'compare');
-  assert.equal(await panelOpen(page), true);
+  await waitTrail(page, '');
 });
 
 check('Back: two quick taps open one, to and fro does not pile up, a reload starts at home', ['ui.js', 'if (at >= 0) {', 'if (false) {'], async o => {
   const page = await o();
   await openList(page);
   await page.evaluate(() => { const b = document.querySelector('.row'); b.click(); b.click(); });
-  await waitTrail(page, 'compare > card');
-  for (const [button, want] of [['#filter-btn', 'compare > card > filters'], ['#t-free', 'compare'], ['#filter-btn', 'compare > filters'], ['#t-free', 'compare'], ['#t-plan', 'compare > plan']]) {
+  await waitTrail(page, 'map > card');
+  for (const [button, want] of [['#filter-btn', 'map > card > filters'], ['#t-free', 'map'], ['#filter-btn', 'map > filters'], ['#t-free', 'map'], ['#t-plan', 'map > plan']]) {
     await page.locator(button).dispatchEvent('click'); // the sheet covers the foot buttons
     await waitTrail(page, want);
   }
   await page.locator('[data-compare-plan]').click(); // the comparison is open already: back to it, at the plan's time
-  await waitTrail(page, 'compare');
-  assert.match(await text(page, '#panel h2'), /12\/23.*の最安/);
+  await waitTrail(page, 'map');
+  assert.match(await text(page, '#map-title'), /12\/23.*の最安/);
   await page.locator('.row').first().click();
   await page.reload();
   await started(page);
@@ -260,21 +265,21 @@ check('Small sheet: ×, dark area, Escape and Back close it; focus inside, then 
   }
   // Over an open list: only the small sheet goes, and the list followed the change behind it.
   await openList(page);
-  const before = await page.locator('#panel').innerText();
+  const before = await page.locator('#list').innerText();
   await page.locator('#t-now').dispatchEvent('click'); // behind the list
   await page.click(`${LAYER} [data-customer="general"]`);
   assert.equal(await page.evaluate(() => document.activeElement.dataset.customer), 'general', 'the focus stays on the pressed chip');
   await page.keyboard.press('Escape');
-  await waitTrail(page, 'compare');
-  assert.notEqual(await page.locator('#panel').innerText(), before);
+  await waitTrail(page, 'map');
+  assert.notEqual(await page.locator('#list').innerText(), before);
 });
 
 check('Redraw: the minute clock keeps scroll, focus, the open fold and the chip row', ['ui.js', 'if (folds[i]) d.open = true;', ''], async o => {
   const page = await o({ saved: { 'kmap.lang': 'en' }, size: [320, 812] });
   await openList(page);
-  await page.click('#panel .fold summary');
-  const state = () => page.evaluate(() => { const p = document.querySelector('#panel-body'); return { top: p.scrollTop, side: p.querySelector('.side').scrollLeft, open: p.querySelector('.fold').open, focus: document.activeElement.dataset.id }; });
-  await page.evaluate(() => { const p = document.querySelector('#panel-body'); p.querySelector('.side').scrollLeft = 40; p.scrollTop = 300; p.querySelectorAll('.row')[6].focus({ preventScroll: true }); });
+  await page.click('#list .fold summary');
+  const state = () => page.evaluate(() => { const p = document.querySelector('#list-body'); return { top: p.scrollTop, side: document.querySelector('#chains .side').scrollLeft, open: p.querySelector('.fold').open, focus: document.activeElement.dataset.id }; });
+  await page.evaluate(() => { const p = document.querySelector('#list-body'); document.querySelector('#chains .side').scrollLeft = 40; p.scrollTop = 300; p.querySelectorAll('.row')[6].focus({ preventScroll: true }); });
   const before = await state(), clock = await text(page, '[data-at=now]');
   assert.ok(before.top === 300 && before.side === 40 && before.open && before.focus, JSON.stringify(before));
   await page.clock.fastForward('02:00');
@@ -324,14 +329,14 @@ check('Offline: after one visit the app, its icons and its letters are there wit
   await page.reload();
   await page.waitForFunction(() => document.querySelector('#t-map-btn')?.textContent.includes('24'));
   await openList(page);
-  assert.ok(await page.locator('#panel .row').count() > 0); // the real clock: how many depends on the hour
+  assert.ok(await page.locator('#list .row').count() > 0); // the real clock: how many depends on the hour
   assert.ok(await page.locator('#search-btn svg path').count() > 0);
   await page.waitForFunction(() => ['Nunito', 'Zen Maru Gothic'].every(n => [...document.fonts].some(f => f.status === 'loaded' && f.family.includes(n))));
 });
 
 // ---------- Home (part 2) ----------
 const figures = page => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.tile:not(#t-map)')].map(e => [e.id || e.dataset.chain, e.innerText.replace(/\s+/g, ' ')])));
-const rowsOf = page => page.locator('#panel .row').evaluateAll(l => l.map(e => ({ name: e.querySelector('b').innerText, price: e.querySelector('.rr-price').innerText.split('/')[0].replace(/[円\s]/g, '') })));
+const rowsOf = page => page.locator('#list .row:has(.rr-price)').evaluateAll(l => l.map(e => ({ name: e.querySelector('b').innerText, price: e.querySelector('.rr-price').innerText.split('/')[0].replace(/[円\s]/g, '') })));
 const flat = s => s.replace(/[円\s]/g, '');
 
 check('F3 F7 F36 tiles: the same prices, marks and order as the list', ['app.js', 'ranked.slice(1, 3)', 'ranked.slice(2, 4)'], async o => {
@@ -352,9 +357,9 @@ check('F3 F7 F36 tiles: the same prices, marks and order as the list', ['app.js'
 check('F7 each tile opens its own thing, and Back returns to it', ['app.js', "openList({ mode: '30min', brand })", "openList({ mode: '30min', brand: null })"], async o => {
   const page = await o();
   assert.equal(await text(page, '#t-map-btn'), '地図 24店');
-  const list = () => page.evaluate(() => [...document.querySelectorAll('#panel .cmp-head [aria-pressed=true]')].map(b => b.innerText.replace(/\s+/g, ' ')).join(' | '));
-  for (const [tile, trail, chosen] of [['#t-now', 'who'], ['#t-map-btn', 'map'], ['#t-free', 'compare', /^いま 18:50 \| フリータイム · \d+店 \| 全て \d+$/], ['#t-plan', 'plan'],
-    ['.ch[data-chain="jankara"]', 'compare', /^いま 18:50 \| 30分 · \d+店 \| ジ ?ジャンカラ 13$/], ['.ch[data-chain="karaokekan"]', 'compare', /\| 館 ?カラオケ館 0$/]]) {
+  const list = () => page.evaluate(() => [...document.querySelectorAll('#map-page :is(#when, #chains) [aria-pressed=true]')].map(b => b.innerText.replace(/\s+/g, ' ')).join(' | '));
+  for (const [tile, trail, chosen] of [['#t-now', 'who'], ['#t-map-btn', 'map'], ['#t-free', 'map', /^いま 18:50 \| フリータイム \d+店 \| 全て \d+$/], ['#t-plan', 'plan'],
+    ['.ch[data-chain="jankara"]', 'map', /^いま 18:50 \| 30分 \d+店 \| ジ ?ジャンカラ 13$/], ['.ch[data-chain="karaokekan"]', 'map', /\| 館 ?カラオケ館 0$/]]) {
     await page.click(tile);
     await waitTrail(page, trail);
     if (chosen) assert.match(await list(), chosen);
@@ -438,7 +443,8 @@ check('F17 the same shops as the old app, worked out from the map page, and noth
   await page.click('#area-btn');
   const v = JSON.parse(await saved(page, 'view'));
   assert.ok(v.center.lat > 34.67 && v.zoom === 15, JSON.stringify(v));
-  const there = await text(page, '#map-title');
+  await page.click('#map-back'); await waitTrail(page, '');
+  const there = await text(page, '#t-map-btn');
   assert.notEqual(there, '地図 24店');
   await page.reload(); await started(page);
   assert.equal(await text(page, '#t-map-btn'), there);
@@ -450,7 +456,6 @@ check('One map: in the tile, on the map page, beside the board; © stays, no tou
   const osm = () => page.locator('.leaflet-control-attribution a[href*="openstreetmap.org/copyright"]').isVisible();
   assert.deepEqual(await where(), { in: 't-map', maps: 1, inert: true, area: false, fits: true });
   assert.ok(await osm(), '© OpenStreetMap in the tile');
-  assert.equal(await page.locator('.leaflet-control-zoom').isVisible(), false);
   for (let i = 0; i < 2; i++) {
     await page.click('#t-map-btn');
     await waitTrail(page, 'map');
@@ -468,7 +473,7 @@ check('One map: in the tile, on the map page, beside the board; © stays, no tou
   assert.ok(box.x === 400 && box.width > 800, JSON.stringify(box));
   assert.equal(await page.locator('#t-map').isVisible(), false, 'no map tile beside the map');
   await openList(page);
-  assert.deepEqual(await page.locator('#panel').evaluate(e => [e.offsetLeft, e.offsetWidth]), [0, 400]);
+  assert.deepEqual(await page.locator('#list').evaluate(e => [e.offsetLeft, e.offsetWidth, e.offsetHeight > 500]), [0, 400, true]);
 });
 
 check('Minute clock: the board keeps the focus, an opened pin group stays open', ['app.js', 'if (now !== drawn)', 'if (true)'], async o => {
@@ -477,14 +482,15 @@ check('Minute clock: the board keeps the focus, an opened pin group stays open',
   await page.clock.fastForward('01:00');
   assert.equal(await page.evaluate(() => document.activeElement.id), 't-free');
   await page.click('#t-map-btn');
-  await page.evaluate(() => { const m = L.marker; window.kept = document.querySelector('.leaflet-marker-icon') ?? document.querySelector('.leaflet-marker-pane'); });
+  await page.clock.runFor(1000); // the tile's bubbles have gone
+  await page.evaluate(() => { window.kept = document.querySelector('.leaflet-marker-icon') ?? document.querySelector('.leaflet-marker-pane'); });
   const same = () => page.evaluate(() => kept.isConnected);
   assert.ok(await page.locator('.leaflet-marker-icon').count() > 0, 'pins in view');
   await page.clock.fastForward('02:00');
   assert.ok(await same(), 'the pins were not drawn again');
 });
 
-check('F15 walking times on the tiles after 現在地', ['app.js', "    map?.me(userPos);\n    renderHome();\n", "    map?.me(userPos);\n"], async o => {
+check('F15 walking times on the tiles after 現在地', ['app.js', "    map?.me(userPos);\n    refresh();\n", "    map?.me(userPos);\n"], async o => {
   const page = await o();
   assert.doesNotMatch(await text(page, '#t-now'), /徒歩/);
   await page.click('#t-map-btn'); await page.click('#loc-btn');
@@ -540,13 +546,13 @@ check('E3 E4 tiles say why they are empty, and the list too', ['app.js', "inArea
   assert.equal(await text(sea, '#area-name'), 'K-map');
   assert.equal(await sea.locator('.ch:disabled').count(), 4);
   await sea.click('#t-free');
-  assert.match(await text(sea, '#panel .empty'), /この範囲に店舗がありません/);
+  assert.match(await text(sea, '#list .empty'), /この範囲に店舗がありません/);
   const none = await o();
   await none.click('#filter-btn'); await none.click('[data-brand="karaokekan"]'); await none.click('[data-cap="200"]'); await none.keyboard.press('Escape');
   await waitTrail(none, '');
   assert.match((await figures(none))['t-now'], /条件に合う店舗がありません。/);
   await none.click('#t-free');
-  assert.match(await text(none, '#panel .empty'), /条件に合う店舗がありません。/);
+  assert.match(await text(none, '#list .empty'), /条件に合う店舗がありません。/);
   const closed = await o();
   await closed.click('#filter-btn'); await closed.click('[data-brand="karaokekan"]'); await closed.keyboard.press('Escape'); // one shop, without a price now
   await waitTrail(closed, '');
@@ -589,15 +595,17 @@ check('E15 only the map library fails: everything else works, and the map\'s pla
   const page = await o({ answer: r => /leaflet.*\.js/.test(r.url()) && 'none' });
   assert.match(await text(page, '#t-map .no-map'), /地図を読み込めませんでした/);
   assert.equal(await text(page, '#t-map-btn'), '地図 24店');
-  await page.click('#t-map-btn'); await page.click('#loc-btn');
+  await page.click('#t-map-btn'); // no map to show: the list opens full
+  await page.click('#list-grip'); await page.click('#loc-btn');
   await page.click('#map-back'); await waitTrail(page, '');
   assert.match(await text(page, '#t-now'), /徒歩約/);
   await openList(page);
-  assert.ok(await page.locator('#panel .row').count() > 10);
-  await page.locator('#panel .row').first().click(); await waitTrail(page, 'compare > card');
-  await page.click('[data-choose]'); await page.click('#toast button'); await waitTrail(page, 'compare > card > plan');
+  assert.ok(await page.locator('#list .row').count() > 10);
+  await page.locator('#list .row').first().click(); await waitTrail(page, 'map > card');
+  await page.click('[data-choose]'); await page.click('#toast button'); await waitTrail(page, 'map > card > plan');
   assert.match(await text(page, '#panel .total'), /円/);
-  await page.click('#panel [data-home]'); await waitTrail(page, '');
+  await page.click('#panel [data-home]'); await waitTrail(page, 'map');
+  await page.click('#map-back'); await waitTrail(page, '');
   await page.click('#search-btn'); await page.fill('.search-input', '難波'); await page.locator('.search-results .row').first().click();
   await waitTrail(page, 'search > card');
 });
@@ -615,6 +623,339 @@ check('geo.js: the area is the one Leaflet reports', ['geo.js', 'size.y / 2', 's
     return out;
   });
   for (const px of rows) assert.ok(px <= 1.5, `off by ${px} px`);
+});
+
+// ---------- Map and list (part 3) ----------
+const PINS = '#map .leaflet-marker-icon .pin';
+const settle = async page => { await page.clock.runFor(1500); await page.waitForTimeout(450); }; // the app's clock, then the browser's own movements
+const openMap = async page => { await page.click('#t-map-btn'); await waitTrail(page, 'map'); await settle(page); };
+const pinList = page => page.locator(PINS).evaluateAll(l => l.map(e => ({ text: e.innerText.replace(/\s+/g, ''), chain: e.querySelector('.mark')?.dataset.chain, price: e.querySelector('b')?.innerText, label: e.parentElement.ariaLabel ?? e.parentElement.getAttribute('aria-label'), top: e.matches('.top'), quiet: e.matches('.quiet'), group: e.matches('.group') })));
+const size = page => page.evaluate(() => ({ at: document.querySelector('#map-page').dataset.size, list: Math.round(document.querySelector('#list').getBoundingClientRect().height), stage: document.querySelector('#stage').clientHeight }));
+const drag = async (page, dy, x = 60) => { const g = await page.locator('#list-grip').boundingBox(); await page.mouse.move(g.x + x, g.y + 20); await page.mouse.down(); await page.mouse.move(g.x + x, g.y + 20 + dy, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(450); };
+const mapAt = page => page.evaluate(() => { const p = document.querySelector('#map .leaflet-map-pane').getBoundingClientRect(), t = document.querySelector('#map .leaflet-tile')?.src.match(/\/(\d+)\/\d+\/\d+\.png/)?.[1]; return `${Math.round(p.x)},${Math.round(p.y)} z${t}`; });
+const SPOT = (lat, lng, zoom) => ({ ...SEEN, 'kmap.view': JSON.stringify({ center: { lat, lng }, zoom }) });
+
+check('F8 F9 OpenStreetMap pictures and credit above the list; + and − ; dragging the map', ['app.js', 'lmap.setZoom(lmap.getZoom() + by)', 'lmap.getZoom()'], async o => {
+  const page = await o({ context: { reducedMotion: 'reduce' } });
+  await openMap(page);
+  assert.match(await page.locator('#map .leaflet-tile').first().getAttribute('src'), /^https:\/\/tile\.openstreetmap\.org\/15\/\d+\/\d+\.png$/);
+  const osm = '.leaflet-control-attribution a[href="https://www.openstreetmap.org/copyright"]';
+  for (const h of ['0', '1']) { // short, half: not covered by the list
+    assert.equal((await size(page)).at, h);
+    assert.ok(await page.evaluate(q => { const e = document.querySelector(q), b = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)); }, osm), `© seen at size ${h}`);
+    await page.click('#list-grip'); await page.waitForTimeout(450);
+  }
+  await page.click('#list-grip'); await page.waitForTimeout(450); // full → short
+  assert.deepEqual([await page.getAttribute('#zoom-in', 'aria-label'), await page.getAttribute('#zoom-out', 'aria-label')], ['拡大', '縮小']);
+  await page.click('#zoom-in'); await settle(page);
+  assert.match(await mapAt(page), /z16$/);
+  await page.click('#zoom-out'); await settle(page); await page.click('#zoom-out'); await settle(page);
+  assert.match(await mapAt(page), /z14$/);
+  for (let i = 0; i < 6 && await page.locator('#zoom-in').isEnabled(); i++) { await page.click('#zoom-in'); await settle(page); }
+  assert.ok(await page.locator('#zoom-in').isDisabled(), 'off at the closest');
+  const before = await mapAt(page), m = await page.locator('#map').boundingBox();
+  await page.mouse.move(m.x + 150, m.y + 200); await page.mouse.down(); await page.mouse.move(m.x + 200, m.y + 260, { steps: 5 }); await page.mouse.up();
+  assert.notEqual(await mapAt(page), before);
+});
+
+check('F10 F12 pins: mark and price as in the list, the cheapest deep, no price quieter, the planned shop bigger, none covers another', ['app.js', 'Math.abs(o.x - i.x) >= (o.w + i.full + grown) / 2 + 2', 'true'], async o => {
+  for (const [lang, zoom] of [['ja', 15], ['en', 15], ['zh-Hant', 14], ['ja', 16], ['en', 17]]) {
+    const page = await o({ saved: { ...PLAN('jankara-222'), ...SPOT(34.6680, 135.5015, zoom), 'kmap.lang': lang } });
+    await openMap(page);
+    const covers = () => page.locator(PINS).evaluateAll(l => l.flatMap((e, i) => l.slice(i + 1).filter(f => { const p = e.getBoundingClientRect(), q = f.getBoundingClientRect(); return Math.min(p.right, q.right) - Math.max(p.left, q.left) > .5 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > .5; }).map(f => `${e.innerText} / ${f.innerText}`)));
+    await page.click('[data-mode="free"]');
+    assert.deepEqual(await covers(), [], `${lang} at zoom ${zoom}, free time`);
+    await page.click('[data-mode="30min"]');
+    const pins = await pinList(page), cover = await covers();
+    assert.deepEqual(cover, [], `${lang} at zoom ${zoom}`);
+    assert.ok(pins.filter(p => p.price).length >= 3, `prices: ${pins.map(p => p.text)}`);
+    assert.ok(pins.filter(p => p.top).length <= 1, 'one cheapest');
+    const rows = Object.fromEntries(await page.locator('#list .row:has(.rr-price)').evaluateAll(l => l.map(e => [e.querySelector('b').innerText, e.querySelector('.rr-price strong').innerText.replace(/[^\d,]/g, '')])));
+    for (const p of pins.filter(p => !p.group)) { const name = p.label.split(' · ')[0]; assert.equal(p.quiet, !(name in rows), `${name} quiet`); if (p.price) assert.equal(p.price, rows[name], name); }
+  }
+  const page = await o({ saved: { ...PLAN('jankara-222'), ...SPOT(34.6680, 135.5015, 18) } }); // among many
+  await openMap(page);
+  const wide = await page.evaluate(() => [...document.querySelectorAll('#map .pin .mark')].map(e => [!!e.closest('.mine:not(.group)'), e.offsetWidth]));
+  for (const [mine, w] of wide) assert.equal(w, mine ? 28 : w < 22 ? 18 : 22);
+  assert.match(await page.locator(`.leaflet-marker-icon[title]`).first().getAttribute('title'), /店/, 'the name as tooltip');
+});
+
+check('F11 groups: count and lowest price; a tap zooms in; one building fans out, and is open again after a shop', ['app.js', 'g?.spiderfy?.()', 'null'], async o => {
+  const page = await o({ context: { reducedMotion: 'reduce' } });
+  await openMap(page);
+  const groups = (await pinList(page)).filter(p => p.group);
+  assert.ok(groups.length >= 3 && groups.every(g => /^\d+店([\d,]+〜)?$/.test(g.text)), JSON.stringify(groups));
+  assert.ok(groups.some(g => g.price && /^\d+店舗（拡大） · [\d,]+円/.test(g.label)), JSON.stringify(groups));
+  const total = pins => pins.reduce((n, p) => n + (p.group ? parseInt(p.text) : 1), 0);
+  assert.ok(total(await pinList(page)) >= 24, 'every shop is somewhere');
+  const zoomed = await mapAt(page);
+  await page.locator(`${PINS}.group`).last().click(); await settle(page);
+  assert.notEqual(await mapAt(page), zoomed);
+  // two shops in one building (道頓堀): the closest zoom still groups them
+  const same = await page.evaluate(async () => { const l = await (await fetch('data/shops.json')).json(); return l.flatMap((a, i) => l.slice(i + 1).filter(b => Math.hypot(a.lat - b.lat, a.lng - b.lng) < 5e-5).map(b => [a, b]))[0]; });
+  assert.ok(same, 'the frozen shops hold two in one building');
+  const p2 = await o({ context: { reducedMotion: 'reduce' }, saved: SPOT(same[0].lat, same[0].lng, 16) }); // opening a shop zooms to 17, which shuts it
+  await openMap(p2);
+  const names = () => p2.locator('.leaflet-marker-icon[title]').evaluateAll(l => l.map(e => e.title));
+  const both = async () => { const n = await names(); return same.every(s => n.includes(s.name)); };
+  assert.equal(await both(), false);
+  await p2.locator(`${PINS}.group`).first().click(); await settle(p2);
+  assert.ok(await both(), 'fanned out');
+  const place = await mapAt(p2);
+  await p2.clock.fastForward('02:00');
+  assert.ok(await both(), 'still open after the minute clock');
+  await p2.locator(`.leaflet-marker-icon[title="${same[0].name}"]`).click(); await waitTrail(p2, 'map > card'); await settle(p2);
+  await p2.goBack(); await waitTrail(p2, 'map'); await settle(p2);
+  assert.equal(await mapAt(p2), place, 'the map is where it was');
+  assert.ok(await both(), 'open again');
+});
+
+check('F13 a shop from the list: street level, its pin large and in sight; Back restores size, scroll and map', ['app.js', 'map.show(before)', 'null'], async o => {
+  const page = await o();
+  await openMap(page);
+  await page.click('#list-grip'); await page.waitForTimeout(450);
+  await page.evaluate(() => { document.querySelector('#list-body').scrollTop = 500; });
+  const state = async () => [await mapAt(page), await size(page), await page.evaluate(() => document.querySelector('#list-body').scrollTop)], before = await state();
+  await page.locator('#list .row').nth(9).click(); await waitTrail(page, 'map > card'); await settle(page);
+  const pin = await page.evaluate(() => { const b = document.querySelector('.pin.open').getBoundingClientRect(), m = document.querySelector('#map').getBoundingClientRect(), s = document.querySelector('#panel').getBoundingClientRect(); return { free: b.top >= Math.max(m.top, 54) && b.bottom <= s.top, w: b.height }; });
+  assert.ok(pin.free && pin.w >= 36, JSON.stringify(pin));
+  const tiny = await o({ size: [320, 568] });
+  await openMap(tiny); await tiny.locator('#list .row').first().click(); await waitTrail(tiny, 'map > card'); await settle(tiny);
+  const [p, c, s] = await tiny.evaluate(() => ['.pin.open', '#map .leaflet-control-attribution', '#panel'].map(q => document.querySelector(q).getBoundingClientRect().toJSON()));
+  assert.ok(p.top >= c.bottom && p.bottom <= s.top, `the pin between the credit and the card: ${JSON.stringify([p, c, s])}`);
+  assert.match(await mapAt(page), /z17$/);
+  await page.goBack(); await waitTrail(page, 'map'); await settle(page);
+  assert.deepEqual(await state(), before);
+  assert.equal(await page.locator('.pin.open').count(), 0);
+  await page.click('#map-back'); await waitTrail(page, '');
+  await page.click('#t-free');
+  assert.deepEqual([(await size(page)).at, await page.evaluate(() => document.querySelector('#list-body').scrollTop)], ['2', 0], 'a new opening: its own size, at the top');
+});
+
+check('F14 このエリアで検索: after a zoom, a far move, or a shop outside; not after a small one', ['app.js', 'size.y) * 0.1', 'size.y) * 0'], async o => {
+  const page = await o({ context: { reducedMotion: 'reduce' } }), shownNow = () => page.locator('#area-btn').isVisible();
+  await openMap(page);
+  const move = async (dx, dy) => { const m = await page.locator('#map').boundingBox(); await page.mouse.move(m.x + 150, m.y + 200); await page.mouse.down(); await page.mouse.move(m.x + 150 + dx, m.y + 200 + dy, { steps: 6 }); await page.waitForTimeout(80); await page.mouse.up(); await settle(page); };
+  assert.equal(await shownNow(), false);
+  await move(12, 8);
+  assert.equal(await shownNow(), false, 'a small move');
+  await move(0, 150);
+  assert.equal(await shownNow(), true, 'a far move');
+  await move(0, 200); await move(0, 200);
+  const ids = () => page.locator('#list .row').evaluateAll(l => l.map(e => e.dataset.id).sort().join()), was = await ids();
+  await page.click('#area-btn');
+  assert.equal(await shownNow(), false);
+  assert.notEqual(await ids(), was, 'another set of shops');
+  await page.click('#zoom-in'); await settle(page);
+  assert.equal(await shownNow(), true, 'a zoom');
+  await page.click('#map-back'); await waitTrail(page, '');
+  await page.click('#search-btn'); await page.fill('.search-input', '梅田'); // outside the searched area
+  if (await page.locator('.search-results .row').count()) { await page.locator('.search-results .row').first().click(); await settle(page); assert.equal(await shownNow(), true, 'a shop outside'); }
+});
+
+check('F15 E13 my location: dot, closer, walking times in the list, nearer first at one price; both refusals say so', ['app.js', "say(t('この端末では位置情報を使えません'))", "null"], async o => {
+  const page = await o({ context: { reducedMotion: 'reduce' } });
+  await openMap(page);
+  assert.doesNotMatch(await page.locator('#list').innerText(), /徒歩/);
+  await page.click('#loc-btn'); await page.waitForSelector('.me-dot'); await settle(page);
+  assert.match(await mapAt(page), /z16$/);
+  const rows = await page.locator('#list .row:has(.rr-price)').evaluateAll(l => l.map(e => [+e.querySelector('.rr-price strong').innerText.replace(/\D/g, ''), +(e.innerText.match(/徒歩約(\d+)分/)?.[1] ?? NaN)]));
+  assert.ok(rows.length > 10 && rows.every(([, m]) => m > 0), JSON.stringify(rows));
+  rows.slice(1).forEach(([p, m], i) => assert.ok(p > rows[i][0] || (p === rows[i][0] && m >= rows[i][1]), JSON.stringify(rows)));
+  const dot = await page.locator('.me-dot').boundingBox(), list = await page.locator('#list').boundingBox();
+  assert.ok(dot.y + dot.height < list.y, 'the dot is above the list');
+  const no = await o({ context: { permissions: [] } });
+  await openMap(no); await no.click('#loc-btn');
+  await no.waitForFunction(() => /位置情報を取得できませんでした。ブラウザの設定で/.test(document.querySelector('#toast').innerText));
+  const old = await o();
+  await old.evaluate(() => Object.defineProperty(navigator, 'geolocation', { value: undefined }));
+  await openMap(old); await old.click('#loc-btn');
+  assert.match(await text(old, '#toast'), /この端末では位置情報を使えません/);
+});
+
+check('F16 the empty map tapped: the list goes short; Escape: one step back', ['app.js', "if (!view) sizeList(SHORT);", "if (!view) null;"], async o => {
+  const page = await o();
+  await openMap(page);
+  await page.click('#list-grip'); await page.waitForTimeout(450);
+  assert.equal((await size(page)).at, '1');
+  await page.click('#map', { position: { x: 20, y: 180 } });
+  await page.waitForFunction(() => document.querySelector('#map-page').dataset.size === '0');
+  await waitTrail(page, 'map');
+  await page.keyboard.press('Escape'); await waitTrail(page, '');
+});
+
+check('F18 without the clustering add-on: plain pins, all of them, with prices where there is room', ['app.js', 'L.markerClusterGroup ? L.markerClusterGroup', 'true ? L.markerClusterGroup'], async o => {
+  const page = await o({ answer: r => /markercluster.*\.js/.test(r.url()) && 'none' });
+  await openMap(page);
+  const pins = await pinList(page);
+  assert.equal(pins.length, 24);
+  assert.ok(pins.every(p => !p.group && p.chain) && pins.filter(p => p.price).length >= 2, JSON.stringify(pins));
+  await page.locator(PINS).first().dispatchEvent('click'); await waitTrail(page, 'map > card');
+  await page.goBack(); await waitTrail(page, 'map');
+  assert.equal((await pinList(page)).length, 24);
+});
+
+check('F10 pins follow time, kind, chain, people and the clock, without being drawn again', ['app.js', "        drawn = now; list = shops;", "        drawn = Math.random(); list = shops;"], async o => {
+  const page = await o({ saved: { ...SPOT(34.6680, 135.5015, 16), 'kmap.plan': JSON.stringify({ date: '2026-12-26', start: '13:00', mode: 'time', blocks: 4, freeKey: null, shopId: null }) } });
+  await openMap(page);
+  const look = async () => (await pinList(page)).map(p => p.text).sort().join(' '), seen = [await look()];
+  await page.evaluate(() => { window.first = [...document.querySelectorAll('#map .leaflet-marker-icon')]; });
+  const step = async (what, act, more = true) => { await act(); const now = await look(); assert.notEqual(now, seen.at(-1), what); seen.push(now); if (more) assert.ok(await page.evaluate(() => first.every(e => e.isConnected)), `${what}: the same pins`); };
+  await step('free time', () => page.click('[data-mode="free"]'));
+  await step("plan's time", () => page.click('[data-at="plan"]'));
+  await step('30 min', () => page.click('[data-mode="30min"]'));
+  await step('now', () => page.click('[data-at="now"]'));
+  await step('people', async () => { await page.click('#map-who'); await page.click(`${WHO} [data-customer="general"]`); await page.keyboard.press('Escape'); await waitTrail(page, 'map'); });
+  await step('the clock', () => page.clock.fastForward('12:00')); // 19:02: evening prices
+  await step('chain', async () => { await page.click('#chains [data-brand="jankara"]'); await settle(page); }, false);
+  assert.ok((await pinList(page)).every(p => p.group || p.chain === 'jankara'));
+  await step('filter', async () => { await page.click('#chains [data-brand=""]'); await page.click('#map-filter'); await page.click('#panel [data-brand="manekineko"]'); await page.click('[data-done]'); await waitTrail(page, 'map'); await settle(page); }, false);
+  assert.ok((await pinList(page)).every(p => p.group || p.chain === 'manekineko'));
+  assert.equal(await text(page, '#map-filter'), '1');
+  await page.click('#map-back'); await waitTrail(page, ''); await settle(page);
+});
+
+check('F33 F34 F35 time, kind and chain: title, counts, chips; filter and plan from here', ['app.js', "count = m => t('{n}店', { n: rank(m, at)", "count = m => t('{n}店', { n: rank(mode, at)"], async o => {
+  const page = await o({ saved: PLAN('jankara-222', { date: '2026-12-26', start: '20:30' }) });
+  await openMap(page);
+  const rows = () => page.locator('#list .row:has(.rr-price)').count(), chosen = q => text(page, `${q}[aria-pressed=true]`);
+  assert.equal(await text(page, '#map-title'), 'いまの最安');
+  assert.match(await text(page, '[data-at=now]'), /^いま\s+18:50$/); assert.match(await text(page, '[data-at=plan]'), /^プラン\s+20:30$/);
+  for (const at of ['now', 'plan']) { await page.click(`[data-at=${at}]`);
+    for (const mode of ['free', '30min']) { const n = parseInt((await text(page, `[data-mode="${mode}"] small`))); await page.click(`[data-mode="${mode}"]`); assert.equal(await rows(), n, `${at} ${mode}`); } }
+  assert.match(await text(page, '#map-title'), /^12\/26\(土\) 20:30の最安$/);
+  await page.click('[data-at=now]');
+  const chips = await page.locator('#chains .chip').evaluateAll(l => l.map(e => [e.dataset.brand, +e.innerText.match(/\d+$/)[0]]));
+  assert.deepEqual(chips.map(c => c[0]), ['', 'jankara', 'bigecho', 'manekineko', 'karaokekan'].filter(b => chips.some(c => c[0] === b)));
+  assert.equal(chips[0][1], chips.slice(1).reduce((n, c) => n + c[1], 0));
+  await page.click('#chains [data-brand="manekineko"]');
+  assert.equal(await rows(), chips.find(c => c[0] === 'manekineko')[1]);
+  assert.ok(await page.locator('#chains').isVisible());
+  assert.match(await chosen('#chains .chip'), /まねきねこ/);
+  assert.match(await page.getAttribute('#map-plan', 'aria-label'), /^プラン · .+ · 約[\d,]+円$/);
+  assert.match(await text(page, '#map-plan'), /^[\d,]+円$/, "the chosen shop's total");
+  await page.click('#map-plan'); await waitTrail(page, 'map > plan');
+  await page.click('[data-compare-plan]'); await waitTrail(page, 'map');
+  assert.deepEqual([(await size(page)).at, await chosen('#chains .chip')].join(), `2,全て ${await rows()}`, "the plan's button: full, all chains");
+  assert.match(await chosen('[data-at]'), /プラン/);
+  await page.click('#map-back'); await waitTrail(page, '');
+  await page.click('#t-plan'); await page.click('#panel [data-mode="free"]'); await page.click('[data-compare-plan]'); await waitTrail(page, 'plan > map');
+  assert.match(await chosen('#when [data-mode]'), /フリータイム/);
+});
+
+check('F36 the ranking of price.js for five types, 1 and 2 people, both kinds', ['app.js', "party: party(), customer: me.customer, now, holidays });\n  r.ranked", "party: 'group', customer: me.customer, now, holidays });\n  r.ranked"], async o => {
+  const page = await o();
+  await openMap(page);
+  for (const n of [1, 2]) for (const type of ['student_member', 'student', 'member', 'senior', 'general']) {
+    await page.click('#map-who');
+    await page.click(`${WHO} [data-customer="${type}"]`);
+    if (n === 2 && type === 'student_member') await page.click(`${WHO} [data-count="1"]`);
+    await page.keyboard.press('Escape'); await waitTrail(page, 'map');
+    for (const mode of ['30min', 'free']) {
+      await page.click(`[data-mode="${mode}"]`);
+      const [want, got] = await page.evaluate(async ([mode, n, customer]) => {
+        const { rankNow } = await import('./price.js'), { boundsAt, inBounds } = await import('./geo.js'), get = async f => (await fetch(`data/${f}.json`)).json();
+        const box = document.querySelector('#map-wrap'), area = boundsAt({ lat: 34.6695, lng: 135.5015 }, 15, { x: box.clientWidth, y: box.clientHeight });
+        const r = rankNow((await get('shops')).filter(s => inBounds(area, s)), { mode, party: n > 1 ? 'group' : 'solo', customer, now: new Date(), holidays: await get('holidays') });
+        return [r.ranked.map(x => `${x.shop.id} ${x.main.row.yen}`), [...document.querySelectorAll('#list .row:has(.rr-price)')].map(e => `${e.dataset.id} ${e.querySelector('.rr-price strong').innerText.replace(/\D/g, '')}`)];
+      }, [mode, n, type]);
+      assert.ok(want.length > 10);
+      assert.deepEqual(got, want, `${n} ${type} ${mode}`);
+    }
+  }
+});
+
+check('F36 F37 rows: rank, time window, last entry, unit; tags; "·" never starts or stands alone on a line', ['style.css', '.dots { display: block; overflow: hidden; }', '.dots { display: block; }'], async o => {
+  for (const lang of ['ja', 'en']) {
+    const page = await o({ size: [320, 568], saved: { ...PLAN('jankara-222'), 'kmap.lang': lang } });
+    await page.click('#t-map-btn'); await page.click('#loc-btn'); await page.waitForSelector('.me-dot');
+    for (const mode of ['30min', 'free']) {
+      await page.click(`[data-mode="${mode}"]`);
+      const rows = await page.locator('#list .row:has(.rr-price)').evaluateAll(l => l.map(e => ({ rank: e.querySelector('.rank').innerText, id: e.dataset.id, chain: e.querySelector('.mark').dataset.chain, tags: [...e.querySelectorAll('.tag')].map(x => x.innerText), meta: e.querySelector('.dots').innerText.replace(/\s+/g, ' '), unit: e.querySelector('.rr-price > span').innerText,
+        dots: [...e.querySelectorAll('.dots > span > span')].map((x, i, all) => ({ first: !i || x.offsetTop > all[i - 1].offsetTop, out: x.getBoundingClientRect().left + 13 < e.querySelector('.dots').getBoundingClientRect().left })), clip: getComputedStyle(e.querySelector('.dots')).overflow, cut: [...e.querySelectorAll('.dots > span > span')].some(x => x.getBoundingClientRect().right > e.querySelector('.dots').getBoundingClientRect().right + 1) })));
+      assert.deepEqual(rows.map(r => +r.rank), rows.map((_, i) => i + 1));
+      const best = {}; rows.forEach(r => (best[r.chain] ??= r.id));
+      const [chainBest, picked, unit, last] = lang === 'ja' ? ['チェーン最安', '選択中', mode === 'free' ? '/人' : '/30分', /受付〜\d+:\d\d/] : ['Chain best', 'Chosen', mode === 'free' ? '/person' : '/30 min', /entry until \d+:\d\d/];
+      for (const r of rows) {
+        assert.deepEqual(r.tags, [best[r.chain] === r.id && chainBest, r.id === 'jankara-222' && picked].filter(Boolean), r.id);
+        assert.ok(r.unit.includes(unit), r.unit);
+        assert.ok(r.clip === 'hidden' && !r.cut && r.dots.every(d => d.first === d.out), `${r.meta} ${JSON.stringify(r.dots)}`);
+        assert.match(r.meta, mode === 'free' ? (lang === 'ja' ? /〜\d+:\d\d/ : /until \d+:\d\d/) : /\d+:\d\d–\d+:\d\d/);
+      }
+      if (mode === 'free') assert.ok(rows.some(r => last.test(r.meta)), 'last entry');
+    }
+    await page.click('#chains .chip:nth-child(2)');
+    assert.equal(await page.locator('#list .tag', { hasText: lang === 'ja' ? 'チェーン最安' : 'Chain best' }).count(), 0, 'no chain tag for one chain');
+  }
+});
+
+check('F38 F40 shops without a price: folded, each with its reason, open the shop; F39 ⓘ explains', ['app.js', "x.reason === 'no_prices' ? t('料金は公式サイトで')", "x.reason === 'no_prices' ? ''"], async o => {
+  const page = await o();
+  await page.click('#t-free'); await page.click('[data-mode="30min"]');
+  const fold = page.locator('#list .fold'), none = +(await fold.locator('summary').innerText()).match(/いま料金のない店舗（(\d+)）/)[1];
+  assert.equal(await fold.evaluate(e => e.open), false);
+  await fold.locator('summary').click();
+  const why = await fold.locator('.row').evaluateAll(l => l.map(e => e.querySelector('.meta').innerText));
+  assert.equal(why.length, none);
+  assert.ok(why.every(w => ['特別料金期間・店頭で確認', '料金は公式サイトで', '営業時間外など'].includes(w)), why.join());
+  assert.ok(why.includes('特別料金期間・店頭で確認'), why.join());
+  const early = await o({ at: '2026-12-10T04:10:00Z', saved: SPOT(34.7305267, 135.384214, 15) }); // 武庫川店 has no prices
+  await early.click('#t-free'); await early.locator('#list .fold summary').click();
+  assert.match(await early.locator('#list .fold').innerText(), /武庫川店[\s\S]*料金は公式サイトで/);
+  await fold.locator('.row').first().click(); await waitTrail(page, 'map > card');
+  assert.equal(await text(page, '#panel .back'), '比較に戻る');
+  await page.click('#panel .back'); await waitTrail(page, 'map');
+  assert.equal(await fold.evaluate(e => e.open), true, 'the fold is open still');
+  await page.click('[data-at=plan]');
+  assert.match(await fold.locator('summary').innerText(), /この時間に料金のない店舗/);
+  await page.click('#list-info');
+  assert.equal(await text(page, `${LAYER} h2`), '料金の見方');
+  const words = await text(page, `${LAYER} .notes`);
+  for (const w of ['1名・学生会員 · 1人あたり（円・税込）', '＊1名料金の記載なし', '対象は「このエリアで検索」した範囲の店舗', '地図のピンでは印を省いています']) assert.ok(words.includes(w), w);
+});
+
+check('F69 the grip: tap short → half → full → short; a drag settles at the nearest and never leaves; not saved', ['app.js', 'Math.min(all.at(-1), Math.max(all[0],', 'Math.min(9999, Math.max(-999,'], async o => {
+  const page = await o({ saved: { ...SEEN, 'kmap.sheet': '0.35' } });
+  await openMap(page);
+  const at = async () => (await size(page)).at, map = await mapAt(page);
+  assert.equal(await at(), '0');
+  assert.ok((await size(page)).list < 200 && await page.evaluate(() => { const r = document.querySelectorAll('#list .row')[1].getBoundingClientRect(); return r.bottom <= innerHeight + 2; }), 'two shops at short');
+  for (const want of ['1', '2', '0']) { await page.click('#list-grip'); await page.waitForTimeout(450); assert.equal(await at(), want); }
+  for (const [dy, want] of [[-150, '1'], [-30, '1'], [-230, '2'], [60, '2'], [250, '1'], [900, '0'], [-900, '2']]) { await drag(page, dy); assert.equal(await at(), want, `dragged ${dy}`); }
+  const s = await size(page);
+  assert.equal(s.list, s.stage - 64);
+  const g = await page.locator('#list-grip').boundingBox(); // far past both ends, finger still down
+  await page.mouse.move(g.x + 60, g.y + 20); await page.mouse.down();
+  await page.mouse.move(g.x + 60, 1500, { steps: 4 }); assert.ok((await size(page)).list >= 180, 'stays on the screen');
+  await page.mouse.move(g.x + 60, -500, { steps: 4 }); assert.ok((await size(page)).list <= s.stage - 64, 'the chips stay in sight');
+  await page.mouse.up(); await page.waitForTimeout(450);
+  assert.ok(await page.locator('#chains .chip').first().isVisible());
+  assert.equal(await mapAt(page), map, 'the map did not move');
+  assert.equal(await page.locator('#list-grip').evaluate(e => getComputedStyle(e).touchAction), 'none');
+  assert.equal(await saved(page, 'sheet'), '0.35');
+  await page.click('#map-back'); await waitTrail(page, ''); await openMap(page);
+  assert.equal(await at(), '0', 'the tile decides');
+  await page.setViewportSize({ width: 375, height: 600 }); await page.click('#list-grip'); await page.click('#list-grip'); await page.waitForTimeout(450);
+  const low = await size(page); assert.equal(low.list, low.stage - 64, 'follows the screen');
+});
+
+check('E3 E4 an empty list says why, with a way out', ['app.js', "else if (d.reset !== undefined) { resetFilters();", "else if (d.reset !== undefined) {"], async o => {
+  const sea = await o({ saved: SPOT(30, 140, 15) });
+  await sea.click('#t-free');
+  assert.match(await text(sea, '#list .empty'), /この範囲に店舗がありません\s+地図を動かして「このエリアで検索」を押してください。/);
+  await sea.click('[data-to-map]');
+  assert.equal((await size(sea)).at, '0');
+  const page = await o({ saved: PLAN(null, { date: '2026-12-26', start: '05:30' }) });
+  await page.click('#filter-btn'); await page.click('[data-brand="karaokekan"]'); await page.click('[data-done]'); await waitTrail(page, '');
+  await page.click('#t-free');
+  assert.match(await text(page, '#list .empty'), /いま使えるこのプランの料金がありません。/);
+  await page.click('[data-at=plan]');
+  assert.match(await text(page, '#list .empty'), /この時間に使えるこのプランの料金がありません。/);
+  await page.click('#map-filter'); await page.click('#panel [data-cap="200"]'); await page.keyboard.press('Escape'); await waitTrail(page, 'map');
+  assert.match(await text(page, '#list .empty'), /条件に合う店舗がありません。/);
+  await page.click('#list [data-reset]'); await page.click('[data-at=now]');
+  assert.ok(await page.locator('#list .row').count() > 10);
+  assert.equal(await text(page, '#map-filter'), '');
 });
 
 // Nothing sticks out sideways, everything to tap is 44 px, inputs are 16 px. The map's credit link is exempt (inline text).
@@ -639,7 +980,7 @@ const measure = page => page.evaluate(() => {
   }
   return bad;
 });
-const SCREENS = { home: null, map: p => p.click('#t-map-btn'), compare: openList, plan: p => p.click('#t-plan'), filters: p => p.click('#filter-btn'),
+const SCREENS = { home: null, map: p => p.click('#t-map-btn'), half: async p => { await p.click('#t-map-btn'); await p.click('#list-grip'); }, list: openList, free: p => p.click('#t-free'), marks: async p => { await p.click('#t-free'); await p.click('#list-info'); }, plan: p => p.click('#t-plan'), filters: p => p.click('#filter-btn'),
   search: p => p.click('#search-btn'), who: openWho, settings: p => p.click('#settings-btn'),
   card: async p => { await openList(p); await p.locator('.row').first().click(); } };
 for (const [w, h] of [[375, 812], [360, 640], [320, 568]]) for (const lang of ['ja', 'en', 'zh-Hant'])

@@ -36,10 +36,15 @@
     </div>
   </main>
   <main id="fail" role="alert" hidden></main>
-  <!-- The map page: always laid out, so its size is known, but seen only when open (or beside the board on wide screens) -->
+  <!-- The map page, with the list over the map: always laid out, so its size is known, but seen only when open (the map also beside the board on wide screens) -->
   <section id="map-page" aria-labelledby="map-title">
-    <header><button id="map-back" class="ib" data-back></button><h1 id="map-title" tabindex="-1"></h1></header>
-    <div id="map-wrap"><button id="area-btn" hidden></button><button id="loc-btn"></button></div>
+    <header><button id="map-back" class="ib" data-back></button><div class="ttl"><h1 id="map-title" tabindex="-1"></h1><button id="map-who"></button></div><button id="map-plan" class="ib"></button><button id="map-filter" class="ib"></button></header>
+    <div id="when"></div>
+    <div id="stage">
+      <div id="map-wrap"><button id="area-btn" hidden></button><div id="map-btns"><button id="zoom-in" class="ib"></button><button id="zoom-out" class="ib"></button><button id="loc-btn" class="ib"></button></div></div>
+      <div id="chains"></div>
+      <div id="list" tabindex="-1"><div id="list-head"><span id="list-unit"></span><button id="list-grip"></button><button id="list-info" class="ib"></button></div><div id="list-body"></div></div>
+    </div>
   </section>
   <aside id="panel" hidden><button id="grip"></button><div id="panel-body"></div></aside>
   <div id="toast" role="status"></div>

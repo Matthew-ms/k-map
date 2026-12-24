@@ -181,7 +181,7 @@ export const nav = {
   home() { const n = trail.length - 1 - trail.findLastIndex(v => v.page); if (n && !busy) steps(n); },
 };
 function focusAgain(el) {
-  if (el && !el.isConnected) { const name = nameOf(el); el = name && document.querySelector(name); } // redrawn since
+  if (el && !el.isConnected) { const name = nameOf(el); el = name ? document.querySelector(name) : null; } // redrawn since
   el?.focus({ preventScroll: true });
 }
 document.addEventListener('click', e => { if (e.target.closest?.('[data-back]')) nav.back(); else if (e.target.closest?.('[data-home]')) nav.home(); });

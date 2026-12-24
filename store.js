@@ -4,7 +4,7 @@
 //   kmap.identity  { count, customer }; older: { party, customer }
 //   kmap.plan      { date, start, mode, blocks, freeKey, shopId }
 //   kmap.view      { center: { lat, lng }, zoom }
-//   kmap.sheet     share of the screen height, 0.25–0.78
+//   kmap.sheet     share of the screen height, 0.25–0.78: the old app's; no longer read or written, left as it is
 //   kmap.theme     teal / violet / pink / gray, plain text; read in index.html before the first paint, anything else is blue
 //   kmap.seen      true once the first-start sheet was closed
 import { jst } from './price.js';
@@ -41,5 +41,3 @@ export const savePlan = plan => set('kmap.plan', plan);
 
 export const loadView = () => get('kmap.view');
 export const saveView = v => set('kmap.view', v);
-export const loadSheet = () => get('kmap.sheet');
-export const saveSheet = f => set('kmap.sheet', f);
