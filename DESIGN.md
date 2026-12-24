@@ -11,26 +11,28 @@ C:\Users\matth\claude-workflow\docs\ui-redesign-playbook.md
 ## Layout
 
 - **Phone first.** Base styles are the phone layout (check at 375 × 812);
-  wider screens get a centred column, nothing more. Designing wide first is
-  how a form ends up scrolling past its own Save button.
+  from 768 px the same screens are a 400 px column with the map beside it.
+  Designing wide first is how a form ends up scrolling past its own button.
 - **The most important figure first, and large.** The one value every record
-  needs goes at the top, not under a plain dropdown.
+  needs goes at the top: the cheapest price on home, the price now on a shop,
+  the total on the plan.
 - **The primary action is always on screen.** Pin it to the foot of the sheet,
-  and let it name what it will do ("Add ¥1,280", "Import 3 rows"). A count or
-  amount in the button is the last check before the tap.
-- **Fold what most people never use** behind a "More" row that says what it
-  holds ("More · 2 tags"), so shutting it never hides a value. Open it from the
-  start when the record already uses any of it.
+  and let it name what it will do ("12店を表示", "20:30に安い店を選ぶ"). A count or
+  time in the button is the last check before the tap.
+- **Fold what most people never use** behind a row that says what it holds
+  ("機種を選ぶ（14） · 2件選択中", "計算の内訳 · ＊ +1D"), so shutting it never hides a
+  value. Open it from the start when something in it is chosen.
+
 ## Controls
 
 - **Chips over dropdowns** for short option sets, showing each option as
   itself. Browser dropdowns look different from the rest of the app.
-- **Lay the native picker invisibly over a chip** when the list is long. The
-  phone's own picker opens on tap and nothing has to be built.
+- **Dates and times are chips with the phone's own picker laid invisibly over
+  them**, not ‹ › steppers: it opens on tap and nothing has to be built.
 - **A segmented control for "pick one of two to four"**, with no gap between
   segments.
-- **Switches for settings that take effect immediately** (`role="switch"`).
-  Checkboxes imply a form to submit.
+- **Everything acts at once.** No form is submitted, so there is no checkbox and
+  no Save button.
 - **44 px minimum touch target, 16 px minimum font on inputs.** Smaller input
   text makes iOS zoom on focus.
 
@@ -42,7 +44,8 @@ Keep **separate colour channels**, and never let one carry another's meaning:
 2. **Worry** (warnings): amber, used only where a state needs attention, and
    always written out.
 3. **Identity** (which chain): Jankara red, Big Echo blue, Manekineko amber,
-   Karaoke-kan green, on pins and chain badges only, never used to signal a state.
+   Karaoke-kan green, on pins, marks and the pale chain tiles only, never used
+   to signal a state.
 
 Ordinary things use calm colours. If every normal row shouts, nothing is left
 for a real warning.
@@ -56,10 +59,10 @@ for a real warning.
 
 ## Words
 
-- **Name the thing, not the kind.** A record with no name is titled by its
-  category ("Groceries"), not by its type ("Expense").
-- **Say the consequence, not the mechanism.** "This will not move a balance"
-  beats an error code.
+- **Say the consequence, not the mechanism.** "通信を確認して、もう一度お試し
+  ください。" beats an error code.
+- **Say what the app does not know.** "料金を確認" and "掲載されていません" are honest;
+  0円 is not.
 
 ## Data behind the UI
 
@@ -68,10 +71,9 @@ for a real warning.
   default freezes today's answer; a worked-out one lets a better default reach
   everything nobody chose.
 
-## The new look: tile board (picked 2026-12-23; parts 1 to 5 of 6 built 2026-12-24)
+## The new look: tile board (picked 2026-12-23, all six parts built 2026-12-24)
 
-Until its part of `docs/ui-plan.md` is built, a screen follows the rules above; after that, this section wins. Drawing:
-`docs/ui-board.html`. Style list: C:\Users\matth\claude-workflow\ui\STYLE.md (whole-app style S2).
+Drawing: `docs/ui-board.html`. Style list: C:\Users\matth\claude-workflow\ui\STYLE.md (whole-app style S2).
 
 - **Look:** home is a board of tiles; the deep tile holds the cheapest price now, because that is the question people open
   the app with. A tile grows into its screen.
@@ -103,12 +105,18 @@ Until its part of `docs/ui-plan.md` is built, a screen follows the rules above; 
   exists once, in `ui.js`: use it, don't write a second one. `node scripts/check-ui.js` measures contrast, tap sizes and input text.
 - **Button rank:** one filled button per sheet. A link to another site is the pale second kind, so この店にする stays the only filled one.
 - **Going back:** every page, panel and small sheet is one step in the browser's history (`nav` in `ui.js`), so ←, Escape, Android's Back
-  and the iPhone's edge swipe do the same. × on a panel closes everything. A reload starts at home.
+  and the iPhone's edge swipe do the same. A reload starts at home.
 - **Exceptions to STYLE.md:** S2 has no way between subjects except through home; here the list has its own plan and filter
   buttons, because people compare and plan back and forth.
 - **Home fits one screen** down to 320 × 568, in every language. When it gets low, places 2 and 3 on the deep tile go first; a long shop name takes
   two lines only from 721 px of height. Tiles change their contents, never themselves, so a finger on one survives the minute clock.
 - **Nothing to show is always said** on the tile itself (–, 受付できるものなし, この範囲に店舗がありません), with what to do when there is something to do.
+- **Filters and search** are small sheets over whatever is open, and what is behind follows each tap. Search is full height with its box at the top,
+  so the phone's keyboard never covers it. Before a word is typed it shows the six nearest shops, when the location is known.
+- **Wide screens** (from 768 px): a 400 px column, the map always beside it. No map tile, no grip, no strip: the map is there already.
+  Small sheets and messages stay in the column, so nothing covers the map.
+- **The phone's bar** has the page's colour, in every theme, light and dark. The opening screen is blue: a manifest holds one plain colour.
+- **A cheaper free time carries its marks and their meaning,** so a drink that comes on top is not taken for a plain saving.
 - **Finds used:** none.
 
 ## Before calling a screen done
@@ -128,7 +136,4 @@ Until its part of `docs/ui-plan.md` is built, a screen follows the rules above; 
 
 ## Project-specific rules
 
-- The K-map UI rules, each with its reason, are in CLAUDE.md under "UI rules
-  (redesign 2026-10)". They win where they are more specific than this file.
-- Dates and times are chips with the phone's own picker laid invisibly over
-  them, not ‹ › steppers — the plan sheet was redesigned that way in 2026-10.
+- The rules for each screen, each with its reason, are in CLAUDE.md under "UI rules". They win where they are more specific than this file.

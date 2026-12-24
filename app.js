@@ -925,7 +925,7 @@ $('filter-btn').onclick = $('map-filter').onclick = () => go({ type: 'filters' }
 $('settings-btn').onclick = () => go({ type: 'settings' });
 $('t-now').onclick = $('map-who').onclick = () => go({ type: 'who' });
 $('t-map-btn').onclick = () => openList({}, map ? SHORT : FULL);
-$('t-free').onclick = () => openList({ mode: 'free', brand: null });
+$('t-free').onclick = () => openList({ mode: 'free' });
 $('t-plan').onclick = $('map-plan').onclick = openPlan;
 $('loc-btn').onclick = locate;
 $('list-info').onclick = () => go({ type: 'marks' });

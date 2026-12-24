@@ -74,3 +74,9 @@ One line per decision and why.
 - 2026-12-24 UI redesign part 5: the calculation is folded, and its row names the marks inside (＊ † +1D), so folding never hides that a price is an inference.
 - 2026-12-24 UI redesign part 5: the date and time pickers are never redrawn: the minute clock would shut one that is open. An empty value or a day before today is ignored.
 - 2026-12-24 UI redesign part 5: a free time the shop marks 未実施 says "none listed", not "past last entry": the old words were wrong.
+- 2026-12-24 UI redesign part 6: files are asked for with a version (`?v=18`) and the offline worker always asks the server again: GitHub lets a browser keep a file for 10 minutes, so an update mixed old and new files.
+- 2026-12-24 UI redesign part 6: the map library and Google's letters load without holding up the page, and "did not load" is said after 8 seconds: a server that hangs left the page blank. The map still appears if it comes later.
+- 2026-12-24 UI redesign part 6: files from cdnjs come from the saved copy first: their addresses name a version, so they never change.
+- 2026-12-24 UI redesign part 6: when nothing in the planned time has a price, the line says so instead of "掲載分のみ：1人 0円": 0円 reads like a free visit.
+- 2026-12-24 UI redesign part 6: the nearest shops show under the search box only when the location is known already; search never asks for it.
+- 2026-12-24 UI redesign part 6: on wide screens closing a shop puts the map back where it was, as on the phone.

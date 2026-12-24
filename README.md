@@ -1,7 +1,7 @@
 # K-map
 
-Phone-friendly map for comparing karaoke shops by brand, price, room type and machine.
-MVP: Jankara, Osaka Namba/Shinsaibashi.
+Phone app that compares karaoke shops (ジャンカラ, ビッグエコー, まねきねこ, カラオケ館) by price: a board of tiles, a map with a ranked list, a page per
+shop and a plan with the total of a visit.
 
 **Live:** https://matthew-ms.github.io/k-map/ (GitHub Pages, deploys on every push to `main`)
 
@@ -10,8 +10,9 @@ MVP: Jankara, Osaka Namba/Shinsaibashi.
 - `price.js` holds the price rules (which row applies at a given moment) and is shared by the app and the tests.
 - `data/holidays.json` (Japanese public holidays, from holidays-jp.github.io) is refreshed by the crawler.
 - `i18n.js`: UI languages (日本語 default, English, 繁體中文). Strings are keyed by their Japanese text; `npm test` checks that every `t('…')` has an entry in each dictionary and that no text is unused. Shop names and the chains' remarks are not translated.
-- The site (`index.html`, `app.js`) is static: Leaflet + OpenStreetMap, reads `data/shops.json`, filters on the device.
+- The site (`index.html`, `app.js`, `style.css`) is static: Leaflet + OpenStreetMap, reads `data/shops.json`, filters on the device.
 - `ui.js`: the shared controls and going back (browser history). `store.js`: what is saved on the phone. `geo.js`: distance and area, without Leaflet.
+- `sw.js`: the copy on the phone for use offline. A new version of the app: raise `CACHE` there and every `?v=` in `index.html` to the same number.
 - `data/shops.json` is the contract between the two halves.
 
 ## Run it
@@ -21,8 +22,8 @@ MVP: Jankara, Osaka Namba/Shinsaibashi.
     npm run crawl -- --brands=jankara --areas=10 --offline  # parser work on one Jankara area (writes only that area!)
     npm test                   # parser + price-rule tests
     npm run serve              # http://localhost:8080
-    node scripts/check-ui.js   # drives the app in a phone-sized browser, frozen data and clock (~20 s); --faults proves the checks
-    node scripts/screenshot.js # phone screenshots (home, first start, map, list, card, plan, filter, who, settings, search × 3 languages) → screenshots/
+    node scripts/check-ui.js   # drives the app in a phone-sized browser, frozen data and clock (~1 min); --faults proves the checks
+    node scripts/screenshot.js # phone screenshots (every screen × 3 languages; --scheme=dark, --theme=teal, --size=1024x768) → screenshots/
 
 ## Chains
 | Chain | Shop list | Prices |
@@ -82,13 +83,13 @@ a failure when the kept record is over 28 days old or more than 10% of a chain's
 ## Plan names
 The chains' headings mix the plan with times, days, last entry and slogans. `slotName` (price.js) shows a short name
 (「期間限定 おはカラフリータイム 最終受付12:00」 → おはカラフリータイム); when that drops real information (days, other time
-windows, conditions), the card lists the site's own heading under the table. Big Echo's 最終受付 written in a heading
+windows, conditions), the shop page lists the site's own heading under お店からの注意. Big Echo's 最終受付 written in a heading
 is read into `last_entry`.
 
 ## Phases
 Done: 1. real-data map · 2. prices + shop card · 2.5 identity, site-style table, compare, area search, walking time ·
 3. filters + price now · 4. all Jankara (212 shops) · 5. weekly GitHub Actions update · 7. plan (price for my visit):
-pick a shop with この店にする, set date / start / 30分 steps or free time; the plan card shows the estimated total.
+pick a shop with この店にする, set date / start / 30分 steps or free time; the plan shows the estimated total.
 30分 stays are priced block by block by the slot running at each block's start.
 
 Next: 6. more brands (one parser per chain, same validator; OpenStreetMap fallback for location-only shops).

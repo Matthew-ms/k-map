@@ -36,18 +36,18 @@ Tick a line only after trying it in the finished app. "Text" quotes are the Japa
 - [x] F22 日本語, English, 繁體中文; saved; redraws the open sheet. Shop names and the shops' own remarks stay Japanese
 
 ### Filters (this visit only, applied as you tap)
-- [ ] F23 Chains, several at once, with the number in the area; chains not in the area are left out
-- [ ] F24 Machines: DAM系すべて, JOYSOUND系すべて; 14 single models folded behind "機種を選ぶ（14）"; the fold opens by itself and says "n件選択中" when one is picked
-- [ ] F25 Max price for 30 min right now: 指定なし, 200 / 300 / 500円以下, for the current people and type
-- [ ] F26 With a max price: "いま30分料金のない店舗（営業時間外など）は除外されます"
-- [ ] F27 リセット
-- [ ] F28 "12店を表示" closes the sheet; disabled at 0
+- [x] F23 Chains, several at once, with the number in the area; chains not in the area are left out
+- [x] F24 Machines: DAM系すべて, JOYSOUND系すべて; 14 single models folded behind "機種を選ぶ（14）"; the fold opens by itself and says "n件選択中" when one is picked
+- [x] F25 Max price for 30 min right now: 指定なし, 200 / 300 / 500円以下, for the current people and type
+- [x] F26 With a max price: "いま30分料金のない店舗（営業時間外など）は除外されます"
+- [x] F27 リセット
+- [x] F28 "12店を表示" closes the sheet; disabled at 0
 
 ### Search
-- [ ] F29 All 1,582 shops in Japan, by name, chain (also in the current language) or address; ignores width, case, kana type and spaces; all words must match
-- [ ] F30 Name matches first, then nearest; row shows badge, name, chain, city, walking time
-- [ ] F31 At most 30, then "ほかn店舗。もう少し詳しく入力してください"
-- [ ] F32 Keeps the last words; focus only when empty; Enter puts the keyboard away; the sheet is full height for the keyboard
+- [x] F29 All 1,582 shops in Japan, by name, chain (also in the current language) or address; ignores width, case, kana type and spaces; all words must match
+- [x] F30 Name matches first, then nearest; row shows badge, name, chain, city, walking time
+- [x] F31 At most 30, then "ほかn店舗。もう少し詳しく入力してください"
+- [x] F32 Keeps the last words; focus only when empty; Enter puts the keyboard away; the sheet is full height for the keyboard
 
 ### Comparison
 - [x] F33 Price at いま (with the clock time) or at プランの時刻; the title says which
@@ -94,11 +94,11 @@ Tick a line only after trying it in the finished app. "Text" quotes are the Japa
 - [x] F68 ＊ 2+ price shown for 1 person · † closest customer type · +1D one drink on top; each explained in words
 
 ### Sheets and app
-- [x] F69 Phone sheets: drag the grip (25–78%) or tap it (35 / 55 / 78%); one saved size; search stays full. Since part 3: the list only (short, half, full), decided by the tile, not saved; the old panels keep their grip until their part
-- [ ] F70 From 768 px wide the sheet is a side panel, without a grip
+- [x] F69 Phone sheets: drag the grip (25–78%) or tap it (35 / 55 / 78%); one saved size; search stays full. Since part 3: the list only (short, half, full), decided by the tile, not saved
+- [x] F70 From 768 px wide the sheet is a side panel, without a grip. Since part 6: a 400 px column for everything, the map always beside it
 - [x] F71 Prices follow the clock (every minute)
 - [x] F72 Light and dark follow the phone; reduced motion respected
-- [ ] F73 Installable; opens offline with the last data
+- [x] F73 Installable; opens offline with the last data
 
 ## 2. Empty, error and first-start states
 
@@ -108,7 +108,7 @@ Tick a line only after trying it in the finished app. "Text" quotes are the Japa
 | E2 | No account | The app has no sign-in, so there is no signed-out state |
 | E3 | No shop in the area or filters | Compare button "0店…" disabled; 条件に合う店舗がありません。 Since part 2 the tiles say so; an empty area says この範囲に店舗がありません and what to do |
 | E4 | No price for this kind now / at the plan's time | いま使えるこのプランの料金がありません。 / この時間に使えるこのプランの料金がありません。 Tiles: –, 受付できるものなし |
-| E5 | Search: nothing typed / nothing found | 全国1,582店舗から探せます / 見つかりませんでした。漢字の地名や住所の一部（例：梅田、中央区）でも探せます |
+| E5 | Search: nothing typed / nothing found | 全国1,582店舗から探せます / 見つかりませんでした。漢字の地名や住所の一部（例：梅田、中央区）でも探せます Since part 6, with nothing typed and a known location, also the six nearest shops (近くの店舗) |
 | E6 | Shop without prices | 料金表は公式サイトで画像・PDF… / アプリで読み取れない… Since part 4 without price tiles or a table |
 | E7 | Special-price period | …は特別料金です。料金は店頭でご確認ください。 |
 | E8 | No 30-min price now / none today | いまの時間帯の30分料金は掲載されていません / 今日の料金は掲載されていません。 Free time tile: 受付できるものなし. Since part 4, with nothing listed today the second sentence stands alone, without tiles |
@@ -118,7 +118,7 @@ Tick a line only after trying it in the finished app. "Text" quotes are the Japa
 | E12 | Plan: no free time / past last entry / no shop yet | この開始時刻から使えるフリータイムがありません（最終受付を過ぎています）。 / この開始時刻に使えるフリータイムの掲載がありません。 / 店舗を選ぶと、使えるフリータイムが表示されます。 Since part 5 each is said once, and a free time the sheet marks 未実施 (not offered) is no longer called "past last entry" |
 | E13 | Location not supported / refused | この端末では位置情報を使えません / 位置情報を取得できませんでした。… |
 | E14 | Prices typed in over 90 days ago | 確認から…日経っています。… |
-| E15 | Data or map library does not load, nothing saved yet | **Nothing at all**: empty buttons or a blank page (see audit 1.6). Since part 2: データを読み込めませんでした with もう一度読み込む; without the map library everything else works |
+| E15 | Data or map library does not load, nothing saved yet | **Nothing at all**: empty buttons or a blank page (see audit 1.6). Since part 2: データを読み込めませんでした with もう一度読み込む; without the map library everything else works. Since part 6 also when Google or cdnjs hang instead of failing; the map comes when it is there |
 
 ## 3. Stored on the phone (keep the keys and shapes)
 
@@ -199,6 +199,42 @@ freeKey, shopId} · `kmap.view` {center, zoom} · `kmap.sheet` (share of the scr
   and free time, 1 and 3 people). No total, price each, choice, window or line of the calculation differs. Explained differences, in words only:
   the line 開始時刻を過ぎています (6,192), a warning said twice before (7,268), the new wording of the cheaper free time with the same price (7,448),
   no shop (1,184), and 226 states that said "past last entry" about a free time the shop does not offer that day (未実施).
+
+**After part 6 (2026-12-24): all 25 points once more, in the finished app** (live data of the day; 375 × 812 unless it says otherwise)
+
+| Point | Before | Now |
+|---|---|---|
+| 1.1 prices on the map | none | 7 of 7 pins and groups that have room |
+| 1.2 pins without prices | look the same | smaller and paler |
+| 1.3 the plan's shop name | 3 letters | whole, also at 320 px |
+| 1.4 marks on amber / green | 2.15 / 3.30 | 7.82 / 5.16 |
+| 1.5 buttons at 320 px | 40 px | 44 px |
+| 1.6 data or map does not load | blank page | message and a button; the rest works |
+| 1.7 the location message | 4 lines, half width | 2 lines, 343 px |
+| 2.1 shops in sight in the list | 5 of 20 (2 at 320 × 568) | 9 of 20 (5) |
+| 2.2 letters of 12 px or less | 64%, "+1D" 9 px | 24%, "+1D" 12 px |
+| 2.3 what the marks mean | 1,765 px down | ⓘ at 180 px |
+| 2.4 map above the list | 119 px | 506 short, 334 half |
+| 2.5 where the list opens | 900 px down | at the top |
+| 3.1 price now on a shop | starts at 429 px | tile starts at 257 px (201 at 320 × 568) |
+| 3.2 price types in sight | 1 of 5 | 5 of 5 |
+| 3.3 shop card height | 1,050 in 597 | 1,018 in 553, what can be used now first |
+| 3.4 a button over the shop's pin | yes | no |
+| 4.1 plan without a shop | no button | "20:30に安い店を選ぶ" |
+| 4.2 plan height | 701 in 597 | 719 in 684; the total ends at 161 px |
+| 4.3 where the plan opens | past the name | at the top |
+| 5.1 filters | 904 in 597 with models open, chains in data order | 417 closed, 825 in 587 with models open, fixed order |
+| 5.2 empty search | one 12 px line | that line and the six nearest shops |
+| 6.1 buttons and what is chosen | black, white, grey | the theme colour |
+| 6.2 letters as icons | × ↗ ☎ ▾, the phone's font | drawn icons, Nunito and Zen Maru Gothic |
+| 6.3 outlined parts | every chip, button and card | none |
+| 6.4 the phone's bar and opening screen | #e60012 | the page's colour; #105698 |
+
+- **Totals and hints before and after:** 163,200 states of the plan. 37,398 lost the line that said 0円 (342 shops), 12,606 hints now carry their marks; nothing else differs.
+- **Filters and search before and after:** 4,873 states, the same shops in the same order.
+- **Saved values:** made by using the live version, then every screen of the new app was opened: nothing differs. After changing everything, nothing is
+  gone, shapes are the same, only `kmap.theme` is new, and the live version still opens with them.
+- **Update from the live version:** the new version shows at the first reload, old and new files don't mix, the settings stay, offline works.
 
 ## 5. Where each function lives in the new look (2026-12-23)
 

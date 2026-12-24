@@ -36,49 +36,47 @@ See DECISIONS.md (why things are the way they are).
 - `crawler/cache/` and `manual/` don't exist there, so `--offline` has nothing to read. Fetching needs the
   environment's network access set to **Custom** with: jankara.ne.jp, big-echo.jp, shop.big-echo.jp,
   www.karaokemanekineko.jp, karaokekan.jp, karaokekan.net, holidays-jp.github.io.
-- UI work (index.html, app.js, style.css, i18n.js, price.js) needs no network beyond the defaults, except that
+- UI work (index.html, app.js, ui.js, store.js, geo.js, style.css, i18n.js, price.js) needs no network beyond the defaults, except that
   screenshots need cdnjs.cloudflare.com (Leaflet) and tile.openstreetmap.org (map tiles) allowed too.
 
-### UI rules (redesign 2026-10, each with its reason)
-- Colour channels never mix: chain colours (Jankara red, Big Echo blue, Manekineko amber, Karaoke-kan green) appear
-  only on pins and chain badges; buttons and what is chosen are the theme colour (`--action`, blue by default; since
-  2026-12-24), prices and いま are ink; warnings are
-  amber and always written out. Reason: Jankara's red used to also be the action, price and いま colour, so a red
-  thing could mean four things.
-- Every tap target is at least 44 px (`--tap`), every text input at least 16 px. Reason: the audit found pins at
-  30 px and header buttons at 38 px; under 16 px iPhones zoom in on focus.
-- Pins that would overlap merge into a group with its count and lowest price (Leaflet.markercluster, 56 px radius, measured); tapping zooms in and
-  shops in one building fan out. Without the add-on the map falls back to plain pins. Reason: 24 Namba pins stacked
-  and taps landed on the wrong shop.
+### UI rules (the tile board, redesign of 2026-12, each with its reason)
+How it looks (colours, letters, corners, motion) is in DESIGN.md "The new look"; every function, its number and its check: docs/ui-functions.md.
+- Colour channels never mix: chain colours (Jankara red, Big Echo blue, Manekineko amber, Karaoke-kan green) only on marks, pins and the pale
+  chain tiles; the theme colour (`--action`) on buttons and what is chosen; prices and いま are ink; warnings amber and always written out.
+  Reason: Jankara's red was once also the action, price and いま colour, so a red thing could mean four things.
+- Every tap target is at least 44 px (`--tap`), every text input at least 16 px. Reason: pins were 30 px and header buttons 38 px; under 16 px
+  iPhones zoom in on focus. `check-ui.js` measures both.
+- Every control exists once, in `ui.js`, and every colour, gap and letter size has a name at the top of `style.css`. Reason: a second one drifts.
+- Every page and small sheet is one step in the browser's history (`nav` in `ui.js`), so ←, Escape, Android's Back and the edge swipe agree.
+  Never close something without `nav`, or Back leaves the app.
+- Home is a board of tiles, no two opening the same thing, on one screen from 320 × 568, in every language. Language and theme colour are in
+  settings (gear). Reason: three tiles leading to one half-map page was needless (owner).
+- Map and list are one page: the list lies over the map, with a grip (drag, or tap for short → half → full). The tile decides the size; none is
+  saved, and `kmap.sheet` is left alone. Reason: the owner reads ranking and place together.
+- One ranked list, one row per shop; each chain's cheapest carries チェーン最安 (a section per chain repeated 7 of 31 rows). It ranks at いま or at
+  the plan's start; the title says which. Tiles, pins and list all use `rank()`, so they never disagree.
+- Pins carry prices; a label that would cover another leaves its price out. Pins closer than 56 px (measured) merge into a group with its count and
+  lowest price; tapping zooms in, and shops in one building fan out. Without the add-on: plain pins. Reason: 24 Namba pins stacked and taps
+  landed on the wrong shop.
+- Shop page: the price right now comes first and large, beside the free time that can still be entered (it sat 339 px down, 620 px for Big Echo).
+  Price type chips switch one 2-column table (the every-type table was 676 px wide in 345). この店にする and booking stay at the foot. Long hours
+  and notes fold, so official text never sits above the prices.
+- Opening a shop, from anywhere, zooms the map to it (17) with its pin large on top. One outside the searched area shows このエリアで検索 but does not
+  change the list (owner's choice, 2026-11). Reason: the owner wants to see where a shop is as soon as they look at it.
+- Plan page: the total first and large, then what stands in the way and a cheaper free time with a one-tap switch; the total stays on screen at
+  320 × 568, because every choice below changes it. The phone's own date and time pickers lie invisible over chips at 16 px (the browser's
+  13 px boxes made iPhones zoom in) and are never redrawn, or the minute clock would shut one. The app never changes a saved plan by itself.
+- Filters and search are small sheets. Filters apply as you tap; the button says how many shops are left and closes the sheet. Machines start as
+  two families, single models fold; the price limit is four chips (the slider was hard to set). Search covers all shops in Japan.
+- From 768 px everything is a 400 px column and the map is always beside it, so home has no map tile there: one map cannot be in two places.
+- A mark (＊ † +1D) is explained wherever its price shows, and folding never hides that a price is an inference. Pins leave marks out; ⓘ says so.
 - Primary buttons name their result ("12店を表示").
-- Home (redesign part 2, 2026-12): a board of tiles, no two opening the same thing; it fits one screen from 320 × 568. Language and
-  theme colour are in settings (gear). The plan tile says what the plan is ("今日 20:30〜 2時間"), not an instruction.
-- Shop card: the price right now is the first thing, large (it used to sit 339 px down, 620 px for Big Echo).
-  Customer-type chips switch one 2-column table; there is no every-type table (it was 676 px wide in 345 and
-  scrolled sideways inside a scrolling card). この店にする and the booking/phone button are pinned in the sheet
-  foot (`.sheet-foot`), always on screen. Shop page and Google Maps are 44 px icon buttons beside the name. Long
-  opening hours fold to one line and notes fold behind a row that says how many there are, so official text never
-  sits above the prices.
-- Comparison: one ranked list, one row per shop; each chain's cheapest carries a チェーン最安 tag (a separate
-  per-chain section repeated rows: 31 rows for 24 shops, 4.2 screens). It ranks at いま or at the plan's start
-  (owner's choice, 2026-10); the title says which. Since part 3 (2026-12-24) it lies over the map on one
-  page: time and kind above, chains on the map, ⓘ explains the marks.
-- Plan sheet: the total is first and large, the cheaper-plan hint right under it with a one-tap switch (the total
-  used to be last, at 680–822 px on an 812 px phone). The visit is a sentence of chips; the phone's own date/time
-  picker lies invisible over each chip at 16 px (the browser's 13 px boxes made iPhones zoom in). Word order
-  follows the language ("From Thu 10/29 22:00" in English). Its pinned button opens the comparison at the plan's time.
-- Filters are a sheet, not a popover (the popover was 672 px tall and still scrolled). Machines start as the two
-  families; single models fold behind 機種を選ぶ. The price limit is four chips (the 13 px slider was hard to set).
-  Filters apply as you tap; the pinned button says how many shops are left ("12店を表示") and closes the sheet.
-- Search (header magnifier) covers all shops in Japan, not just the searched area. Opening any shop card zooms the map to
-  it (17) with its pin large on top; a shop outside the searched area shows このエリアで検索 but doesn't change the
-  comparison (owner's choice, 2026-11). Reason: the owner wants to see where a shop is as soon as they look at it.
-- The list over the map has a grip: drag, or tap for short → half → full. The tile decides how it opens, so no size is saved
-  (owner, 2026-12-23; `kmap.sheet` is left alone). Reason: the owner wants to read the map while comparing. The old panels (card,
-  plan, filters) keep their grip until their part of the redesign.
-- Folding rows (details/summary) carry their own ▾ / ▴, because the 44 px flex layout drops the browser's marker.
-- Machine names have one spelling across chains (crawler/common.js `normalizeMachine`): "LIVE DAM WAO" → "LIVE DAM
-  WAO!", otherwise the filter showed the same machine twice.
+- Prices need both the shops and the holidays; the app starts without the map library and without Google's letters. Reason: without holidays the
+  wrong day's prices would show, and a server that hangs left the page blank.
+- A new version: raise `CACHE` in `sw.js` and every `?v=` in `index.html` to the same number (`npm test` compares them). Reason: GitHub lets a
+  browser keep a file for 10 minutes, so new and old files mixed.
+- Machine names have one spelling across chains (crawler/common.js `normalizeMachine`): "LIVE DAM WAO" → "LIVE DAM WAO!", otherwise the filter
+  showed the same machine twice.
 
 ### Checking UI changes yourself
 - After changing anything the owner sees, check it yourself in a phone-sized browser before asking them to test on
@@ -87,10 +85,10 @@ See DECISIONS.md (why things are the way they are).
   don't install another version. When `HTTPS_PROXY` is set, launch with
   `proxy: { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' }` or outside requests fail (the script
   below does this). On the owner's computer, use the Playwright MCP server.
+- `node scripts/check-ui.js` (about a minute) tries every function; a new function gets a check there, seen failing once (`--faults`).
 - Use `node scripts/screenshot.js`: it serves the project locally, emulates an iPhone 13 with locale ja-JP and time
-  zone Asia/Tokyo, and screenshots map, shop card, compare, plan, filters and identity in all 3 languages into
-  `screenshots/` (git-ignored). Options at the top of the file: `--lang`, `--time` (fake clock), `--shop`, `--device`,
-  `--url`. It collects page errors, console errors and failed requests, and exits 1 on any of them. Look at every
+  zone Asia/Tokyo, and screenshots every screen in all 3 languages into `screenshots/` (git-ignored). Options at the top of the
+  file: `--lang`, `--time` (fake clock), `--shop`, `--scheme=dark`, `--theme`, `--size=320x568`, `--url`, `--out`. It collects page errors, console errors and failed requests, and exits 1 on any of them. Look at every
   screenshot of the screens the change touches, not just the exit code; add a screen to the script when a change
   touches one it doesn't capture.
 - If CDN files or map tiles fail to load, the environment's network allowlist is blocking them: tell the owner which

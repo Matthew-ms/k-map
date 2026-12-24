@@ -8,80 +8,32 @@
 - Manekineko one-click round (2026-11-08): `node scripts/manekineko-pdfs.js` moves the PDFs the owner clicked from Downloads
   into `manual/` and writes the list of what is left (`manual/manekineko-download-list.html`). Tried on real downloads 2026-11-08: file names match.
 - Older finished work (2026-11-01 to 2026-12-14, also year-end prices and the weekly crawl fix: Big Echo parser, crawl fixes, shop search, resizable sheets): [docs/progress-archive.md](docs/progress-archive.md).
-- **UI redesign part 1, Base (2026-12-24, branch `claude/redesign-1-base-488b4b`, not pushed).** The app keeps its screens, in named
-  colours (5 themes, light and dark), Nunito + Zen Maru Gothic, drawn icons and shared pieces (`ui.js`). Every panel and small sheet
-  is one step back for ←, Escape, Android's Back and the edge swipe. New: `store.js`, `geo.js`, `scripts/check-ui.js`.
-  Two bugs of the old app are gone: sheets no longer reopen scrolled down, and Escape goes one step, not all.
-  Checked: 73 tests; `check-ui.js` 29 of 29, and each check failed once with its function broken on purpose; lowest text contrast 4.80
-  (4.5 needed; the marks were 2.15 and 3.30); pictures in 3 languages, light and dark, 375 and 320 px, blue, violet and pink, and 1,200 px wide;
-  longest name, 20 people, no shop, no location, no price now, empty area; Android emulator (touch, Back, edge swipe, keyboard, map tiles);
-  values saved by the old version read back; offline after one visit.
-  **Not verified on the owner's phone** (open until the owner has a phone to test with, see Next): iOS Safari, the iPhone's edge swipe, home-screen mode, touch feel.
-  Not measured: screen readers. Typing on the emulator lost letters, but the same happened in the old version (the test tool).
-- **UI redesign part 2, Home (2026-12-24, branch `claude/redesign-2-home-ccc41c`, not pushed).** The owner accepted part 1 on 2026-12-24,
-  without a test on their iPhone. The app now opens on a board of tiles: cheapest now, map, free time, plan and the four chains, each opening
-  its own thing. New: first-start sheet, settings (language, theme colour), loading shapes, and a message with a button when the shops
-  don't load. The searched area is saved only when someone searches an area. The shop's × is on the plan sheet.
-  Fixed on the way: an error page from the server was used although a good copy was saved; letters still loading at the first visit were not kept for offline
-  use (already so in part 1); English "1 shops" / "1 ppl"; part 1 leftovers 1, 2, 3 (header and plan card) and `LANG_SHORT`.
-  Checked: 77 tests; `check-ui.js` 47 of 47, each caught its planted fault; lowest contrast 4.80; 152 pictures (3 languages, light, dark,
-  violet, 375 × 812 and 320 × 568); real map tiles; longest name, 20 people, location refused, no shop, empty area, no price now;
-  Android emulator (touch, dragging the map, Back, keyboard). Audit 1.3: the plan's shop name shows 6 letters at 320 px (was 3), two lines on
-  tall phones; 1.5: buttons 44 px at 320 px (was 40); 1.6: message and retry (was a blank page).
-  **Not verified on the owner's phone** (open until the owner has a phone to test with, see Next): iOS Safari, safe areas, edge swipe, home-screen mode, touch feel, real GPS.
-- **UI redesign part 3, Map and list (2026-12-24, branch `claude/redesign-3-map-list-b4d174`, not pushed).** The owner accepted part 2 on 2026-12-24,
-  without a test on their iPhone. Map and comparison are one page: pins with prices, the list over the map in three sizes, time and kind above it,
-  chains on the map, plan and filter in its header, ⓘ explains the marks. `kmap.sheet` is no longer read. New: `scripts/next-copy.js`.
-  Fixed on the way: a page error when going back from a panel opened through the message's button (part 1); the search button covered the open
-  shop's pin (audit 3.4); with a bar at the bottom of the phone the full list covered the chain chips (found on the emulator).
-  Checked: 77 tests; `check-ui.js` 64 of 64, each caught its planted fault; numbers before and after in `docs/ui-functions.md` section 4; pictures in 3 languages, light and
-  dark, 375 × 812 and 320 × 568, teal and pink, 1,200 px wide, real map tiles; longest name, 20 people, location refused, empty area, few prices, values
-  saved by the old version; Android emulator (touch, dragging the grip, scrolling, Back, edge swipe). Pinch by two simulated fingers in Chromium only.
-  **Not verified on the owner's phone:** iOS Safari, dragging and pinching by hand, safe areas, edge swipe, real GPS.
-  The owner accepted part 3 on 2026-12-24 without a phone test; the softened map pictures stay.
-- **UI redesign part 4, Shop page (2026-12-24, branch `claude/redesign-4-shop-785bd6`, not pushed).** A shop opens as a page: map strip with its pin on top,
-  the price right now and the free time that can still be entered as two tiles, then people, price types, table, machines, notes, source; この店にする and booking stay
-  at the foot. The price functions were moved, not rewritten. Icon buttons have no outlines any more (part 1 leftover 3). Offline copy: v16.
-  Checked: prices before and after, 143,860 states of the card over all 1,582 shops, no price, time or name differs (`docs/ui-functions.md` section 4); 77 tests;
-  `check-ui.js` 77 of 77, each caught its planted fault; lowest contrast 4.80; pictures in 3 languages, light and dark, 375 × 812, 320 × 568 (violet), 1,200 px wide;
-  longest name, 20 people, long hours, text instead of prices, third day column, no prices; values saved by the old version; Android emulator (touch, dragging the strip,
-  scrolling, price types, choosing, Back, edge swipe, keyboard, a shop outside the area). Found on the way: part of the hours row did not take taps (36 of 44 px).
-  **Not verified on the owner's phone:** iOS Safari, safe areas, edge swipe, that iPhones don't turn numbers into phone links, touch feel. Not measured: screen readers.
-  The owner accepted part 4 on 2026-12-24 without a phone test.
-- **UI redesign part 5, Plan (2026-12-24, branch `claude/redesign-5-plan-6421f4`, not pushed; waits for the owner's yes).** The plan opens as a page: shop and
-  total on the deep tile, warnings, a cheaper free time with a one-tap switch, then time or free time, when, length and people, price type, 計算の内訳 folded; the
-  comparison button stays at the foot. The price functions were moved, not rewritten. Offline copy: v17. Part 1 leftover 4 (`planSummary`) is out. Part 3 leftover 4: a start
-  more than 30 minutes ago gets the amber line 開始時刻を過ぎています。; the saved plan is never changed by itself.
-  Fixed on the way: a free time marked 未実施 was called "past last entry" (93 shops, mostly Saturdays); the shop's name took taps on 37 of 44 px.
-  Checked: totals before and after, 100,192 states, no price differs (`docs/ui-functions.md` section 4); 77 tests; `check-ui.js` 95 of 95, each caught its planted
-  fault; lowest contrast 4.58; pictures in 3 languages, light and dark, 375 × 812, 320 × 568 (violet), 1,200 px wide; longest name, 20 people, no shop, no
-  prices, part without a price; values saved by the old version; Android emulator (the phone's date and time pickers, Clear, steppers, compare, choosing, Back, edge swipe).
-  **Not verified on the owner's phone:** iOS Safari and its date and time wheels, safe areas, edge swipe, home-screen mode, touch feel. Not measured: screen readers.
+- **UI redesign parts 1 to 5** (base, home, map and list, shop page, plan; 2026-12-24): [docs/progress-archive.md](docs/progress-archive.md). The owner accepted parts 1 to 4
+  without a phone test; none was made on a real phone.
+- **UI redesign part 6, the rest (2026-12-24, branch `claude/redesign-6-rest-42cce4`, not pushed; waits for the owner's yes).** Filters and search are small sheets;
+  search shows the six nearest shops when the location is known. From 768 px everything is one column and the map always stays beside it. The phone's bar follows the
+  theme, the opening screen is blue, the pins merge offline too. The app starts while Google or cdnjs hang; the map comes when it is there. The plan has no 0円 when
+  nothing has a price, and a cheaper free time shows and explains its marks. The old panels and their styles are gone. Offline copy: v18; a new version now needs one
+  number in `sw.js` and `index.html` (README).
+  Fixed on the way: after an update old and new files could mix for 10 minutes; a real keyboard could not type in the search box (also in the live version); on wide screens the
+  map vanished after going back home; a zoom or drag right after the map opened offered no new search; a page address without its last slash failed offline.
+  Checked: 82 tests; `check-ui.js` 107 of 107, each caught its planted fault; every function F1–F73 and every state but E2 (no sign-in) tried again in the finished app; the 25 audit
+  points, prices, filters, saved values and the update before and after (`docs/ui-functions.md` section 4); pictures in 3 languages, light and dark, 375 × 812, 320 × 568, 768 to
+  1,280 px wide, teal and pink; awkward cases; Android emulator (keyboard, Back, turning the phone).
+  **Not verified on the owner's phone:** iOS Safari and its keyboard, safe areas, edge swipe, date and time wheels, dragging and pinching by hand, home-screen mode, real GPS. Not measured: screen readers.
+  The offline check (F73) uses the real network and failed once in many runs, with a time-out; the cause was not found, a slow network is likely.
 
 ## Next
-- UI redesign leftovers after part 5 (numbers used in the report): 1 with no price at all in the chosen time the line says 掲載分のみ：1人 0円, as before; 2 the cheaper
-  free time hint doesn't show ＊ † +1D, as before (they show after switching); 3 a free time marked 未実施 can still be tapped, as before.
-- UI redesign leftovers after part 4 (numbers used in the report): 1 between midnight and 5:00 on the first or last day of a special period, the tiles use last night's prices (right) but
-  the table shows the calendar day's, as before; 2 a shop outside the searched area has no price on its pin, as before.
-- iPhone test of the redesign: open until the owner has a phone to test with (2026-12-24). To try for parts 1 to 5: the date and time wheels on the plan, dragging the grip, pinching the
-  map, the bottom edge, the edge swipe back, location; home-screen mode only after the merge (the copy has no manifest). `scripts/next-copy.js` stays for then; no test copy goes on `main` now.
-- UI redesign leftovers after part 3 (numbers used in the report): 1 a group in a crowded place shows only its count, even with the cheapest shop in it
-  (deep colour); 2 at 320 px in English the person type is cut ("Student me…"); 3 on phones up to 680 px high + and − are hidden while the list is half
-  open (pinch works); 5 pins leave out ＊ † +1D (as drawn; ⓘ says so);
-  6 opening all of Tokyo (451 shops) takes about 1.5 s on a slow phone.
-- UI redesign leftovers after part 2: 3 the searched
-  area is up to 68 px taller than before, so a shop or two more at the edge, and narrower on wide screens (part 6); 4 on phones up to 600 px
-  high, places 2 and 3 are hidden on the deep tile, as in the drawing; 5 if Google or cdnjs hang instead of failing, the page stays blank until
-  the browser gives up (part 6); 6 a whole but wrong data file would replace the saved copy, as before.
-- UI redesign leftovers after part 1 (numbers used in the report): 5 the phone's bar and icon screen are still red (part 6);
-  7 the old colour names in style.css go one part at a time, none after part 6; 8 offline the pins don't merge into bubbles: that add-on is not saved, as before.
-- UI redesign (branch `ui-redesign`, local only, no app code changed): audit and function list in `docs/ui-functions.md`, three looks in
-  `docs/ui-preview.html` (made-up prices, simplified price rules, drawn map). Checked in Chromium at 375 and 320 px, light and dark; not on a real
-  phone. The owner picked look 2, the tile board (2026-12-23). Every screen in that look is in `docs/ui-board.html` (57 states,
-  3 languages, light and dark, 5 theme colours); where each function lives: `docs/ui-functions.md` section 5; the plan: `docs/ui-plan.md`.
-  The owner OK'd the plan (2026-12-23). The common rules and six briefs are in `docs/briefs/redesign-*.md`; every function F1–F73 has a
-  part (checked by script). The owner OK'd the briefs and the start of part 1 (2026-12-23). **Parts 1 (Base), 2 (Home), 3 (Map and list), 4 (Shop page) and 5 (Plan) are built** (see Done); part 6 needs the owner's yes. Of the drawing, not checked: a real phone, iOS Safari, real map
-  tiles, the phone's keyboard; F18, F71 and F73 can't be drawn and are tested in the app.
+- UI redesign: the merge to `main` and the push need the owner's yes (the planning session does both). `docs/ui-preview.html` (the three looks) is no longer needed and could be deleted
+  with the owner's OK; `scripts/next-copy.js` stays until the iPhone test.
+- UI redesign leftovers, all six parts (numbers used in the report): 1 a free time marked 未実施 can still be tapped, as before; 2 between midnight and 5:00 on the first or last
+  day of a special period, the tiles use last night's prices (right) but the table shows the calendar day's, as before; 3 a shop outside the searched area has no price on its pin, as
+  before; 4 a group in a crowded place shows only its count, even with the cheapest shop in it (deep colour); 5 at 320 px in English the person type is cut ("Student me…"); 6 on phones
+  up to 680 px high + and − are hidden while the list is half open (pinch works); 7 pins leave out ＊ † +1D (as drawn; ⓘ says so); 8 opening all of Tokyo (451 shops) takes about
+  1.5 s on a slow phone; 9 on phones up to 600 px high, places 2 and 3 are hidden on the deep tile, as in the drawing; 10 a whole but wrong data file would replace the saved copy, as
+  before; 11 the message "「…」をプランに設定しました" stays up to 8 seconds even when the shop is taken out again at once.
+- iPhone test of the redesign: open until the owner has a phone to test with (2026-12-24). To try: the keyboard in search, the date and time wheels on the plan, dragging the grip,
+  pinching the map, the bottom edge, the edge swipe back, location; home-screen mode, the bar's colour and offline only after the merge (the copy has no manifest).
 - Year-end prices: pushed 2026-12-07 (69e6d1f); the live site serves the new code and data (checked: files, and a
   screenshot of the live 四条大宮 card on a fake 12/20). Test on the phone: 四条大宮駅前店 (Jankara) card, and the plan
   set to 12/20; 恵比寿南 (Big Echo) card. The 12-14 crawl failed (fixed, see Done); the all-chains run by hand on
