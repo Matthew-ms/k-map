@@ -10,7 +10,7 @@
 - Older finished work (2026-11-01 to 2026-12-14, also year-end prices and the weekly crawl fix: Big Echo parser, crawl fixes, shop search, resizable sheets): [docs/progress-archive.md](docs/progress-archive.md).
 - **UI redesign parts 1 to 5** (base, home, map and list, shop page, plan; 2026-12-24): [docs/progress-archive.md](docs/progress-archive.md). The owner accepted parts 1 to 4
   without a phone test; none was made on a real phone.
-- **UI redesign part 6, the rest (2026-12-24, branch `claude/redesign-6-rest-42cce4`, not pushed; waits for the owner's yes).** Filters and search are small sheets;
+- **UI redesign part 6, the rest (2026-12-24; all six parts pushed the same day with the owner's yes, `main` at 6511839, and checked on the live site: published code files same as ours, home, map, list and a shop opened at phone size, no errors).** Filters and search are small sheets;
   search shows the six nearest shops when the location is known. From 768 px everything is one column and the map always stays beside it. The phone's bar follows the
   theme, the opening screen is blue, the pins merge offline too. The app starts while Google or cdnjs hang; the map comes when it is there. The plan has no 0円 when
   nothing has a price, and a cheaper free time shows and explains its marks. The old panels and their styles are gone. Offline copy: v18; a new version now needs one
@@ -24,7 +24,7 @@
   The offline check (F73) uses the real network and failed once in many runs, with a time-out; the cause was not found, a slow network is likely.
 
 ## Next
-- UI redesign: the merge to `main` and the push need the owner's yes (the planning session does both). `docs/ui-preview.html` (the three looks) is no longer needed and could be deleted
+- UI redesign: `docs/ui-preview.html` (the three looks) is no longer needed and could be deleted
   with the owner's OK; `scripts/next-copy.js` stays until the iPhone test.
 - UI redesign leftovers, all six parts (numbers used in the report): 1 a free time marked 未実施 can still be tapped, as before; 2 between midnight and 5:00 on the first or last
   day of a special period, the tiles use last night's prices (right) but the table shows the calendar day's, as before; 3 a shop outside the searched area has no price on its pin, as
