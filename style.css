@@ -2,7 +2,7 @@
    Every colour, corner, gap and letter size has its name here; the rest of this file uses only names.
    A shade is a lightness, a strength and the theme's hue, so one hue makes a whole theme. No light-dark() and no
    color-mix(): they need newer iPhones; a pale shade is the same colour with an alpha.
-   Colour jobs: action = buttons and what is chosen; due = warnings, always written out; chain colours = pins and marks. */
+   Colour jobs: action = buttons and what is chosen; warn = warnings, always written out; chain colours = pins and marks. */
 :root {
   --hue: 252; --chr: 1; /* blue, the default */
   --ground: oklch(.955 calc(.014 * var(--chr)) var(--hue));
@@ -15,7 +15,7 @@
   --on-action: #fff;
   --action-ink: oklch(.395 calc(.098 * var(--chr)) var(--hue)); /* words on --soft */
   --soft: oklch(.45 calc(.125 * var(--chr)) var(--hue) / .14); /* chosen, second button: pale action */
-  --due: #d98a00; --warn-bg: oklch(.699 .152 70 / .16); --warn-ink: oklch(.482 .058 69);
+  --warn-bg: oklch(.699 .152 70 / .16); --warn-ink: oklch(.482 .058 69);
   --win: oklch(.35 calc(.085 * var(--chr)) var(--hue)); --win-ink: #fff; --win-muted: oklch(.86 calc(.045 * var(--chr)) var(--hue)); --win-tint: #ffffff26; /* the deep tile, light and dark alike */
   --thumb: #fff; /* the sliding marker of a segmented choice */
   --tiles: saturate(.6) brightness(1.03); /* the map pictures only, never pins or the credit */
@@ -23,7 +23,7 @@
   --veil: #0007; --shadow-s: 0 1px 4px #0003; --shadow-l: 0 2px 20px #0004;
 
   --radius: 18px; --r-field: calc(var(--radius) - 4px); --r-pill: 999px; /* tiles and sheets; fields, chips, buttons; sliding choice */
-  --gap-s: 4px; --gap: 8px; --gap-l: 24px; /* label to figure; heading to card; between groups */
+  --gap-s: 4px; --gap: 8px; /* label to figure; heading to card */
   --font: Nunito, "Zen Maru Gothic", "Hiragino Maru Gothic ProN", system-ui, sans-serif;
   --mark-font: system-ui, sans-serif; /* the letters in a chain's mark */
   --t-xl: 62px; --t-now: 34px; --t-total: 50px; --t-fig: 27px; --t-when: 18px; --t-xs: 12px; /* the cheapest price; a shop's price now; the plan's total; figures in the smaller tiles; the plan's time; under a chain's price */
@@ -31,9 +31,6 @@
   --smooth: cubic-bezier(.32, .72, 0, 1); --spring: cubic-bezier(.3, 1.5, .5, 1); /* large things; small things */
   --tap: 44px; /* minimum touch target */
   color-scheme: light dark;
-
-  /* The old names, for screens not rebuilt yet. Each part takes out the ones it no longer needs; none after part 6. */
-  --bg: var(--surface); --fg: var(--ink); --btn-line: var(--line);
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -76,7 +73,7 @@
 html, body { height: 100%; margin: 0; }
 body {
   font: 500 var(--t)/1.4 var(--font); font-variant-numeric: tabular-nums;
-  color: var(--fg); background: var(--ground);
+  color: var(--ink); background: var(--ground);
 }
 a { color: inherit; }
 button { font: inherit; color: inherit; }
@@ -127,16 +124,14 @@ button { font: inherit; color: inherit; }
 #toast > * { margin: 12px 14px; }
 #toast span { flex: 1; }
 #toast button { min-height: var(--tap); margin: 0 6px; padding: 0 8px; border: 0; background: none; font-weight: 800; text-decoration: underline; white-space: nowrap; cursor: pointer; pointer-events: auto; }
-/* Layers: small sheet and page */
+/* Small sheets */
 .layer { position: fixed; inset: 0; z-index: 1200; font-size: var(--t); }
 .veil { position: absolute; inset: 0; background: var(--veil); animation: appear .2s; }
 .pop { position: absolute; left: 0; right: 0; bottom: 0; max-width: 480px; max-height: 88%; margin: auto; display: flex; flex-direction: column; background: var(--ground);
   border-radius: calc(var(--radius) + 8px) calc(var(--radius) + 8px) 0 0; animation: rise .34s var(--smooth); }
-.page { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--ground); animation: grow .42s var(--smooth); }
 .layer header { display: flex; align-items: center; gap: 4px; flex: none; }
 .pop header { padding: 8px 6px 4px 16px; }
-.page header { padding: calc(6px + env(safe-area-inset-top)) 6px 4px; }
-.layer h1, .layer h2 { flex: 1; min-width: 0; margin: 0; font-size: var(--t-l); font-weight: 800; }
+.layer h2 { flex: 1; min-width: 0; margin: 0; font-size: var(--t-l); font-weight: 800; }
 :is(h1, h2):focus { outline: none; } /* focused by the app for screen readers, not something to press */
 .layer-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px calc(20px + env(safe-area-inset-bottom)); }
 .foot { display: flex; gap: var(--gap); flex: none; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); }
@@ -146,12 +141,17 @@ button { font: inherit; color: inherit; }
 .layer .label { margin: 14px 0 8px; font-weight: 700; }
 .label .ic { margin-right: 6px; vertical-align: -5px; }
 .layer h3 { margin: 20px 0 4px; font-size: var(--t-l); font-weight: 800; }
+/* Search: the box stays at the top, above the phone's keyboard, and the results scroll under it */
+.full .pop { height: 88%; }
+.field { position: sticky; top: 0; z-index: 1; display: flex; padding: 2px 0 8px; background: var(--ground); }
+.field .ic { position: absolute; top: 14px; left: 14px; pointer-events: none; }
+.search-input { width: 100%; box-sizing: border-box; min-height: 48px; padding: 0 12px 0 44px; border: 0; border-radius: var(--r-field); background: var(--tint); color: inherit; font: inherit; font-size: var(--t-input); }
+.search-results .row > .ic { color: var(--muted); }
 .swatch { width: 20px; height: 20px; border-radius: 50%; background: oklch(.45 calc(.125 * var(--chr)) var(--hue)); }
 .line { display: flex; align-items: center; gap: var(--gap); }
 .line .label { flex: 1; margin: 0; font-weight: 700; }
 .leaving .veil { animation: vanish .2s forwards; }
 .leaving .pop { animation: sink .24s var(--smooth) forwards; }
-.leaving .page { animation: shrink .3s var(--smooth) forwards; }
 .still * { animation: none; }
 @keyframes appear { from { opacity: 0; } }
 @keyframes vanish { to { opacity: 0; } }
@@ -422,30 +422,9 @@ button.hours span { min-width: 0; white-space: nowrap; overflow: hidden; text-ov
 .leg { stroke: var(--ink); }
 .me-dot { fill: var(--me); fill-opacity: 1; stroke: var(--ring); stroke-width: 3; }
 
-/* Panel: bottom sheet on phones, side panel on desktop */
-#panel {
-  position: fixed; z-index: 1000; left: 0; right: 0; bottom: 0; max-height: 78vh; display: flex; flex-direction: column;
-  background: var(--bg); border-radius: 16px 16px 0 0; box-shadow: var(--shadow-l);
-  box-sizing: border-box; font-size: 14px; line-height: 1.5;
-}
-#panel[hidden] { display: none; }
-/* The grip stays put above the scrolling body: drag it to resize the sheet, tap it to step small → half → full. */
-#panel-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 16px calc(16px + env(safe-area-inset-bottom)); }
-/* 44 px to tap, laid over the body's empty 8 px top padding (the sticky comparison head counts on that padding) */
-#grip { flex: none; height: var(--tap); margin-bottom: -8px; position: relative; z-index: 5; border: 0; border-radius: 16px 16px 0 0;
-  background: var(--bg); cursor: ns-resize; touch-action: none; display: grid; place-items: center; }
-#grip::before { content: ""; width: 40px; height: 5px; border-radius: 3px; background: var(--btn-line); }
-/* Phones: the size the user dragged to (set by app.js); the search sheet stays full so its box sits above the keyboard */
-@media (max-width: 767px) {
-  [data-size="2"]:not(.dragging) #map-wrap :is(#area-btn, #map-btns, .leaflet-control-container) { visibility: hidden; } /* under the full list */
-  #panel { max-height: var(--sheet-h, 78vh); } /* a ceiling: a short sheet (plan, filters) stays as tall as its content */
-  #panel:has(.search-input) { height: 78vh; max-height: 78vh; }
-  #panel:has(.search-input) #grip { display: none; }
-}
-.search-input { width: 100%; box-sizing: border-box; min-height: var(--tap); margin: 6px 0 0; padding: 0 14px; font-size: 16px;
-  border: 1px solid var(--btn-line); border-radius: 12px; background: var(--bg); color: var(--fg); }
+@media (max-width: 767px) { [data-size="2"]:not(.dragging) #map-wrap :is(#area-btn, #map-btns, .leaflet-control-container) { visibility: hidden; } } /* under the full list */
 @media (min-width: 768px) {
-  /* The board is a column, the map is always beside it, and the sheets open over the column, under its top bar */
+  /* The board is a column, the map is always beside it, and everything that opens stays in the column */
   #home { position: relative; width: 400px; }
   #board { grid-template-rows: minmax(min-content, 165fr) minmax(min-content, 145fr) minmax(min-content, 112fr) 200fr; }
   #t-map { display: none; }
@@ -463,36 +442,16 @@ button.hours span { min-width: 0; white-space: nowrap; overflow: hidden; text-ov
   #shop-page { right: auto; width: 400px; }
   #strip { height: calc(56px + env(safe-area-inset-top)); background: none; }
   #plan-page { right: auto; width: 400px; }
-  #panel { right: auto; top: 54px; width: 400px; max-height: none; }
-  #grip { display: none; }
+  .pop { right: auto; width: 400px; }
 }
-.panel-head { display: flex; justify-content: space-between; align-items: center; min-height: 40px; }
-#panel h2 { margin: 0 0 4px; font-size: 20px; }
-#panel p { margin: 4px 0; }
 .meta { color: var(--muted); font-size: 12px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; list-style: none; }
 .chips li { background: var(--tint); border-radius: 6px; padding: 3px 9px; font-size: var(--t-xs); font-weight: 700; }
 
 .notes { padding-left: 18px; margin: 8px 0; color: var(--muted); font-size: 12px; }
 
-/* Comparison: controls stay at the top, one ranked list scrolls under them */
-.cmp-head { position: sticky; top: -8px; z-index: 3; background: var(--bg); margin: -8px -16px 0; padding: 8px 16px 8px; border-bottom: 1px solid var(--line); }
-.cmp-head .panel-head h2 { margin: 0; flex: 1; }
-.panel-head h2 { margin: 0; flex: 1; }
-.panel-head [data-home] { margin-left: auto; }
-
 /* Marks */
 .d1 { font-size: 9px; color: var(--muted); margin-left: 2px; font-weight: 500; }
-/* Pinned sheet foot: the sheet's primary action stays on screen */
-.sheet-foot { position: sticky; bottom: 0; display: flex; gap: 8px; margin: 12px -16px 0;
-  padding: 10px 16px calc(14px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); z-index: 4; }
-#panel-body:has(.sheet-foot) { padding-bottom: 0; } /* the foot carries the bottom padding, so it sits flush at the bottom */
-.sheet-foot > * { flex: 1; }
-
-/* Filters sheet */
-#panel .label { margin: 14px 0 8px; font-weight: 700; }
-.reset-link { border: 0; background: none; min-height: var(--tap); padding: 0 8px; color: var(--muted); font-size: 14px; cursor: pointer; }
-
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
   .loading .tile, #map:empty { animation: appear 0s .3s backwards !important; } /* still, but still only after 0.3 s */

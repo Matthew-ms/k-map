@@ -169,9 +169,9 @@ check('Saved: values of the live version come back, and stay as they are', ['sto
 // What is open, as the browser's history remembers it: "map > card".
 const trail = page => page.evaluate(() => (history.state?.trail ?? []).map(v => v.type).join(' > '));
 const waitTrail = (page, want) => page.waitForFunction(w => (history.state?.trail ?? []).map(v => v.type).join(' > ') === w, want).catch(async () => assert.equal(await trail(page), want));
-const panelOpen = page => page.locator('#panel').isVisible();
+const panelOpen = async page => await page.locator(LAYER).count() > 0;
 
-check('Back: ←, Escape and Back are the same one step, and the list is where it was', ['app.js', 'back ? open.scroll ?? 0 : 0', '0'], async o => {
+check('Back: ←, Escape and Back are the same one step, and the list is where it was', ['app.js', 'back ? top.scroll ?? 0 : 0', '0'], async o => {
   const page = await o();
   const scroll = () => page.evaluate(() => document.querySelector('#list-body').scrollTop);
   for (const back of [() => page.click('#shop-back'), () => page.keyboard.press('Escape'), () => page.goBack()]) {
@@ -197,11 +197,11 @@ check('Back: ←, Escape and Back are the same one step, and the list is where i
   await page.goBack(); await waitTrail(page, 'map > card');
   assert.equal(await page.evaluate(() => document.querySelector('#shop-body').scrollTop), 120);
   await page.goBack(); await waitTrail(page, 'map'); await page.goBack(); await waitTrail(page, '');
-  await page.click('#search-btn'); await page.fill('.search-input', '店'); // a panel is where it was, too
-  await page.evaluate(() => { document.querySelector('#panel-body').scrollTop = 300; });
+  await page.click('#search-btn'); await page.fill('.search-input', '店'); await settle(page); // a panel is where it was, too (a click on a row that still moves would scroll it)
+  await page.evaluate(() => { document.querySelector('.layer-body').scrollTop = 300; });
   await page.locator('.search-results .row').nth(8).click(); await waitTrail(page, 'search > card');
   await page.click('#shop-back'); await waitTrail(page, 'search');
-  assert.equal(await page.evaluate(() => document.querySelector('#panel-body').scrollTop), 300);
+  assert.equal(await page.evaluate(() => document.querySelector('.layer:not(.leaving) .layer-body').scrollTop), 300);
   await page.goBack(); await waitTrail(page, '');
   await page.keyboard.press('Escape'); // nothing open: stays in the app
   assert.equal(await text(page, WHO_NOW), '1名・学生会員');
@@ -217,7 +217,7 @@ check('Back: every panel is one step; × closes all; the empty map too', ['ui.js
     assert.equal(await length(), before + 1);
     await page.goBack();
     await waitTrail(page, '');
-    assert.equal(await page.locator(`#panel:visible, ${LAYER}`).count(), 0, type);
+    assert.equal(await page.locator(LAYER).count(), 0, type);
   }
   await openList(page);
   await page.locator('.leaflet-marker-icon .pin:not(.group)').first().dispatchEvent('click');
@@ -296,21 +296,19 @@ check('Redraw: the minute clock keeps scroll, focus, the open fold and the chip 
   assert.deepEqual(await state(), before);
 });
 
-check('Pieces: page, message with a button, sliding marker, fading edge', ['ui.js', 'if (still) return el.remove();', ''], async o => {
+check('Pieces: small sheet, message with a button, sliding marker, fading edge', ['ui.js', 'if (still) return el.remove();', ''], async o => {
   const page = await o();
   const got = await page.evaluate(async () => {
     const ui = await import('./ui.js'), out = {}, wait = ms => new Promise(r => setTimeout(r, ms));
-    document.querySelector('.ch').click(); // something to grow out of
-    const el = ui.openLayer('page', () => ({ title: 'T', body: ui.emptyState('E') + ui.warnLine('W') + ui.listRow({ attrs: '', title: 'R' }), foot: ui.mainButton('M') }));
-    const box = el.querySelector('.page'), a = box.getAnimations()[0];
-    Object.assign(out, { title: document.activeElement.textContent, back: el.querySelector('header .ib').ariaLabel, grow: a.animationName, ms: a.effect.getTiming().duration, from: getComputedStyle(el).getPropertyValue('--from-t'), behind: document.querySelector('#home').inert });
-    ui.closeLayer(el); out.shrinks = el.isConnected; await wait(600); out.gone = !el.isConnected;
+    const el = ui.openLayer('small', () => ({ title: 'T', body: ui.emptyState('E') + ui.warnLine('W') + ui.listRow({ attrs: '', title: 'R' }), foot: ui.mainButton('M') }));
+    const box = el.querySelector('.pop'), a = box.getAnimations()[0];
+    Object.assign(out, { title: document.activeElement.textContent, back: el.querySelector('header .ib').ariaLabel, rises: a.animationName, ms: a.effect.getTiming().duration, behind: document.querySelector('#home').inert });
+    ui.closeLayer(el); out.sinks = el.isConnected; await wait(600); out.gone = !el.isConnected;
     let ran = 0; ui.say('<b>hi', { label: 'Undo', run: () => ran++ });
     out.message = document.querySelector('#toast').innerText.replace(/\s+/g, ' '); document.querySelector('#toast button').click(); out.ran = ran; out.empty = document.querySelector('#toast').innerHTML;
     return out;
   });
-  assert.deepEqual({ ...got, from: undefined }, { title: 'T', back: '戻る', grow: 'grow', ms: 420, from: undefined, behind: true, shrinks: true, gone: true, message: '<b>hi Undo', ran: 1, empty: '' });
-  assert.ok(parseFloat(got.from) > 600, `grows out of the tile, not from ${got.from}`);
+  assert.deepEqual(got, { title: 'T', back: '閉じる', rises: 'rise', ms: 340, behind: true, sinks: true, gone: true, message: '<b>hi Undo', ran: 1, empty: '' });
   // The phone's own swipe already moved the picture: gone at once, no second movement.
   await page.keyboard.press('Escape'); await waitTrail(page, '');
   await openWho(page);
@@ -340,6 +338,7 @@ check('Offline: after one visit the app, its icons and its letters are there wit
   await openList(page);
   assert.ok(await page.locator('#list .row').count() > 0); // the real clock: how many depends on the hour
   assert.ok(await page.locator('#search-btn svg path').count() > 0);
+  assert.ok(await page.locator('#map .pin.group').count() > 0, 'F73 the pins still merge, so the clustering add-on is there too');
   await page.waitForFunction(() => ['Nunito', 'Zen Maru Gothic'].every(n => [...document.fonts].some(f => f.status === 'loaded' && f.family.includes(n))));
 });
 
@@ -385,7 +384,7 @@ check('F1 F2 search and filter: open and close, the count on the button', ['app.
   const page = await o();
   for (const [b, type] of [['#search-btn', 'search'], ['#filter-btn', 'filters']]) {
     await page.click(b); await waitTrail(page, type);
-    await page.click(b); await waitTrail(page, '');
+    await page.click(`${LAYER} header button`); await waitTrail(page, '');
     assert.equal(await panelOpen(page), false);
   }
   assert.equal(await page.getAttribute('#filter-btn', 'aria-label'), '絞り込み');
@@ -857,7 +856,7 @@ check('F10 pins follow time, kind, chain, people and the clock, without being dr
   await step('the clock', () => page.clock.fastForward('12:00')); // 19:02: evening prices
   await step('chain', async () => { await page.click('#chains [data-brand="jankara"]'); await settle(page); }, false);
   assert.ok((await pinList(page)).every(p => p.group || p.chain === 'jankara'));
-  await step('filter', async () => { await page.click('#chains [data-brand=""]'); await page.click('#map-filter'); await page.click('#panel [data-brand="manekineko"]'); await page.click('[data-done]'); await waitTrail(page, 'map'); await settle(page); }, false);
+  await step('filter', async () => { await page.click('#chains [data-brand=""]'); await page.click('#map-filter'); await page.click(`${LAYER} [data-brand="manekineko"]`); await page.click('[data-done]'); await waitTrail(page, 'map'); await settle(page); }, false);
   assert.ok((await pinList(page)).every(p => p.group || p.chain === 'manekineko'));
   assert.equal(await text(page, '#map-filter'), '1');
   await page.click('#map-back'); await waitTrail(page, ''); await settle(page);
@@ -1032,7 +1031,7 @@ check('E3 E4 an empty list says why, with a way out', ['app.js', "else if (d.res
   assert.match(await text(page, '#list .empty'), /いま使えるこのプランの料金がありません。/);
   await page.click('[data-at=plan]');
   assert.match(await text(page, '#list .empty'), /この時間に使えるこのプランの料金がありません。/);
-  await page.click('#map-filter'); await page.click('#panel [data-cap="200"]'); await page.keyboard.press('Escape'); await waitTrail(page, 'map');
+  await page.click('#map-filter'); await page.click(`${LAYER} [data-cap="200"]`); await page.keyboard.press('Escape'); await waitTrail(page, 'map');
   assert.match(await text(page, '#list .empty'), /条件に合う店舗がありません。/);
   await page.click('#list [data-reset]'); await page.click('[data-at=now]');
   assert.ok(await page.locator('#list .row').count() > 10);
@@ -1076,7 +1075,7 @@ check('F41 the arrow leads back to where it was opened, and says where: list, se
   assert.equal(await label(), '検索に戻る');
   await page.click('#shop-back'); await waitTrail(page, 'search');
   assert.equal(await page.inputValue('.search-input'), '宗右衛門町店');
-  await page.click('#panel [data-home]'); await waitTrail(page, '');
+  await page.click(`${LAYER} header button`); await waitTrail(page, '');
   await openList(page); await page.locator('#list .row').first().click(); await waitTrail(page, 'map > card');
   assert.equal(await label(), '比較に戻る');
   await page.click('#shop-back'); await waitTrail(page, 'map'); await page.goBack(); await waitTrail(page, '');
@@ -1535,7 +1534,7 @@ check('Plan over a shop, a shop over the plan: what is under stays as it was and
   assert.deepEqual(await words(page, '#shop-body [aria-pressed="true"]'), ['2名以上', '一般'], 'what was looked at');
   await settle(page);
   await only('shop-page');
-  await page.click('#shop-back'); await waitTrail(page, 'search'); await page.click('#panel [data-home]'); await waitTrail(page, '');
+  await page.click('#shop-back'); await waitTrail(page, 'search'); await page.click(`${LAYER} header button`); await waitTrail(page, '');
   await page.click('#t-plan'); await page.click('.plan-shop'); await waitTrail(page, 'plan > card'); await settle(page);
   await only('shop-page');
   await page.goBack(); await waitTrail(page, 'plan'); await settle(page);
@@ -1556,6 +1555,181 @@ check('Plan on a wide screen: a column beside the map; a tap on the empty map cl
   await waitTrail(page, '');
 });
 
+// ---------- Filters and search (part 6) ----------
+const chipsOf = (page, kind) => page.locator(`${LAYER} [data-${kind}]`).allInnerTexts();
+const listIds = page => page.locator('#list [data-id]').evaluateAll(l => l.map(e => e.dataset.id).sort()); // with the folded ones
+const setFilters = async (page, ...taps) => { // from home and back: the shops that are left, as the button and the list say
+  await page.click('#filter-btn'); await page.click(`${LAYER} [data-reset]`);
+  await page.locator(`${LAYER} details`).evaluate(d => { d.open = true; });
+  for (const t of taps) await page.click(`${LAYER} [${t}]`);
+  const n = parseInt(await text(page, `${LAYER} [data-done]`));
+  await page.keyboard.press('Escape'); await waitTrail(page, '');
+  await openList(page);
+  const ids = await listIds(page);
+  await page.goBack(); await waitTrail(page, '');
+  assert.equal(ids.length, n, `${taps}: the button and the list`);
+  assert.equal(await text(page, '#t-map-btn'), `地図 ${n}店`);
+  return ids;
+};
+
+check('F23 F24 chains with their number, two families and 14 models behind a fold: exactly the shops the data says', ['app.js', 'filters.machines.has(m) || filters.machines.has(family(m))', 'filters.machines.has(m)'], async o => {
+  const page = await o();
+  await page.click('#filter-btn');
+  assert.equal(await page.locator(`${LAYER} details`).evaluate(d => d.open), false, 'the models are folded');
+  await page.keyboard.press('Escape'); await waitTrail(page, '');
+  const all = await setFilters(page), of = Object.fromEntries(frozen.map(s => [s.id, s]));
+  assert.equal(all.length, 24);
+  await page.click('#filter-btn');
+  assert.equal(await text(page, `${LAYER} h2`), '絞り込み');
+  const count = b => all.filter(id => of[id].brand === b).length;
+  assert.deepEqual((await chipsOf(page, 'brand')).map(x => x.replace(/^(ジ|BE|ま|館)\s*/, '')), [`ジャンカラ ${count('jankara')}`, `ビッグエコー ${count('bigecho')}`, `まねきねこ ${count('manekineko')}`, `カラオケ館 ${count('karaokekan')}`]);
+  const models = [...new Set(frozen.flatMap(s => s.machines))];
+  assert.deepEqual((await chipsOf(page, 'machine')).slice(0, 2), ['JOYSOUND系すべて', 'DAM系すべて']);
+  assert.match(await text(page, `${LAYER} summary`), new RegExp(`^機種を選ぶ（${models.length}）$`));
+  await page.keyboard.press('Escape'); await waitTrail(page, '');
+  const has = test => all.filter(id => test(of[id]));
+  assert.deepEqual(await setFilters(page, 'data-brand="bigecho"', 'data-brand="manekineko"'), has(s => ['bigecho', 'manekineko'].includes(s.brand)), 'two chains');
+  assert.deepEqual(await setFilters(page, 'data-machine="DAM"'), has(s => s.machines.some(m => /DAM/.test(m))));
+  const one = models.find(m => { const n = has(s => s.machines.includes(m)).length; return n && n < 20; });
+  assert.deepEqual(await setFilters(page, 'data-brand="jankara"', `data-machine="${one}"`), has(s => s.brand === 'jankara' && s.machines.includes(one)));
+  await page.click('#filter-btn');
+  assert.match(await text(page, `${LAYER} summary`), /1件選択中/);
+  assert.equal(await page.locator(`${LAYER} details`).evaluate(d => d.open), true, 'open when one is picked');
+});
+
+check('F25 F26 F27 F28 price limits for who is going, what they leave out, reset, and the button off at 0', ['app.js', "`data-done ${shown.length ? '' : 'disabled'}`", '`data-done`'], async o => {
+  const page = await o();
+  await openList(page);
+  const yen = await page.locator('#list .row:has(.rr-price)').evaluateAll(l => l.map(e => [e.dataset.id, parseInt(e.querySelector('.rr-price').innerText.replace(/,/g, ''))]));
+  await page.goBack(); await waitTrail(page, '');
+  await page.click('#filter-btn');
+  assert.deepEqual(await chipsOf(page, 'cap'), ['指定なし', '200円以下', '300円以下', '500円以下']);
+  assert.match(await text(page, LAYER), /いまの30分・1名・学生会員/);
+  assert.doesNotMatch(await text(page, LAYER), /除外されます/);
+  await page.click(`${LAYER} [data-cap="500"]`);
+  assert.match(await text(page, LAYER), /いま30分料金のない店舗（営業時間外など）は除外されます/);
+  await page.keyboard.press('Escape'); await waitTrail(page, '');
+  for (const cap of [200, 300, 500]) assert.deepEqual(await setFilters(page, `data-cap="${cap}"`), yen.filter(x => x[1] <= cap).map(x => x[0]).sort(), `${cap}`);
+  await page.click('#filter-btn');
+  await page.click(`${LAYER} [data-brand="karaokekan"]`); await page.click(`${LAYER} [data-cap="200"]`);
+  const done = page.locator(`${LAYER} [data-done]`);
+  assert.equal(await done.innerText(), '0店を表示');
+  assert.ok(await done.isDisabled(), 'off at 0');
+  await page.click(`${LAYER} [data-reset]`);
+  assert.equal(await done.innerText(), '24店を表示');
+  assert.deepEqual(await page.locator(`${LAYER} [aria-pressed=true]`).allInnerTexts(), ['指定なし']);
+  await done.click(); await waitTrail(page, '');
+  await page.click('#filter-btn'); await page.click(`${LAYER} [data-brand="jankara"]`);
+  await page.reload(); await started(page);
+  assert.equal(await text(page, '#t-map-btn'), '地図 24店', 'this visit only');
+});
+
+const found = page => page.locator('.search-results .row b').allInnerTexts();
+check('F29 F30 F31 E5 search: all shops, width, case, kana and spaces ignored, names first, 30 at most, nothing found', ['app.js', 'a.rank - b.rank || byWalk', 'byWalk'], async o => {
+  const page = await o();
+  await page.click('#search-btn');
+  const ask = async q => { await page.fill('.search-input', q); return found(page); }, say = () => text(page, '.search-results');
+  assert.equal(await say(), `全国${frozen.length}店舗から探せます`);
+  const echo = frozen.filter(s => s.brand === 'bigecho').length;
+  for (const q of ['ビッグエコー', 'ﾋﾞｯｸﾞｴｺｰ', 'びっぐえこー', 'ビッグ エコー']) assert.equal((await ask(q)).length, echo, q);
+  assert.deepEqual(await ask('HIPS'), ['なんばＨＩＰＳ店']);
+  assert.deepEqual(await ask('なんば　えこー 千日前'), ['ビッグエコーなんば千日前店', 'ビッグエコーなんばアムザ店'], 'every word, in the name or the address');
+  assert.deepEqual((await ask('千日前')).slice(0, 4).sort(), ['ビッグエコーなんば千日前店', '千日前2号店', '千日前3号店', '千日前店'], 'names first, then addresses');
+  assert.ok((await found(page)).length > 4);
+  assert.equal((await ask('店')).length, 30);
+  assert.match(await say(), /ほか12店舗。もう少し詳しく入力してください$/);
+  assert.deepEqual(await ask('zzz'), []);
+  assert.equal(await say(), '見つかりませんでした。漢字の地名や住所の一部（例：梅田、中央区）でも探せます');
+  await ask('三軒茶屋');
+  assert.equal((await text(page, '.search-results .row')).replace(/\s+/g, ' '), 'ま 三軒茶屋店 まねきねこ 東京都世田谷区三軒茶屋');
+  const en = await o({ saved: { ...SEEN, 'kmap.lang': 'en' } });
+  await en.click('#search-btn');
+  for (const q of ['BIG ECHO', 'ｂｉｇｅｃｈｏ', 'ビッグエコー']) { await en.fill('.search-input', q); assert.equal((await found(en)).length, echo, `English: ${q}`); }
+});
+
+check('F32 E5 search: six nearest when the box is empty; words, results and place kept; keyboard only for an empty new box', ['app.js', 'if (!searchQ && !back) input.focus();', 'input.focus();'], async o => {
+  const page = await o(), typing = () => page.evaluate(() => document.activeElement.matches('.search-input'));
+  await page.click('#search-btn');
+  assert.ok(await typing(), 'an empty box is ready to type in');
+  assert.deepEqual(await found(page), [], 'no place known: no nearest shops');
+  await page.goBack(); await waitTrail(page, '');
+  await page.click('#t-map-btn'); await page.click('#loc-btn'); await page.locator('.me-dot').waitFor();
+  await page.click('#map-back'); await waitTrail(page, '');
+  await page.click('#search-btn');
+  const far = s => Math.hypot(s.lat - NAMBA.latitude, (s.lng - NAMBA.longitude) * Math.cos(NAMBA.latitude * Math.PI / 180));
+  assert.deepEqual(await found(page), [...frozen].sort((a, b) => far(a) - far(b)).slice(0, 6).map(s => s.name));
+  assert.match(await text(page, '.search-results'), /近くの店舗[\s\S]*徒歩約\d+分/);
+  await page.locator('.search-results .row').nth(5).click(); await waitTrail(page, 'search > card');
+  await page.goBack(); await waitTrail(page, 'search');
+  assert.equal(await typing(), false, 'back from a shop: no keyboard, also with an empty box');
+  await settle(page); // the sheet it left has gone
+  await page.fill('.search-input', '大阪'); await page.press('.search-input', 'Enter');
+  assert.equal(await typing(), false, 'Enter puts the keyboard away');
+  const before = await found(page);
+  assert.ok(before.length > 6);
+  await page.goBack(); await waitTrail(page, ''); await settle(page);
+  await page.click('#search-btn');
+  assert.equal(await page.inputValue('.search-input'), '大阪');
+  assert.deepEqual(await found(page), before);
+  assert.equal(await typing(), false, 'earlier results are not covered');
+  await settle(page);
+  await page.evaluate(() => { document.querySelector('.layer .layer-body').scrollTop = 250; });
+  const [field, top] = await page.evaluate(() => ['.field', '.pop header'].map(q => document.querySelector(`.layer:not(.leaving) ${q}`).getBoundingClientRect()).map(r => [r.top, r.bottom]));
+  assert.ok(field[0] >= top[1] - 1 && field[1] < 260, `the box stays above the keyboard: ${field}`);
+});
+
+// ---------- Wide screens (part 6) ----------
+const box = (page, q) => page.locator(q).first().evaluate(e => { const { left, right, top, bottom, width, height } = e.getBoundingClientRect(); return { left, right, top, bottom, width, height }; });
+const seen = (page, x, y) => page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('#map'), [x, y]); // the map itself is what lies there
+for (const [w, h] of [[768, 1024], [1024, 768], [1280, 800]]) {
+  check(`F70 wide ${w} × ${h}: a 400 px column, the map always beside it, the shop in its middle, small sheets in the column`, ['app.js', ' && !(el === mapPage && wide.matches)', ''], async o => {
+    const page = await o({ size: [w, h] }), mid = [(400 + w) / 2 + 60, h - 90], map = where => seen(page, ...mid).then(x => assert.ok(x, `the map is there: ${where}`));
+    const column = async (q, where) => { await settle(page); const b = await box(page, q); assert.ok(b.left === 0 && b.right === 400 && b.bottom <= h + 1, `${where}: ${JSON.stringify(b)}`); };
+    await map('home'); await column('#home', 'home');
+    assert.equal(await page.locator('#t-map').isVisible(), false, 'no map tile');
+    await page.click('#t-free'); await waitTrail(page, 'map');
+    await column('#list', 'list'); await map('list');
+    assert.equal(await page.locator('#list-grip').isVisible(), false, 'no grip');
+    await page.locator('#list .row').nth(2).click(); await waitTrail(page, 'map > card'); await page.clock.runFor(1500);
+    await column('#shop-page', 'shop');
+    const pin = await box(page, '.pin.open .mark'), m = await box(page, '#map');
+    assert.ok(Math.abs((pin.top + pin.bottom) / 2 - (m.top + m.bottom) / 2) < 12 && Math.abs((pin.left + pin.right) / 2 - (m.left + m.right) / 2) < 60, `the shop in the middle: ${JSON.stringify([pin, m])}`);
+    await page.click('[data-choose]'); await page.click('#toast button'); await waitTrail(page, 'map > card > plan');
+    await column('#plan-page', 'plan'); await map('plan');
+    for (const left of ['map > card', 'map', '']) { await page.goBack(); await waitTrail(page, left); await settle(page); await map(`back at "${left}"`); }
+    assert.equal(await page.locator('#list').isVisible(), false, 'the list is gone at home');
+    assert.ok(await page.locator('#t-now').evaluate(e => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + 20, r.y + 20)); }), 'home takes taps');
+    for (const b of ['#filter-btn', '#search-btn', '#settings-btn', '#t-now']) { await page.click(b); await column(`${LAYER} .pop`, b); await page.keyboard.press('Escape'); await waitTrail(page, ''); }
+  });
+}
+
+check('F70 a tablet is turned: the open shop, list, plan and small sheet stay, the map follows', ['app.js', 'wide.onchange = () => {', '(() => {})(() => {});\nwide.onchanged = () => {'], async o => {
+  const page = await o({ size: [744, 1133] }), turn = async on => { await page.setViewportSize(on ? { width: 1133, height: 744 } : { width: 744, height: 1133 }); await page.waitForFunction(w => innerWidth === w, on ? 1133 : 744); await page.clock.runFor(1500); await settle(page); };
+  await page.click('#t-free'); await page.locator('#list .row').nth(2).click(); await waitTrail(page, 'map > card'); await settle(page);
+  const name = await text(page, '#shop-name'), inBox = async (q, where) => { const p = await box(page, '.pin.open .mark'), m = await box(page, q); assert.ok(p.left > m.left && p.right < m.right && p.top > m.top && p.bottom < m.bottom, `${where}: the pin ${JSON.stringify(p)} in ${JSON.stringify(m)}`); };
+  await inBox('#strip', 'upright');
+  for (const on of [true, false, true]) {
+    await turn(on);
+    await waitTrail(page, 'map > card');
+    assert.equal(await text(page, '#shop-name'), name);
+    await inBox(on ? '#map-wrap' : '#strip', on ? 'on its side' : 'upright');
+  }
+  await page.goBack(); await waitTrail(page, 'map'); await settle(page);
+  for (const on of [false, true, false]) {
+    await turn(on);
+    const l = await box(page, '#list'), h = on ? 744 : 1133;
+    assert.ok(l.height > 200 && l.bottom <= h + 1 && l.width === (on ? 400 : 744), `the list: ${JSON.stringify(l)}`);
+    assert.equal(await page.evaluate(() => document.querySelector('#map').parentElement.id), 'map-wrap');
+  }
+  await page.goBack(); await waitTrail(page, ''); await settle(page);
+  await page.click('#filter-btn');
+  await turn(true);
+  assert.equal((await box(page, `${LAYER} .pop`)).width, 400);
+  await page.keyboard.press('Escape'); await waitTrail(page, ''); await turn(false);
+  assert.equal(await page.evaluate(() => document.querySelector('#map').parentElement.id), 't-map');
+  assert.ok(await page.locator('#t-map .leaflet-container').isVisible());
+});
+
 const measure = page => page.evaluate(() => {
   const bad = [], name = e => `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ''}.${e.className} "${(e.innerText || e.ariaLabel || '').slice(0, 20)}"`;
   const home = document.querySelector('#home');
@@ -1574,7 +1748,7 @@ const measure = page => page.evaluate(() => {
     if (e.scrollWidth > e.clientWidth + 1 && !e.matches('.deep')) bad.push(`${name(e)} is cut`);
   }
   if (document.documentElement.scrollWidth > innerWidth) bad.push(`page is ${document.documentElement.scrollWidth} px wide`);
-  for (const e of document.querySelectorAll('#panel-body, #shop-page *, #plan-page *, [role=dialog] *')) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === 'auto' && !e.matches('.chip-row, .chips-toggle')) bad.push(`${name(e)} scrolls sideways`);
+  for (const e of document.querySelectorAll('#shop-page *, #plan-page *, [role=dialog] *')) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === 'auto' && !e.matches('.chip-row, .chips-toggle')) bad.push(`${name(e)} scrolls sideways`);
   for (const e of document.querySelectorAll('button, a[href], input, summary, [role=button]')) {
     const b = e.getBoundingClientRect(), s = getComputedStyle(e);
     if (!b.width || s.visibility === 'hidden' || e.closest('.leaflet-control-attribution, [hidden], [inert]') || s.display === 'inline') continue;

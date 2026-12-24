@@ -81,7 +81,7 @@ addEventListener('scroll', e => e.target.classList?.contains('side') && fade(e.t
 addEventListener('resize', fadeAll);
 document.fonts?.addEventListener('loadingdone', fadeAll); // the letters change the widths
 
-// ---- Layers: a small sheet ("small") or a full page ("page") over everything ----
+// ---- Layers: small sheets over everything ----
 // An "ask" is a small sheet that only its own button closes: no ×, no closing beside it, Escape does nothing.
 // draw() gives { title, body, foot }; tap(button) gets every tap inside. What is behind is inert, so focus stays inside.
 let layers = [], tapped = null;
@@ -95,19 +95,15 @@ export function growFrom(el) {
 export function openLayer(kind, draw, tap, still) {
   const el = document.createElement('div'), ask = kind === 'ask';
   el.className = `layer ${kind}${still ? ' still' : ''}`;
-  const rest = '<div class="layer-body"></div><div class="foot"></div>';
-  el.innerHTML = kind === 'page' ? `<section class="page"><header>${iconButton('back', '', 'data-back')}<h1 tabindex="-1"></h1></header>${rest}</section>`
-    : `<div class="veil" ${ask ? '' : 'data-back'}></div><section class="pop" role="dialog" aria-modal="true"><header><h2 tabindex="-1"></h2>${ask ? '' : iconButton('x', '', 'data-back')}</header>${rest}</section>`;
-  const [box, title, body, foot] = ['section', 'h1, h2', '.layer-body', '.foot'].map(q => el.querySelector(q));
+  el.innerHTML = `<div class="veil" ${ask ? '' : 'data-back'}></div><section class="pop" role="dialog" aria-modal="true"><header><h2 tabindex="-1"></h2>${ask ? '' : iconButton('x', '', 'data-back')}</header><div class="layer-body"></div><div class="foot"></div></section>`;
+  const [box, title, body, foot] = ['section', 'h2', '.layer-body', '.foot'].map(q => el.querySelector(q));
   el.redraw = () => {
     const d = draw();
     title.textContent = d.title;
     box.setAttribute('aria-label', d.title);
-    el.querySelector('header .ib')?.setAttribute('aria-label', kind === 'page' ? t('戻る') : t('閉じる'));
-    redraw(body, d.body);
-    redraw(foot, d.foot ?? '');
+    el.querySelector('header .ib')?.setAttribute('aria-label', t('閉じる'));
+    for (const [part, html] of [[body, d.body], [foot, d.foot ?? '']]) if (part.drawn !== html) redraw(part, part.drawn = html);
   };
-  growFrom(el);
   document.body.append(el);
   el.redraw();
   el.addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.back === undefined) tap?.(b); });
@@ -172,12 +168,10 @@ export const nav = {
     write('replaceState');
   },
   back() { if (trail.length && !busy) steps(1); },
-  // Closes everything over the last view that is a page of its own ({ page: true }), or over home.
-  home() { const n = trail.length - 1 - trail.findLastIndex(v => v.page); if (n && !busy) steps(n); },
 };
 function focusAgain(el) {
   if (el && !el.isConnected) { const name = nameOf(el); el = name ? document.querySelector(name) : null; } // redrawn since
   el?.focus({ preventScroll: true });
 }
-document.addEventListener('click', e => { if (e.target.closest?.('[data-back]')) nav.back(); else if (e.target.closest?.('[data-home]')) nav.home(); });
+document.addEventListener('click', e => { if (e.target.closest?.('[data-back]')) nav.back(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') nav.back(); });
