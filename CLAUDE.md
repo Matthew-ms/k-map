@@ -47,7 +47,7 @@ See DECISIONS.md (why things are the way they are).
   thing could mean four things.
 - Every tap target is at least 44 px (`--tap`), every text input at least 16 px. Reason: the audit found pins at
   30 px and header buttons at 38 px; under 16 px iPhones zoom in on focus.
-- Pins that would overlap merge into an ink count bubble (Leaflet.markercluster, 32 px radius); tapping zooms in and
+- Pins that would overlap merge into a group with its count and lowest price (Leaflet.markercluster, 56 px radius, measured); tapping zooms in and
   shops in one building fan out. Without the add-on the map falls back to plain pins. Reason: 24 Namba pins stacked
   and taps landed on the wrong shop.
 - Primary buttons name their result ("12店を表示").
@@ -61,8 +61,8 @@ See DECISIONS.md (why things are the way they are).
   sits above the prices.
 - Comparison: one ranked list, one row per shop; each chain's cheapest carries a チェーン最安 tag (a separate
   per-chain section repeated rows: 31 rows for 24 shops, 4.2 screens). It ranks at いま or at the plan's start
-  (owner's choice, 2026-10); the title says which. Its controls stay at the top while the list scrolls, so keep
-  that block short: who is going and "per person" live in the notes, not in it.
+  (owner's choice, 2026-10); the title says which. Since part 3 (2026-12-24) it lies over the map on one
+  page: time and kind above, chains on the map, ⓘ explains the marks.
 - Plan sheet: the total is first and large, the cheaper-plan hint right under it with a one-tap switch (the total
   used to be last, at 680–822 px on an 812 px phone). The visit is a sentence of chips; the phone's own date/time
   picker lies invisible over each chip at 16 px (the browser's 13 px boxes made iPhones zoom in). Word order
@@ -73,9 +73,9 @@ See DECISIONS.md (why things are the way they are).
 - Search (header magnifier) covers all shops in Japan, not just the searched area. Opening any shop card zooms the map to
   it (17) with its pin large on top; a shop outside the searched area shows このエリアで検索 but doesn't change the
   comparison (owner's choice, 2026-11). Reason: the owner wants to see where a shop is as soon as they look at it.
-- Phone sheets have a grip: drag (25–78%) or tap (35/55/78%) to resize; one size for every sheet but search, saved
-  as a ceiling; under half height the comparison controls stop sticking (owner's choice, 2026-11). Reason: the owner wants
-  to read the map while comparing; pinned controls filled a small sheet.
+- The list over the map has a grip: drag, or tap for short → half → full. The tile decides how it opens, so no size is saved
+  (owner, 2026-12-23; `kmap.sheet` is left alone). Reason: the owner wants to read the map while comparing. The old panels (card,
+  plan, filters) keep their grip until their part of the redesign.
 - Folding rows (details/summary) carry their own ▾ / ▴, because the 44 px flex layout drops the browser's marker.
 - Machine names have one spelling across chains (crawler/common.js `normalizeMachine`): "LIVE DAM WAO" → "LIVE DAM
   WAO!", otherwise the filter showed the same machine twice.

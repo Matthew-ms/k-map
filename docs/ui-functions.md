@@ -15,17 +15,17 @@ Tick a line only after trying it in the finished app. "Text" quotes are the Japa
 - [x] F7 Compare button names the count ("24店の料金を比較"); disabled at 0 shops; opens / closes the comparison
 
 ### Map
-- [ ] F8 OpenStreetMap tiles with the © credit (required by its licence)
-- [ ] F9 Drag, pinch, + and − buttons
-- [ ] F10 One pin per shop in the searched area: chain mark on chain colour; name as tooltip; tap opens the shop card
-- [ ] F11 Overlapping pins merge into a count bubble; tap zooms in; same building fans out
-- [ ] F12 The planned shop's pin is bigger
-- [ ] F13 Opening a shop zooms to street level (17) with a large pin on top, above the sheet
-- [ ] F14 このエリアで検索 appears after a zoom or a move over 10% of the screen, or for a shop outside the area; searches the visible area
-- [ ] F15 My location: blue dot, zoom to it, walking times everywhere (straight line × 1.25, 80 m a minute; over 4.8 km in km)
-- [ ] F16 Tapping the empty map or Escape closes the sheet and popovers
+- [x] F8 OpenStreetMap tiles with the © credit (required by its licence)
+- [x] F9 Drag, pinch, + and − buttons
+- [x] F10 One pin per shop in the searched area: chain mark on chain colour; name as tooltip; tap opens the shop card
+- [x] F11 Overlapping pins merge into a count bubble; tap zooms in; same building fans out
+- [x] F12 The planned shop's pin is bigger
+- [x] F13 Opening a shop zooms to street level (17) with a large pin on top, above the sheet
+- [x] F14 このエリアで検索 appears after a zoom or a move over 10% of the screen, or for a shop outside the area; searches the visible area
+- [x] F15 My location: blue dot, zoom to it, walking times everywhere (straight line × 1.25, 80 m a minute; over 4.8 km in km)
+- [x] F16 Tapping the empty map or Escape closes the sheet and popovers
 - [x] F17 Opens where the last search was; the first time at Namba / Shinsaibashi
-- [ ] F18 Plain pins when the clustering add-on does not load
+- [x] F18 Plain pins when the clustering add-on does not load
 
 ### Who is going
 - [x] F19 People 1–20 with − and + (− off at 1, + off at 20); "1名は1名料金、2名以上はグループ料金で計算"
@@ -50,14 +50,14 @@ Tick a line only after trying it in the finished app. "Text" quotes are the Japa
 - [ ] F32 Keeps the last words; focus only when empty; Enter puts the keyboard away; the sheet is full height for the keyboard
 
 ### Comparison
-- [ ] F33 Price at いま (with the clock time) or at プランの時刻; the title says which
-- [ ] F34 30分 or フリータイム, each with its number of shops
-- [ ] F35 Chain chips with counts (全て + chains that have a price)
-- [ ] F36 Ranked list, cheapest first, then nearest: rank, badge, name, walking time, slot name and window (free time: until, and last entry), price, unit (/30分, /人)
-- [ ] F37 Tags: チェーン最安 (only when no chain is picked), 選択中
-- [ ] F38 Fold "いま料金のない店舗（n）" with a reason per shop: 特別料金期間・店頭で確認 / 料金は公式サイトで / 営業時間外など / 受付時間外など; tap opens the shop
-- [ ] F39 Notes: who, 1人あたり（円・税込）, marks, and that only the searched area is covered
-- [ ] F40 Row opens the shop card, with "← 比較に戻る"
+- [x] F33 Price at いま (with the clock time) or at プランの時刻; the title says which
+- [x] F34 30分 or フリータイム, each with its number of shops
+- [x] F35 Chain chips with counts (全て + chains that have a price)
+- [x] F36 Ranked list, cheapest first, then nearest: rank, badge, name, walking time, slot name and window (free time: until, and last entry), price, unit (/30分, /人)
+- [x] F37 Tags: チェーン最安 (only when no chain is picked), 選択中
+- [x] F38 Fold "いま料金のない店舗（n）" with a reason per shop: 特別料金期間・店頭で確認 / 料金は公式サイトで / 営業時間外など / 受付時間外など; tap opens the shop
+- [x] F39 Notes: who, 1人あたり（円・税込）, marks, and that only the searched area is covered
+- [x] F40 Row opens the shop card, with "← 比較に戻る"
 
 ### Shop card
 - [ ] F41 Back to the comparison or to search (when opened from there); ×
@@ -94,7 +94,7 @@ Tick a line only after trying it in the finished app. "Text" quotes are the Japa
 - [x] F68 ＊ 2+ price shown for 1 person · † closest customer type · +1D one drink on top; each explained in words
 
 ### Sheets and app
-- [ ] F69 Phone sheets: drag the grip (25–78%) or tap it (35 / 55 / 78%); one saved size; search stays full
+- [x] F69 Phone sheets: drag the grip (25–78%) or tap it (35 / 55 / 78%); one saved size; search stays full. Since part 3: the list only (short, half, full), decided by the tile, not saved; the old panels keep their grip until their part
 - [ ] F70 From 768 px wide the sheet is a side panel, without a grip
 - [x] F71 Prices follow the clock (every minute)
 - [x] F72 Light and dark follow the phone; reduced motion respected
@@ -123,7 +123,7 @@ Tick a line only after trying it in the finished app. "Text" quotes are the Japa
 ## 3. Stored on the phone (keep the keys and shapes)
 
 `kmap.lang` · `kmap.identity` {count, customer} (reads the older `party` too) · `kmap.plan` {date, start, mode, blocks,
-freeKey, shopId} · `kmap.view` {center, zoom} · `kmap.sheet` (share of the screen height) ·
+freeKey, shopId} · `kmap.view` {center, zoom} · `kmap.sheet` (share of the screen height; since part 3 no longer read or written, the value stays on the phone) ·
 `kmap.theme` (new in part 1: teal / violet / pink / gray, plain text; anything else is blue) · `kmap.seen` (new in part 2: `true` once the first-start sheet was closed)
 
 ## 4. Audit, measured
@@ -166,6 +166,16 @@ freeKey, shopId} · `kmap.view` {center, zoom} · `kmap.sheet` (share of the scr
 2. The phone's own font (T8); ×, ↗, ☎, ▾ are letters, not drawn icons (T5).
 3. Outlines on every chip, button and card (K6).
 4. The phone's bar and splash screen are Jankara red (#e60012), a colour the app no longer uses for itself.
+
+**After part 3 (2026-12-24, same time of day and size, data of that day)**
+- 1.1, 1.2: prices on the pins, and the lowest price on a group; a shop without a price is quieter and has none.
+- 2.1: 9 of 20 shops show in the full list (was 5), 5 of 20 at 320 × 568 (was 2). 2.2: 25% of the letters are 12 px or smaller (was 64%).
+- 2.3: ⓘ 料金の見方 is at the list's top edge (was 1,765 px down). 2.4: 506 px of map above the short list, 334 px above the half one (was 119).
+- 2.5: a new opening starts at the top; back from a shop it is where it was.
+- **Merging distance, 56 px** (`CLUSTER`): labels covering each other in 36 views (6 cities × 6 zooms, 375 × 812): at 40 px 6 in Japanese and
+  18 in English, 48: 2 and 12, 56: 0 and 0, 64: 1 and 3.
+- **Speed**, browser slowed 4 times, time until painted: opening the list 448 ms with 26 shops, 1,385–1,823 ms with 451 (Tokyo, was 2,245);
+  a choice above the list 62–141 and 60–282 ms (was 628–1,092 with 451); dragging the list 20–24 ms a frame, the slowest 147.
 
 ## 5. Where each function lives in the new look (2026-12-23)
 

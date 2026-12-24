@@ -68,7 +68,7 @@ for a real warning.
   default freezes today's answer; a worked-out one lets a better default reach
   everything nobody chose.
 
-## The new look: tile board (picked 2026-12-23; parts 1 and 2 of 6 built 2026-12-24)
+## The new look: tile board (picked 2026-12-23; parts 1 to 3 of 6 built 2026-12-24)
 
 Until its part of `docs/ui-plan.md` is built, a screen follows the rules above; after that, this section wins. Drawing:
 `docs/ui-board.html`. Style list: C:\Users\matth\claude-workflow\ui\STYLE.md (whole-app style S2).
@@ -78,7 +78,12 @@ Until its part of `docs/ui-plan.md` is built, a screen follows the rules above; 
 - **No two tiles open the same thing:** cheapest now → who is going, map → map, free time and chains → the full list, plan →
   plan. Three tiles leading to one half-map page was needless (owner, 2026-12-23).
 - **Map and list are one screen**, the list a sheet over the map (short, half, full), so ranking and place are read
-  together. No sideways swipe: that already moves the map.
+  together. No sideways swipe: that already moves the map. The tile decides the size (map tile: short, the others: full); back from a shop, size,
+  scroll place and map are as they were.
+- **Pins:** chain mark and price, white; the cheapest one deep; the planned shop bigger with a ring; no price: quieter. A label that would cover another
+  leaves its price out (planned shop first, then the cheapest). A group says how many shops and the lowest price.
+- **The map's pictures** are softened (less colour; turned dark in dark mode) so pins and prices stand out: `--tiles`, the owner's choice is open.
+- **Safe areas:** anything measured from the bottom adds the phone's bar once and never grows past the chain chips.
 - **Typeface:** Nunito for figures and Latin, Zen Maru Gothic for Japanese, the phone's own font for Chinese.
 - **Colour jobs:** theme colour = buttons and what is chosen; amber = warnings, always written out; chain colours = pins,
   badges and a pale tint on the chain tiles. Prices are ink. Marks on amber and green are dark: white there measured

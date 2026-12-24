@@ -69,22 +69,36 @@
   Android emulator (touch, dragging the map, Back, keyboard). Audit 1.3: the plan's shop name shows 6 letters at 320 px (was 3), two lines on
   tall phones; 1.5: buttons 44 px at 320 px (was 40); 1.6: message and retry (was a blank page).
   **Not verified on the owner's phone** (planned after parts 3 and 6): iOS Safari, safe areas, edge swipe, home-screen mode, touch feel, real GPS.
+- **UI redesign part 3, Map and list (2026-12-24, branch `claude/redesign-3-map-list-b4d174`, not pushed).** The owner accepted part 2 on 2026-12-24,
+  without a test on their iPhone. Map and comparison are one page: pins with prices, the list over the map in three sizes, time and kind above it,
+  chains on the map, plan and filter in its header, ⓘ explains the marks. `kmap.sheet` is no longer read. New: `scripts/next-copy.js`.
+  Fixed on the way: a page error when going back from a panel opened through the message's button (part 1); the search button covered the open
+  shop's pin (audit 3.4); with a bar at the bottom of the phone the full list covered the chain chips (found on the emulator).
+  Checked: 77 tests; `check-ui.js` 64 of 64, each caught its planted fault; numbers before and after in `docs/ui-functions.md` section 4; pictures in 3 languages, light and
+  dark, 375 × 812 and 320 × 568, teal and pink, 1,200 px wide, real map tiles; longest name, 20 people, location refused, empty area, few prices, values
+  saved by the old version; Android emulator (touch, dragging the grip, scrolling, Back, edge swipe). Pinch by two simulated fingers in Chromium only.
+  **Not verified on the owner's phone:** iOS Safari, dragging and pinching by hand, safe areas, edge swipe, real GPS.
 
 ## Next
-- UI redesign leftovers after part 2 (numbers used in the report): 1 filter and plan can't be opened from the map page, only from home (part 3);
-  2 with a shop chosen, its total is not on the map page, only a message with プランを開く right after choosing (part 3); 3 the searched
+- Owner: choose softened or plain map pictures (`--tiles` in style.css, light and dark; softened now), and whether the copy for the iPhone test goes on
+  `main`: run `node scripts/next-copy.js` on this branch, put the `next/` folder on `main`, push. Then open …/k-map/next/.
+- UI redesign leftovers after part 3 (numbers used in the report): 1 a group in a crowded place shows only its count, even with the cheapest shop in it
+  (deep colour); 2 at 320 px in English the person type is cut ("Student me…"); 3 on phones up to 680 px high + and − are hidden while the list is half
+  open (pinch works); 4 a plan saved for earlier today still shows its past time (part 5); 5 pins leave out ＊ † +1D (as drawn; ⓘ says so);
+  6 opening all of Tokyo (451 shops) takes about 1.5 s on a slow phone.
+- UI redesign leftovers after part 2: 3 the searched
   area is up to 68 px taller than before, so a shop or two more at the edge, and narrower on wide screens (part 6); 4 on phones up to 600 px
   high, places 2 and 3 are hidden on the deep tile, as in the drawing; 5 if Google or cdnjs hang instead of failing, the page stays blank until
   the browser gives up (part 6); 6 a whole but wrong data file would replace the saved copy, as before.
 - UI redesign leftovers after part 1 (numbers used in the report): 3 outlines on the shop card's two icon buttons (part 4); 4 `planSummary` in app.js is unused, take out in part 5;
-  5 the phone's bar and icon screen are still red (part 6); 6 zoom button tooltips are English (part 3);
+  5 the phone's bar and icon screen are still red (part 6);
   7 the old colour names in style.css go one part at a time, none after part 6; 8 offline the pins don't merge into bubbles: that add-on is not saved, as before.
 - UI redesign (branch `ui-redesign`, local only, no app code changed): audit and function list in `docs/ui-functions.md`, three looks in
   `docs/ui-preview.html` (made-up prices, simplified price rules, drawn map). Checked in Chromium at 375 and 320 px, light and dark; not on a real
   phone. The owner picked look 2, the tile board (2026-12-23). Every screen in that look is in `docs/ui-board.html` (57 states,
   3 languages, light and dark, 5 theme colours); where each function lives: `docs/ui-functions.md` section 5; the plan: `docs/ui-plan.md`.
   The owner OK'd the plan (2026-12-23). The common rules and six briefs are in `docs/briefs/redesign-*.md`; every function F1–F73 has a
-  part (checked by script). The owner OK'd the briefs and the start of part 1 (2026-12-23). **Parts 1 (Base) and 2 (Home) are built** (see Done); part 3 (Map and list) needs the owner's yes. Of the drawing, not checked: a real phone, iOS Safari, real map
+  part (checked by script). The owner OK'd the briefs and the start of part 1 (2026-12-23). **Parts 1 (Base), 2 (Home) and 3 (Map and list) are built** (see Done); part 4 (Shop page) needs the owner's yes. Of the drawing, not checked: a real phone, iOS Safari, real map
   tiles, the phone's keyboard; F18, F71 and F73 can't be drawn and are tested in the app.
 - Year-end prices: pushed 2026-12-07 (69e6d1f); the live site serves the new code and data (checked: files, and a
   screenshot of the live 四条大宮 card on a fake 12/20). Test on the phone: 四条大宮駅前店 (Jankara) card, and the plan

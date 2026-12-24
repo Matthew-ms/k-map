@@ -55,3 +55,9 @@ One line per decision and why.
 - 2026-12-24 UI redesign part 2: an error page (404, 500) counts as no connection: the offline worker gives the saved copy instead.
 - 2026-12-24 UI redesign part 2: in its tile the map is zoomed out one step, so the third of the height still shows most of the searched shops.
 - 2026-12-24 UI redesign part 2: the first-start sheet can’t be waved away (no ×, no tap beside it): one button, because every price depends on who is going.
+- 2026-12-24 The owner accepted UI redesign part 2 without a test on their iPhone; the first one is after part 3.
+- 2026-12-24 UI redesign part 3: pins closer than 56 px merge (was 40): measured on 36 real views, the only distance where no label covers another.
+- 2026-12-24 UI redesign part 3: the map page is one history step that remembers its size and choices; pins, tiles and list share one ranking, so they never disagree.
+- 2026-12-24 UI redesign part 3: `kmap.sheet` is no longer read or written but not deleted, so the old app still finds its value.
+- 2026-12-24 UI redesign part 3: a long list draws 40 rows at once and the rest a moment later; all 451 of Tokyo at once took over a second per tap on a slow phone.
+- 2026-12-24 The copy for the iPhone test (`scripts/next-copy.js`) has no offline worker: its clean-up would delete the normal app's saved copy.
