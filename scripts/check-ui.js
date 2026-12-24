@@ -749,8 +749,13 @@ check('F14 このエリアで検索: after a zoom, a far move, or a shop outside
   await page.click('#zoom-in'); await settle(page);
   assert.equal(await shownNow(), true, 'a zoom');
   await page.click('#map-back'); await waitTrail(page, '');
-  await page.click('#search-btn'); await page.fill('.search-input', '梅田'); // outside the searched area
-  if (await page.locator('.search-results .row').count()) { await page.locator('.search-results .row').first().click(); await settle(page); assert.equal(await shownNow(), true, 'a shop outside'); }
+  for (const lang of ['ja', 'en', 'zh-Hant']) for (const width of [320, 375]) { // a shop outside the searched area: the button beside its pin
+    const far = await o({ size: [width, 667], saved: { ...SEEN, 'kmap.lang': lang }, context: { reducedMotion: 'reduce' } });
+    await far.click('#search-btn'); await far.fill('.search-input', '武庫川'); await far.locator('.search-results .row').first().click(); await waitTrail(far, 'search > card'); await settle(far);
+    assert.equal(await far.locator('#area-btn').isVisible(), true, 'a shop outside');
+    const [pin, button, plus, credit] = await far.evaluate(() => ['.pin.open', '#area-btn', '#zoom-in', '#map .leaflet-control-attribution'].map(q => document.querySelector(q).getBoundingClientRect().toJSON()));
+    assert.ok(pin.left >= button.right && pin.right <= plus.left && pin.top >= credit.bottom, `${lang} ${width}: ${JSON.stringify([pin, button, plus, credit])}`);
+  }
 });
 
 check('F15 E13 my location: dot, closer, walking times in the list, nearer first at one price; both refusals say so', ['app.js', "say(t('この端末では位置情報を使えません'))", "null"], async o => {
@@ -955,6 +960,21 @@ check('F69 the grip: tap short → half → full → short; a drag settles at th
   assert.equal(await page.evaluate(() => writes), 0, 'a resize writes no history: iPhones allow 100 in 30 s');
   await page.setViewportSize({ width: 375, height: 600 }); await page.click('#list-grip'); await page.click('#list-grip'); await page.waitForTimeout(450);
   const low = await size(page); assert.equal(low.list, low.stage - 64, 'follows the screen');
+});
+
+check('F69 a phone with a bar at the bottom (iPhone): the full list leaves the chips free, two shops at short, taps and drags settle', ['style.css', 'box-sizing: border-box; height: min(', 'height: max('], async o => {
+  const page = await o(), cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, bottom: 34 } });
+  await openMap(page);
+  const now = () => page.evaluate(() => { const r = q => document.querySelector(q).getBoundingClientRect(); return { list: r('#list').top, chips: r('#chains .chip').bottom, second: document.querySelectorAll('#list .row')[1].getBoundingClientRect().bottom, end: innerHeight, pad: getComputedStyle(document.querySelector('#list')).paddingBottom, credit: r('#map .leaflet-control-attribution').bottom }; });
+  const short = await now();
+  assert.equal(short.pad, '34px');
+  assert.ok(short.second <= short.end - 34 + 2 && short.credit <= short.list + 1, JSON.stringify(short));
+  for (const want of ['1', '2']) { await page.click('#list-grip'); await page.waitForTimeout(450); assert.equal((await size(page)).at, want); }
+  const full = await now();
+  assert.ok(full.list >= full.chips, JSON.stringify(full));
+  await page.click('#list-grip'); await page.waitForTimeout(450); assert.equal((await size(page)).at, '0');
+  await drag(page, -150); assert.equal((await size(page)).at, '1');
 });
 
 check('E3 E4 an empty list says why, with a way out', ['app.js', "else if (d.reset !== undefined) { resetFilters();", "else if (d.reset !== undefined) {"], async o => {

@@ -192,7 +192,8 @@ function makeMap() {
   function inSight(pos, zoom) {
     const size = lmap.getSize(), box = mapBox.getBoundingClientRect(), chains = $('chains').getBoundingClientRect(), over = view ? sheet : listBox;
     const top = wide.matches ? 0 : view ? 22 : chains.bottom - box.top, end = wide.matches ? size.y : Math.max(top + 40, over.getBoundingClientRect().top - box.top);
-    return lmap.unproject(lmap.project(pos, zoom).add([0, size.y / 2 - (top + end) / 2]), zoom);
+    const right = view && !wide.matches && !areaBtn.hidden ? 50 : 0; // このエリアで検索 is on its left then
+    return lmap.unproject(lmap.project(pos, zoom).add([-right, size.y / 2 - (top + end) / 2]), zoom);
   }
   const clearFocus = () => { focusPin?.remove(); focusPin = focused = null; };
   return {
@@ -233,8 +234,8 @@ function makeMap() {
       focused = s;
       focusPin = L.marker(pos, { icon: mark(s), zIndexOffset: 5000, keyboard: false }).addTo(lmap);
       dress();
-      quietly(() => move(inSight(pos, z), z));
       if (!inBounds(area, s)) areaBtn.hidden = false;
+      quietly(() => move(inSight(pos, z), z));
     },
   };
 }
@@ -891,7 +892,7 @@ function freshList(size) { // a new opening: its own size at once, at the top, t
   const row = $('chains').firstElementChild, chosen = row.querySelector('[aria-pressed="true"]');
   row.scrollLeft = cmp.brand ? chosen.offsetLeft - 40 : 0;
 }
-resizer($('list-grip'), { heights: listHeights, height: () => listBox.offsetHeight, settle: sizeList, drag: h => { mapPage.classList.add('dragging'); listHeight(h); } });
+resizer($('list-grip'), { heights: listHeights, height: () => parseFloat(stage.style.getPropertyValue('--h')), settle: sizeList, drag: h => { mapPage.classList.add('dragging'); listHeight(h); } });
 const SHEETS = [0.35, 0.55, 0.78], setSheet = h => { sheet.style.setProperty('--sheet-h', `${Math.round(h)}px`); };
 resizer(grip, { heights: () => SHEETS.map(f => f * innerHeight), height: () => sheet.offsetHeight, drag: setSheet,
   settle: i => { setSheet(SHEETS[i] * innerHeight); if (view?.type === 'card') map?.focus(view.shop); } }); // keep the shop's pin above the sheet's new edge

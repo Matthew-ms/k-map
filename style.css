@@ -263,7 +263,7 @@ button { font: inherit; color: inherit; }
 #map .leaflet-control-attribution { background: var(--surface); color: var(--muted); }
 #map .leaflet-control-attribution a { color: var(--action-ink); }
 /* The credit stays above the list */
-#map-wrap .leaflet-bottom { bottom: calc(var(--h) + env(safe-area-inset-bottom)); transition: bottom .38s var(--smooth); }
+#map-wrap .leaflet-bottom { bottom: min(calc(var(--h) + env(safe-area-inset-bottom)), calc(100% - 64px)); transition: bottom .38s var(--smooth); }
 #chains { position: absolute; z-index: 2; top: 0; left: 0; right: 0; height: 64px; box-sizing: border-box; padding-top: 6px; pointer-events: none; }
 #chains .chip-row { padding: 4px 14px; pointer-events: auto; }
 #chains .chip { background: var(--surface); box-shadow: var(--shadow-s); }
@@ -277,7 +277,7 @@ button { font: inherit; color: inherit; }
 #map-btns .ib:disabled { opacity: 1; color: var(--muted); }
 #map-btns [hidden] { display: none; }
 /* The list over the map: --h is its size, set by app.js */
-#list { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: var(--h); padding-bottom: env(safe-area-inset-bottom); display: flex; flex-direction: column;
+#list { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; box-sizing: border-box; height: min(calc(var(--h) + env(safe-area-inset-bottom)), calc(100% - 64px)); padding-bottom: env(safe-area-inset-bottom); display: flex; flex-direction: column;
   border-radius: calc(var(--radius) + 4px) calc(var(--radius) + 4px) 0 0; background: var(--ground); box-shadow: var(--shadow-l); outline: none; transition: height .38s var(--smooth); }
 .dragging #list, .dragging .leaflet-bottom { transition: none !important; }
 #list-head { position: relative; flex: none; display: flex; justify-content: space-between; align-items: center; height: var(--tap); padding-left: 18px; }
@@ -349,6 +349,7 @@ button { font: inherit; color: inherit; }
 @media (max-width: 767px) {
   [data-size="2"]:not(.dragging, .with-card) #map-wrap :is(#area-btn, #map-btns, .leaflet-control-container) { visibility: hidden; } /* under the full list */
   .with-card #stage { margin: -58px 0 58px; }
+  .with-card #area-btn { left: 10px; transform: none; } /* beside the shop's pin, never on it */
   .with-card #map-wrap .leaflet-bottom { bottom: calc(100% - 22px); right: auto; left: 0; transition: none; } /* the credit: the panel covers the foot */
   #panel { max-height: var(--sheet-h, 78vh); } /* a ceiling: a short sheet (plan, filters) stays as tall as its content */
   #panel:has(.search-input) { height: 78vh; max-height: 78vh; }
