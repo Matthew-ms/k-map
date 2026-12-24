@@ -1134,6 +1134,18 @@ check('F44 E6 E7 F57 period lines, and shops without prices: the reason and the 
   assert.equal(await unread.locator('#shop-body a.second').count(), 0, 'no separate price page');
 });
 
+check('F48 after midnight: last night\'s prices on a card of their own with their date, いま only there', ['app.js', 'r.runs !== false && ', ''], async o => {
+  const by = (yen, d) => ROW('18:00-05:00', 'weekday', yen, { dates: [`${d}~${d}`], day_label: d });
+  const prices = [by(700, '2026-12-24'), by(900, '2026-12-25')], find = changed({ 'jankara-222': { prices } });
+  const page = await shopAt(o, 'jankara-222', { at: '2026-12-25T02:00:00+09:00', answer: find });
+  assert.match(await text(page, '#s-now'), /700円.*12\/24\(木\)/s);
+  assert.match(await text(page, '.night'), /12\/24\(木\)の料金.*いま.*700/s);
+  const day = page.locator('.price-area .card:not(.night)');
+  assert.match(await day.innerText(), /12\/25\(金\)[\s\S]*900/); assert.equal(await day.locator('.now, .now-badge').count(), 0);
+  const evening = await shopAt(o, 'jankara-222', { at: '2026-12-25T20:00:00+09:00', answer: find });
+  assert.equal(await evening.locator('.night').count(), 0); assert.equal(await text(evening, 'td.now'), '900');
+});
+
 check('F45 F46 F47 two tiles as price.js says, for every type, 1 and 2+; only looked at, never saved', ['app.js', "customer: col === mine ? me.customer : col, holidays }; // my own", 'customer: me.customer, holidays }; // my own'], async o => {
   for (const id of ['jankara-222', 'manekineko-namba-hips-store']) {
     const page = await shopAt(o, id), solo = id.startsWith('jankara');

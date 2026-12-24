@@ -160,6 +160,15 @@ export function slotsAt(shop, party, now) {
   return [0, -1].flatMap(off => slotTable(shop, party, shiftDay(t.ymd, off)).filter(e => slotStart(e.slot, t.min) === off)).sort(bySiteOrder);
 }
 
+// The shop's table at `now`: `rows` are the calendar day's, each with `runs` (is it this row that applies now?). Before the morning, last
+// night's slots still run at yesterday's prices: where today's table differs (a limited period begins or ends, prices by date), they are all in `night`.
+export function dayTable(shop, party, now) {
+  const { ymd, min } = jst(now), same = e => JSON.stringify(e, (k, v) => (k === 'dates' || k === 'day_label' ? undefined : v));
+  const table = slotTable(shop, party, ymd), today = new Set(table.map(same));
+  const last = slotsAt(shop, party, now).filter(e => slotStart(e.slot, min) === -1), running = new Set(last.map(same)), apart = last.some(e => !today.has(same(e)));
+  return { night: apart ? last : [], rows: table.map(e => { const off = slotStart(e.slot, min); return { ...e, runs: off === 0 || (off === -1 && !apart && running.has(same(e))) }; }) };
+}
+
 // The price row for this plan running at `now`, or null. { entry, day: 'weekday'|'other'|'other2'…, row }
 // ponytail: ignores 最終受付 (last entry) — fine for 30分, not for "can I still start free time now".
 export function currentPrice(shop, { plan = '30min', party, customer, now = new Date(), holidays }) {

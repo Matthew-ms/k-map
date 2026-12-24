@@ -349,6 +349,8 @@ button.hours span { min-width: 0; white-space: nowrap; overflow: hidden; text-ov
 .prices td.now { background: var(--soft); border-radius: 8px; }
 .now-badge { display: inline-block; padding: 0 6px; border-radius: 6px; background: var(--ink); color: var(--ground); font-size: var(--t-xs); font-weight: 700; }
 .price-area .card { padding-block: 6px 10px; }
+.price-area .night { margin-bottom: 8px; }
+.night th:last-child { white-space: nowrap; }
 .day-legend { margin: 8px 0 0; }
 .mark-notes:empty { display: none; }
 #shop-body .source { margin-top: 4px; }

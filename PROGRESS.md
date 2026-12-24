@@ -23,11 +23,15 @@
   **Not verified on the owner's phone:** iOS Safari and its keyboard, safe areas, edge swipe, date and time wheels, dragging and pinching by hand, home-screen mode, real GPS. Not measured: screen readers.
   The offline check (F73) uses the real network and failed once in many runs, with a time-out; the cause was not found, a slow network is likely.
 
+- **Shop page after midnight (2026-12-24, branch `fix-midnight-table`, not pushed).** Until the night is over, last night's prices stand on a card of their own with their date
+  whenever today's table differs; いま marks only what really applies; the 30分 tile names the date its price belongs to (it named the next day). Year-end only: 1 to 5 shops a
+  night (4 or 5 Big Echo shops, Jankara jankara-274). Checked: all 1,582 shops at 20:10 and at 2:00 on 12/18, 12/25 and 1/4 against price.js: 1,038 table views marked a wrong row before, 0 now;
+  nothing differs at 20:10. 83 tests, 108 screen checks. Offline copy: v19. Not on a real phone.
+
 ## Next
 - UI redesign: `docs/ui-preview.html` (the three looks) is no longer needed and could be deleted
   with the owner's OK; `scripts/next-copy.js` stays until the iPhone test.
-- UI redesign leftovers, all six parts (numbers used in the report): 1 a free time marked 未実施 can still be tapped, as before; 2 between midnight and 5:00 on the first or last
-  day of a special period, the tiles use last night's prices (right) but the table shows the calendar day's, as before; 3 a shop outside the searched area has no price on its pin, as
+- UI redesign leftovers, all six parts (numbers used in the report): 1 a free time marked 未実施 can still be tapped, as before; 2 fixed 2026-12-24, see Done; 3 a shop outside the searched area has no price on its pin, as
   before; 4 a group in a crowded place shows only its count, even with the cheapest shop in it (deep colour); 5 at 320 px in English the person type is cut ("Student me…"); 6 on phones
   up to 680 px high + and − are hidden while the list is half open (pinch works); 7 pins leave out ＊ † +1D (as drawn; ⓘ says so); 8 opening all of Tokyo (451 shops) takes about
   1.5 s on a slow phone; 9 on phones up to 600 px high, places 2 and 3 are hidden on the deep tile, as in the drawing; 10 a whole but wrong data file would replace the saved copy, as

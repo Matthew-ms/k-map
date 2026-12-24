@@ -1,4 +1,4 @@
-import { slotTable, currentPrice, whichDay, jst, estimate, slotName, nameNote, lastEntry, CUSTOMER_SUBS, rankNow, daySet, coversDay, inSpecial, freeOptions } from './price.js';
+import { dayTable, slotStart, currentPrice, whichDay, jst, estimate, slotName, nameNote, lastEntry, CUSTOMER_SUBS, rankNow, daySet, coversDay, inSpecial, freeOptions } from './price.js';
 import { t, LANGS, getLang, setLang, trWords, dayText, dateText, yenText, walkText } from './i18n.js';
 import { firstStart, saveSeen, saveTheme, loadMe, saveMe, loadPlan, savePlan, nowParts, loadView, saveView } from './store.js';
 import { distance, boundsAt, inBounds, areaName } from './geo.js';
@@ -645,10 +645,12 @@ function holidayLine(rows) {
 // Two tiles for one customer type: the 30分 price right now, large, and the cheapest free time or pack that can still be entered.
 const TILE = (id, cls, head, body) => `<div class="tile ${cls}" id="${id}"><b>${head}</b>${body}</div>`;
 const tilePrice = r => (r.yen == null ? `<span class="mid words">${esc(r.text)}</span>` : `<span class="mid">${figure(r)}</span>`); // the site's own words where it gives no number
+// The day whose prices a running slot has: at 02:00 the evening before.
+const startDay = (e, now) => { const { ymd, min } = jst(now); return slotStart(e.slot, min) ? jst(new Date(now - 864e5)).ymd : ymd; };
 function nowHero(shop, p, col, now) {
   if (!now) return TILE('s-now', 'deep', t('いま 30分'), `<span class="sub what">${t('いまの時間帯の30分料金は掲載されていません')}</span>`);
   // A date column (Big Echo year-end tables) is named by the day itself, not 平日
-  const dayWord = now.row.dates && now.row.day_label ? dateText(jst(new Date()).ymd) : dayName(now.entry, now.day);
+  const dayWord = now.row.dates && now.row.day_label ? dateText(startDay(now.entry, new Date())) : dayName(now.entry, now.day);
   return TILE('s-now', 'deep', t('いま 30分'), `${tilePrice(now.row)}<span class="sub"><span class="what">${esc(sName(now.entry))} · ${esc(dayWord)}</span> ${now.row.yen == null ? '' : drinkSign(now.row)}</span>
     <span class="sub who">${esc(t('{n}名・{type}', { n: p === 'solo' ? 1 : Math.max(2, me.count), type: custLabel(shop, col) }))}</span>`);
 }
@@ -657,23 +659,27 @@ const freeTile = free => TILE('s-free', '', t('いまフリー'), !free ? `<span
     <span class="sub">${[untilText(free.entry), free.last && t('受付〜{time}', { time: slotText(free.last) })].filter(Boolean).map(x => `<span class="piece">${x}</span>`).join(' · ')}</span>`);
 // One customer type's table (平日 / 休日 per slot). The type is chosen with chips above it: the wide every-type
 // table scrolled sideways (676 px in 345). A slot with a third day column gets an extra line for it. Under it, everything the marks mean.
-function cardTable(shop, p, col, mine, rows, tiles) {
+// After midnight, last night's prices that today's table doesn't have stand on a card above it, named by their date.
+function cardTable(shop, p, col, mine, rows, tiles, night) {
   const at = new Date();
   // いま: the column usable right now — 30分 while the slot runs, free time and packs until their last entry.
   const nowKey = r => {
-    const k = whichDay(r, at, holidays);
+    const k = r.runs !== false && whichDay(r, at, holidays);
     const row = k && r[k][col];
     if (row?.yen == null) return null;
     return r.plan === '30min' || !lastEntry(r, row, at, holidays).late ? k : null;
   };
-  const marks = marksOf([...tiles, ...rows.flatMap(r => [r.weekday[col], ...r.otherCols.map(c => r[c.key][col])])]);
+  const last = night.map(r => ({ r, d: nowKey(r) })).filter(x => x.d);
+  const marks = marksOf([...tiles, ...last.map(x => x.r[x.d][col]), ...rows.flatMap(r => [r.weekday[col], ...r.otherCols.map(c => r[c.key][col])])]);
   if (rows.length && col === mine && mine !== me.customer) marks.substitute.add(mine);
   const td = (x, on) => `<td class="${on ? 'now' : ''}${x && x.yen == null ? ' words' : ''}">${cell(x)}</td>`;
   const explained = `<ul class="notes mark-notes">${markNotes(marks, col === mine ? me.customer : col)}</ul>`;
-  if (!rows.length) return warnLine(t('今日の料金は掲載されていません。')) + explained;
+  const lastCard = !last.length ? '' : `<div class="card night"><table class="prices"><thead><tr><th class="slot"></th><th>${esc(t('{date}の料金', { date: dateText(startDay(last[0].r, at)) }))}</th></tr></thead>
+    <tbody>${last.map(({ r, d }) => `<tr>${slotHead(r, d)}${td(r[d][col], true)}</tr>`).join('')}</tbody></table></div>`;
+  if (!rows.length) return lastCard + warnLine(t('今日の料金は掲載されていません。')) + explained;
   // Big Echo year-end tables price by date: today's column is named by the date, and there is no 休日 column
   const byDate = rows.every(r => !r.otherCols.length && Object.values(r.weekday).every(x => x.dates && x.day_label));
-  return `<div class="card"><table class="prices">
+  return `${lastCard}<div class="card"><table class="prices">
     <thead><tr><th class="slot"></th><th>${byDate ? esc(dateText(jst(at).ymd)) : t('平日')}</th><th>${byDate ? '' : t('休日')}</th></tr></thead>
     <tbody>${rows.map(r => { const d = nowKey(r); return `<tr>${slotHead(r, d)}
       ${td(r.weekday[col], d === 'weekday')}${td(r.other[col], d === 'other')}</tr>
@@ -700,12 +706,11 @@ function drawShop(same = true) {
   if (hasPrices(s)) {
     const who = { party: p, customer: col === mine ? me.customer : col, holidays }; // my own column keeps its † substitute mark
     const price = currentPrice(s, { ...who, now }), free = freeOptions(s, { ...who, start: now }).find(o => !o.late && o.row.yen != null);
-    // shortcut: today's calendar table; between midnight and 5:00 on a period's first/last day the tiles (yesterday's) may differ. Split by slot start if that confuses anyone.
-    const rows = slotTable(s, p, today).filter(r => r.weekday[col] || r.otherCols.some(c => r[c.key][col]));
+    const { night, rows: all } = dayTable(s, p, now), rows = all.filter(r => r.weekday[col] || r.otherCols.some(c => r[c.key][col]));
     prices = `${rows.length || price || free ? `<div class="two">${nowHero(s, p, col, price)}${freeTile(free)}</div>` : ''}
       ${hasSolo ? seg('party', [['solo', t('1名')], ['group', t('2名以上')]], p, t('料金表の人数')) : ''}
       ${present.length > 1 ? chipRow(present.map(c => chip(`data-col="${c}"`, `${esc(custLabel(s, c))}${c === mine && mine !== me.customer ? '†' : ''}${c === me.customer ? t('（あなた）') : ''}`, c === col)), { attrs: `role="group" aria-label="${t('区分')}"` }) : ''}
-      <div class="price-area">${cardTable(s, p, col, mine, rows, [price?.row, free?.row])}</div>
+      <div class="price-area">${cardTable(s, p, col, mine, rows, [price?.row, free?.row], night)}</div>
       <p class="meta price-line">${t('料金（円・税込）')}${s.prices.every(x => x.drinks_included) ? ` · ${t('ドリンク飲み放題')}` : ''}</p>`;
   } else {
     prices = `${inSpecial(s, today) ? '' : `<p class="meta">${s.price_error ? t('この店舗の料金表はアプリで読み取れないため掲載していません。') : t('この店舗の料金表は公式サイトで画像・PDFとして公開されているため、アプリには掲載していません。')}</p>`}${s.price_url && s.price_url !== s.source_url ? officialLink(s) : ''}`;

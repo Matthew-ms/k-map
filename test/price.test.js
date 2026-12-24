@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { whichDay, currentPrice, estimate, rankNow } from '../price.js';
+import { whichDay, currentPrice, estimate, rankNow, dayTable } from '../price.js';
 import { expandManual } from '../crawler/manual.js';
 import { parseShopPage } from '../crawler/jankara.js';
 import { parseShopPage as parseBigEcho } from '../crawler/bigecho.js';
@@ -174,6 +174,17 @@ test('limited-time prices: dated rows win on their dates, the normal rows come b
   const ask = { prices: [r(500, { dates: ['2027-01-05~'] })] };
   assert.equal(currentPrice(ask, { party: 'group', customer: 'general', now: at('2026-12-20', '20:00'), holidays: {} }), null);
   assert.equal(currentPrice(ask, { party: 'group', customer: 'general', now: at('2027-01-05', '20:00'), holidays: {} }).row.yen, 500);
+});
+
+test('after midnight: last night\'s prices stand apart from a day whose own prices differ', () => {
+  const r = (yen, extra = {}) => ({ party: 'group', period: '夜', name: '30分', plan: '30min', slot: '19:00-05:00', day: 'weekday', customer: 'general', yen, ...extra });
+  const shop = { prices: [r(500), r(800, { dates: ['2026-12-18~2027-01-03'] })] };
+  const look = (ymd, hhmm) => { const { night, rows } = dayTable(shop, 'group', at(ymd, hhmm)); return [night.map(e => e.weekday.general.yen), rows.map(e => [e.weekday.general.yen, e.runs])]; };
+  assert.deepEqual(look('2026-12-18', '02:00'), [[500], [[800, false]]]); // the night of 12/17 still runs; 800 starts this evening
+  assert.deepEqual(look('2026-12-18', '20:00'), [[], [[800, true]]]);
+  assert.deepEqual(look('2026-12-19', '02:00'), [[], [[800, true]]]); // the same prices on both days: one table
+  assert.deepEqual(look('2027-01-04', '02:00'), [[800], [[500, false]]]);
+  assert.deepEqual(look('2027-01-04', '06:00'), [[], [[500, false]]]); // the night is over
 });
 
 test('comparison: a shop in its "special prices, ask staff" period is listed as such, not as closed', () => {
