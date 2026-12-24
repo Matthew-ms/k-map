@@ -281,7 +281,7 @@ button { font: inherit; color: inherit; }
   border-radius: calc(var(--radius) + 4px) calc(var(--radius) + 4px) 0 0; background: var(--ground); box-shadow: var(--shadow-l); outline: none; transition: height .38s var(--smooth); }
 .dragging #list, .dragging .leaflet-bottom { transition: none !important; }
 #list-head { position: relative; flex: none; display: flex; justify-content: space-between; align-items: center; height: var(--tap); padding-left: 18px; }
-#list-unit { color: var(--muted); font-size: var(--t-xs); max-width: 38%; line-height: 1.15; }
+#list-unit { color: var(--muted); font-size: var(--t-xs); align-self: end; padding-bottom: 6px; white-space: nowrap; line-height: 1.15; } /* under the grip: 320 px has no room beside it */
 #list-info { position: relative; }
 #list-grip { position: absolute; inset: 0; border: 0; border-radius: inherit; background: none; cursor: ns-resize; touch-action: none; }
 #list-grip::before { content: ""; position: absolute; top: 12px; left: calc(50% - 20px); width: 40px; height: 5px; border-radius: 3px; background: var(--muted); opacity: .5; }

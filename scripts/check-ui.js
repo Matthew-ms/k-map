@@ -889,6 +889,22 @@ check('F36 F37 rows: rank, time window, last entry, unit; tags; "·" never start
   }
 });
 
+check('F36 a long list: every shop once, also after the minute clock, a choice and a shop', ['app.js', 'same && listBody.scrollTop > 0 ? list.length : 40', '40'], async o => {
+  const many = JSON.parse(await readFile(join(ROOT, 'test/fixtures/ui-shops.json'), 'utf8')).filter(s => s.prices.length && s.lat > 34.66 && s.lat < 34.68 && s.lng > 135.49 && s.lng < 135.51)
+    .flatMap(s => [0, 1, 2, 3].map(i => ({ ...s, id: `${s.id}-${i}`, lat: s.lat + i / 5000 })));
+  const page = await o({ answer: r => r.url().endsWith('data/shops.json') && { status: 200, contentType: 'application/json', body: JSON.stringify(many) } });
+  await openList(page);
+  const all = async what => { await page.clock.runFor(500); await page.waitForTimeout(100); const ids = await page.locator('#list .row:has(.rr-price)').evaluateAll(l => l.map(e => e.dataset.id)), n = parseInt(await text(page, '[data-mode="30min"] small')); assert.ok(n > 60); assert.deepEqual([ids.length, new Set(ids).size], [n, n], what); };
+  await all('opened');
+  await page.clock.fastForward('01:00'); await all('a minute later');
+  await page.click('[data-at=plan]'); await all('another time'); await page.click('[data-at=now]'); await all('and back');
+  await page.evaluate(() => { document.querySelector('#list-body').scrollTop = 3000; });
+  await page.clock.fastForward('01:00'); await all('scrolled down');
+  assert.equal(await page.evaluate(() => document.querySelector('#list-body').scrollTop), 3000);
+  await page.locator('#list .row').nth(55).click(); await waitTrail(page, 'map > card'); await page.goBack(); await waitTrail(page, 'map'); await all('back from a shop');
+  assert.equal(await page.evaluate(() => document.querySelector('#list-body').scrollTop), 3000);
+});
+
 check('F38 F40 shops without a price: folded, each with its reason, open the shop; F39 ⓘ explains', ['app.js', "x.reason === 'no_prices' ? t('料金は公式サイトで')", "x.reason === 'no_prices' ? ''"], async o => {
   const page = await o();
   await page.click('#t-free'); await page.click('[data-mode="30min"]');
@@ -935,6 +951,8 @@ check('F69 the grip: tap short → half → full → short; a drag settles at th
   assert.equal(await saved(page, 'sheet'), '0.35');
   await page.click('#map-back'); await waitTrail(page, ''); await openMap(page);
   assert.equal(await at(), '0', 'the tile decides');
+  await page.evaluate(() => { window.writes = 0; const r = history.replaceState; history.replaceState = function (...a) { writes++; return r.apply(this, a); }; for (let i = 0; i < 120; i++) dispatchEvent(new Event('resize')); });
+  assert.equal(await page.evaluate(() => writes), 0, 'a resize writes no history: iPhones allow 100 in 30 s');
   await page.setViewportSize({ width: 375, height: 600 }); await page.click('#list-grip'); await page.click('#list-grip'); await page.waitForTimeout(450);
   const low = await size(page); assert.equal(low.list, low.stage - 64, 'follows the screen');
 });

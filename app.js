@@ -879,7 +879,8 @@ function sizeList(size) {
   mapPage.dataset.size = size;
   mapPage.classList.remove('dragging');
   listHeight(listHeights()[size]);
-  if (listOpen && nav.trail.at(-1)?.type === 'map') nav.keep({ h: size });
+  const open = nav.trail.at(-1);
+  if (listOpen && open?.type === 'map' && open.h !== size) nav.keep({ h: size });
 }
 function freshList(size) { // a new opening: its own size at once, at the top, the chosen chain in sight
   mapPage.classList.add('dragging');
