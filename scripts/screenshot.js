@@ -5,7 +5,7 @@
 // Options: --url (default: serve this folder on a free local port), --device (Playwright device name, default
 // "iPhone 13"), --lang=ja,en,zh-Hant, --time (fake clock, ISO with offset), --shop (part of a shop name for the
 // card; default the Jankara nearest Namba), --customer (saved price type, e.g. general; default the app's own),
-// --scheme=dark, --theme=teal (or violet, pink, gray), --size=320x568, --out (default screenshots/), --leaflet=<dir with leaflet.js and
+// --scheme=dark, --theme=teal (or violet, pink, gray), --size=320x568 (or 1024x768: from 768 wide the map is beside the column), --out (default screenshots/), --leaflet=<dir with leaflet.js and
 // leaflet.css> (when cdnjs is blocked). Exits 1 on a page error or a failed request other than map tiles.
 import { readFile, mkdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -44,6 +44,7 @@ await Promise.all(langs.map(async lang => { // side by side
   if (theme) await ctx.addInitScript(v => localStorage.setItem('kmap.theme', v), theme);
   if (customer) await ctx.addInitScript(c => localStorage.setItem('kmap.identity', JSON.stringify({ count: 1, customer: c })), customer);
   ctx.setDefaultTimeout(8000);
+  ctx.setDefaultNavigationTimeout(30_000); // the map pictures can be slow
   const page = await ctx.newPage();
   if (time) await page.clock.install({ time: new Date(time) }); // it runs on: with a stopped clock the map's own movements never end
   if (leaflet) {
@@ -80,9 +81,23 @@ await Promise.all(langs.map(async lang => { // side by side
   await shot('marks', async () => { await page.click('#t-free'); await page.click('#list-info'); });
   await shot('plan', () => page.click('#t-plan'));
   await shot('filter', () => page.click('#filter-btn'));
+  await shot('filter-more', async () => { // the single models, a price limit, and nothing left: 0
+    await page.click('#filter-btn');
+    await page.click('.models summary');
+    for (const b of ['[data-machine="LIVE DAM Ai"]', '[data-brand="karaokekan"]', '[data-cap="200"]']) await page.click(`.layer ${b}`);
+  });
+  await shot('home-none'); // the same filters: what an empty board and list say
+  await shot('list-none', openMap);
+  await home();
+  await page.click('#filter-btn'); await page.click('.layer [data-reset]');
   await shot('who', () => page.click('#t-now'));
   await shot('settings', () => page.click('#settings-btn'));
   await shot('search', async () => { await page.click('#search-btn'); await page.fill('.search-input', '難波'); });
+  await shot('search-near', async () => { // an empty box, once the location is known: the nearest shops
+    await openMap(); await page.click('#loc-btn'); await page.waitForTimeout(1200);
+    await home();
+    await page.click('#search-btn'); await page.fill('.search-input', '');
+  });
   // A result opens the card and zooms the map to the shop (it may be outside the searched area).
   await shot('search-card', async () => {
     await page.click('#search-btn');
@@ -129,7 +144,7 @@ await Promise.all(langs.map(async lang => { // side by side
     await pin.first().dispatchEvent('click', {}, { timeout: 5000 }); // a real tap could land on a neighbouring pin
   });
   await shot('card-chosen', async () => { // chosen already (home-shop); a first tap clears it, a second one says so
-    await openMap();
+    await page.click('#t-free');
     await page.click('#list .row');
     await page.click('[data-choose]');
     if (!await page.isVisible('#toast button')) await page.click('[data-choose]');

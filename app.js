@@ -493,7 +493,7 @@ function startSearch(back) {
   small.el.classList.add('full'); // the box stays above the phone's keyboard
   input.value = searchQ;
   input.oninput = () => { searchQ = input.value; drawResults(); };
-  input.onkeydown = e => e.key === 'Enter' && !e.isComposing && input.blur(); // put the keyboard away to see the results
+  input.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) input.blur(); }; // braces: a false given back would block every other key. Put the keyboard away to see the results
   drawResults();
   if (!searchQ && !back) input.focus(); // coming back, or to earlier results: no keyboard over them
 }

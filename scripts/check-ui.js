@@ -325,13 +325,15 @@ check('Pieces: small sheet, message with a button, sliding marker, fading edge',
   assert.equal((await edges())[0], '28px');
 });
 
-check('Offline: after one visit the app, its icons and its letters are there without a network', ['index.html', '/\\/\\/fonts\\./', '/nothing/'], async o => {
+check('F73 Offline: can be installed; after one visit the app, its icons and its letters are there without a network', ['index.html', '/\\/\\/fonts\\./', '/nothing/'], async o => {
   // Letters still on their way when the worker takes over were saved by nobody: slow them down so that always happens.
   const page = await o({ real: true, answer: async r => { if (r.url().includes('.woff2') && !r.serviceWorker()) await new Promise(ok => setTimeout(ok, 1500)); } });
   const savedFonts = () => page.evaluate(async () => { const n = []; for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) if (r.url.includes('//fonts.')) n.push(r.url); return n; });
   await page.waitForFunction(() => document.fonts.status === 'loaded' && performance.getEntriesByType('resource').filter(r => r.name.includes('.woff2')).length > 5, null, { timeout: 20000 }); // the real network
   const used = await page.evaluate(() => new Set(performance.getEntriesByType('resource').map(r => r.name).filter(n => n.includes('//fonts.'))).size);
   for (let i = 0; i < 60 && (await savedFonts()).length < used; i++) await new Promise(r => setTimeout(r, 100));
+  const chrome = await page.context().newCDPSession(page), { installabilityErrors } = await chrome.send('Page.getInstallabilityErrors');
+  assert.deepEqual(installabilityErrors.map(e => e.errorId).filter(id => id !== 'in-incognito'), [], 'can be installed'); // the browser here is always a private one
   await page.context().setOffline(true);
   await page.reload();
   await page.waitForFunction(() => document.querySelector('#t-map-btn')?.textContent.includes('24'));
@@ -1663,6 +1665,8 @@ check('F32 E5 search: six nearest when the box is empty; words, results and plac
   await page.goBack(); await waitTrail(page, 'search');
   assert.equal(await typing(), false, 'back from a shop: no keyboard, also with an empty box');
   await settle(page); // the sheet it left has gone
+  await page.click('.search-input'); await page.keyboard.type('hipx'); await page.keyboard.press('Backspace'); await page.keyboard.type('s'); // real keys, not only a filled box
+  assert.deepEqual(await found(page), ['なんばＨＩＰＳ店']);
   await page.fill('.search-input', '大阪'); await page.press('.search-input', 'Enter');
   assert.equal(await typing(), false, 'Enter puts the keyboard away');
   const before = await found(page);

@@ -443,6 +443,7 @@ button.hours span { min-width: 0; white-space: nowrap; overflow: hidden; text-ov
   #strip { height: calc(56px + env(safe-area-inset-top)); background: none; }
   #plan-page { right: auto; width: 400px; }
   .pop { right: auto; width: 400px; }
+  #toast { left: 12px; right: auto; width: 376px; box-sizing: border-box; transform: none; }
 }
 .meta { color: var(--muted); font-size: 12px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; list-style: none; }
