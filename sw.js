@@ -1,6 +1,6 @@
 // Keeps a copy of the app on the phone so it opens without a connection, using the last downloaded data.
 // Network first: weekly data and code updates arrive whenever there's a connection; the saved copy is the fallback.
-const CACHE = 'kmap-v18';
+const CACHE = 'kmap-v18'; // a new version: this number, and the same one in index.html
 const SHELL = [
   './', 'index.html', 'app.js', 'ui.js', 'price.js', 'store.js', 'geo.js', 'i18n.js', 'style.css', 'manifest.webmanifest', 'icon.svg',
   'data/shops.json', 'data/holidays.json',
@@ -10,7 +10,7 @@ const SHELL = [
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js',
 ];
 
-self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
+self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 
@@ -19,8 +19,10 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   if (new URL(req.url).hostname.endsWith('tile.openstreetmap.org')) return; // map tiles aren't stored (OpenStreetMap's usage policy)
   const saved = () => caches.match(req, { ignoreSearch: true, ignoreVary: true });
-  const load = () => fetch(req).then(async res => {
-    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+  // Our own files: always ask the server whether they changed, or the browser's 10-minute copies mix two versions. Saved without "?v=", as in SHELL.
+  const own = new URL(req.url).origin === self.location.origin;
+  const load = () => (own ? fetch(req.url, { cache: 'no-cache' }) : fetch(req)).then(async res => {
+    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(own ? req.url.split('?')[0] : req, copy)); }
     return res.ok || res.type === 'opaque' ? res : await saved() ?? res; // an error page (404, 500) is no better than no connection
   }, saved);
   // cdnjs addresses name a version, so they never change: the saved copy first, also when that server hangs.
