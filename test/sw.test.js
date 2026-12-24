@@ -4,12 +4,12 @@ import { readFile, readdir } from 'node:fs/promises';
 
 // Runs sw.js with stand-ins for the network and the saved copies.
 const code = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-async function ask(network, kept, url = 'https://x.test/data/shops.json') {
+async function ask(network, kept, url = 'https://x.test/data/shops.json', redirect = 'follow') {
   const on = {}, puts = [];
   const caches = { open: async () => ({ put: async r => puts.push(r.url ?? r) }), match: async () => kept };
   new Function('self', 'caches', 'fetch', code)({ addEventListener: (k, f) => (on[k] = f), location: { origin: 'https://x.test' } }, caches, network);
   let answer;
-  on.fetch({ request: { method: 'GET', url }, respondWith: p => (answer = p) });
+  on.fetch({ request: { method: 'GET', url, redirect }, respondWith: p => (answer = p) });
   const res = await Promise.resolve(answer).catch(() => undefined);
   await new Promise(r => setTimeout(r));
   return { body: res && await res.text(), puts };
@@ -22,6 +22,11 @@ test('offline worker: asks the server again for our own files, and saves them wi
   const asked = [];
   const { puts } = await ask(async (r, o) => { asked.push([r.url ?? r, o?.cache]); return new Response('new'); }, undefined, 'https://x.test/app.js?v=18');
   assert.deepEqual([asked, puts], [[['https://x.test/app.js?v=18', 'no-cache']], ['https://x.test/app.js']]);
+});
+test('offline worker: a page that moved (/next → /next/) goes back to the browser as it is; browsers refuse one the worker followed', async () => {
+  const asked = [], moved = { ok: false, type: 'opaqueredirect', text: async () => 'moved' };
+  assert.deepEqual(await ask(async (r, o) => { asked.push(o.redirect); return moved; }, new Response('old'), 'https://x.test/next', 'manual'), { body: 'moved', puts: [] });
+  assert.deepEqual(asked, ['manual']);
 });
 test('a new version: one number in sw.js and for every script and style of index.html', async () => {
   const root = new URL('../', import.meta.url), page = await readFile(new URL('index.html', root), 'utf8'), v = code.match(/kmap-v(\d+)/)[1];

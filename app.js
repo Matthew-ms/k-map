@@ -182,7 +182,8 @@ function makeMap() {
   // bar sliding away) keeps the centre and zoom, so it doesn't count.
   const setRef = () => (ref = { center: lmap.getCenter(), zoom: lmap.getZoom() });
   // A time window, not a counter: an interrupted or zero-length pan never fires moveend, which would leave a counter stuck.
-  const quietly = fn => { quietUntil = Date.now() + 700; fn(); };
+  const quietly = fn => { quietUntil = Date.now() + 700; fn(); }, byHand = () => (quietUntil = 0); // a hand on the map ends it: from then on the user moves it
+  for (const e of ['pointerdown', 'wheel']) mapBox.addEventListener(e, byHand, { capture: true, passive: true });
   lmap.on('moveend', () => {
     dress();
     $('zoom-in').disabled = lmap.getZoom() >= lmap.getMaxZoom();
@@ -206,7 +207,7 @@ function makeMap() {
   const clearFocus = () => { focusPin?.remove(); focusPin = focused = null; };
   return {
     clearFocus,
-    zoom: by => lmap.setZoom(lmap.getZoom() + by),
+    zoom: by => { byHand(); lmap.setZoom(lmap.getZoom() + by); },
     get view() { setRef(); return ref; },
     get where() { return { center: lmap.getCenter(), zoom: lmap.getZoom(), opened, moved: !areaBtn.hidden }; }, // to come back to after a shop
     show({ center, zoom, opened: group, moved }) { // at once: after its box moved, or back from a shop
@@ -851,7 +852,8 @@ function show({ back = false, still = false, changed = false }) {
   }
   const { trail } = nav, top = trail.at(-1);
   const shopAt = pageNow() === 'card' ? trail.findLastIndex(v => v.page && !mapless(v)) : -1, was = shopView?.shop, wasIn = mapBox.parentElement;
-  if (shopAt >= 0 && !before && listOpen) before = map?.where;
+  const inView = listOpen || wide.matches; // the map is seen beside or behind the list, so it goes back to where it was
+  if (shopAt >= 0 && !before && inView) before = map?.where;
   shopView = shopAt < 0 ? null : was?.id === trail[shopAt].shop ? shopView : { shop: byId(trail[shopAt].shop), from: trail[shopAt - 1]?.type };
   const newPlan = planOpen() && !document.body.classList.contains('on-plan') && !back;
   place(still || (back && (shopAt >= 0 || planOnTop())), still); // back to a shop or the plan: it is there at once, under the page that goes
@@ -862,7 +864,7 @@ function show({ back = false, still = false, changed = false }) {
     map?.focus(shopView.shop, wasIn !== mapBox.parentElement);
   } else if (!shopView && was) {
     map?.clearFocus();
-    if (before && listOpen) map.show(before);
+    if (before && inView) map.show(before);
     before = null;
   }
   if (small?.type !== top?.type) {

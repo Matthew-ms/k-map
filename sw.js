@@ -21,9 +21,9 @@ self.addEventListener('fetch', e => {
   const saved = () => caches.match(req, { ignoreSearch: true, ignoreVary: true });
   // Our own files: always ask the server whether they changed, or the browser's 10-minute copies mix two versions. Saved without "?v=", as in SHELL.
   const own = new URL(req.url).origin === self.location.origin;
-  const load = () => (own ? fetch(req.url, { cache: 'no-cache' }) : fetch(req)).then(async res => {
+  const load = () => (own ? fetch(req.url, { cache: 'no-cache', redirect: req.redirect }) : fetch(req)).then(async res => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(own ? req.url.split('?')[0] : req, copy)); }
-    return res.ok || res.type === 'opaque' ? res : await saved() ?? res; // an error page (404, 500) is no better than no connection
+    return res.ok || res.type.startsWith('opaque') ? res : await saved() ?? res; // an error page (404, 500) is no better than no connection; a redirect (/next → /next/) goes back to the browser, which follows it
   }, saved);
   // cdnjs addresses name a version, so they never change: the saved copy first, also when that server hangs.
   e.respondWith(new URL(req.url).hostname === 'cdnjs.cloudflare.com' ? saved().then(res => res ?? load()) : load());

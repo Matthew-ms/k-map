@@ -143,8 +143,8 @@ button { font: inherit; color: inherit; }
 .layer h3 { margin: 20px 0 4px; font-size: var(--t-l); font-weight: 800; }
 /* Search: the box stays at the top, above the phone's keyboard, and the results scroll under it */
 .full .pop { height: 88%; }
-.field { position: sticky; top: 0; z-index: 1; display: flex; padding: 2px 0 8px; background: var(--ground); }
-.field .ic { position: absolute; top: 14px; left: 14px; pointer-events: none; }
+.field { position: sticky; top: 0; z-index: 1; display: flex; padding: 4px 0 8px; background: var(--ground); } /* 4px: room for the ring of the focus */
+.field .ic { position: absolute; top: 16px; left: 14px; pointer-events: none; }
 .search-input { width: 100%; box-sizing: border-box; min-height: 48px; padding: 0 12px 0 44px; border: 0; border-radius: var(--r-field); background: var(--tint); color: inherit; font: inherit; font-size: var(--t-input); }
 .search-results .row > .ic { color: var(--muted); }
 .swatch { width: 20px; height: 20px; border-radius: 50%; background: oklch(.45 calc(.125 * var(--chr)) var(--hue)); }

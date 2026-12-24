@@ -802,6 +802,16 @@ check('F14 このエリアで検索: after a zoom, a far move, or a shop outside
   }
 });
 
+check('F14 a zoom or a drag right after the map opens counts too', ['app.js', '(quietUntil = 0)', 'null'], async o => {
+  for (const by of ['zoom', 'drag']) {
+    const page = await o({ context: { reducedMotion: 'reduce' } });
+    await page.evaluate(() => document.querySelector('#t-map-btn').click()); // at once: the app looks away for 0.7 s after it moved the map itself
+    if (by === 'zoom') await page.evaluate(() => document.querySelector('#zoom-out').click());
+    else { await page.mouse.move(150, 300); await page.mouse.down(); await page.mouse.move(150, 480, { steps: 4 }); await page.waitForTimeout(80); await page.mouse.up(); }
+    await page.waitForSelector('#area-btn:not([hidden])', { timeout: 1500 });
+  }
+});
+
 check('F15 E13 my location: dot, closer, walking times in the list, nearer first at one price; both refusals say so', ['app.js', "say(t('この端末では位置情報を使えません'))", "null"], async o => {
   const page = await o({ context: { reducedMotion: 'reduce' } });
   await openMap(page);
@@ -1686,11 +1696,12 @@ check('F32 E5 search: six nearest when the box is empty; words, results and plac
 const box = (page, q) => page.locator(q).first().evaluate(e => { const { left, right, top, bottom, width, height } = e.getBoundingClientRect(); return { left, right, top, bottom, width, height }; });
 const seen = (page, x, y) => page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('#map'), [x, y]); // the map itself is what lies there
 for (const [w, h] of [[768, 1024], [1024, 768], [1280, 800]]) {
-  check(`F70 wide ${w} × ${h}: a 400 px column, the map always beside it, the shop in its middle, small sheets in the column`, ['app.js', ' && !(el === mapPage && wide.matches)', ''], async o => {
+  check(`F70 wide ${w} × ${h}: a 400 px column, the map always beside it and back where it was, the shop in its middle, small sheets in the column`, ['app.js', ' && !(el === mapPage && wide.matches)', ''], async o => {
     const page = await o({ size: [w, h] }), mid = [(400 + w) / 2 + 60, h - 90], map = where => seen(page, ...mid).then(x => assert.ok(x, `the map is there: ${where}`));
     const column = async (q, where) => { await settle(page); const b = await box(page, q); assert.ok(b.left === 0 && b.right === 400 && b.bottom <= h + 1, `${where}: ${JSON.stringify(b)}`); };
     await map('home'); await column('#home', 'home');
     assert.equal(await page.locator('#t-map').isVisible(), false, 'no map tile');
+    const groups = () => page.locator('.pin small').allInnerTexts(), start = await groups();
     await page.click('#t-free'); await waitTrail(page, 'map');
     await column('#list', 'list'); await map('list');
     assert.equal(await page.locator('#list-grip').isVisible(), false, 'no grip');
@@ -1702,6 +1713,10 @@ for (const [w, h] of [[768, 1024], [1024, 768], [1280, 800]]) {
     await column('#plan-page', 'plan'); await map('plan');
     for (const left of ['map > card', 'map', '']) { await page.goBack(); await waitTrail(page, left); await settle(page); await map(`back at "${left}"`); }
     assert.equal(await page.locator('#list').isVisible(), false, 'the list is gone at home');
+    await page.click('#search-btn'); await page.fill('.search-input', '三軒茶屋'); await page.click('.search-results .row'); await waitTrail(page, 'search > card'); await page.clock.runFor(1500);
+    assert.notDeepEqual(await groups(), start);
+    await page.goBack(); await waitTrail(page, 'search'); await page.goBack(); await waitTrail(page, ''); await settle(page);
+    assert.deepEqual(await groups(), start, 'the map is back where it was');
     assert.ok(await page.locator('#t-now').evaluate(e => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + 20, r.y + 20)); }), 'home takes taps');
     for (const b of ['#filter-btn', '#search-btn', '#settings-btn', '#t-now']) { await page.click(b); await column(`${LAYER} .pop`, b); await page.keyboard.press('Escape'); await waitTrail(page, ''); }
   });
