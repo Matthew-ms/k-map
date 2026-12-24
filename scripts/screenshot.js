@@ -102,6 +102,14 @@ await Promise.all(langs.map(async lang => { // side by side
     await page.evaluate(id => localStorage.setItem('kmap.plan', JSON.stringify({ shopId: id })), shop.id);
     await page.reload({ waitUntil: 'networkidle' });
   });
+  // The plan with that shop: a long visit, how it was worked out, free time, and with nothing chosen again.
+  await shot('plan-shop', async () => { await page.click('#t-plan'); for (let i = 0; i < 6; i++) await page.click('#plan-page [data-blocks="1"]'); });
+  await shot('plan-end', async () => {
+    await page.click('#t-plan');
+    if (await page.isVisible('#plan-page .fold')) await page.click('#plan-page .fold summary');
+    await page.evaluate(() => document.querySelector('#plan-body').scrollTo(0, 9999));
+  });
+  await shot('plan-free', async () => { await page.click('#t-plan'); await page.click('#plan-page [data-mode="free"]'); });
   // After home-shop, because it re-centres the map: pins that overlap merge into count bubbles, so open the map zoomed in on
   // the shop, and if its pin is still in a bubble (same building), open the bubble nearest the centre.
   await shot('card', async () => {

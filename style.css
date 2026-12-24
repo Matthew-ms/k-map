@@ -26,15 +26,14 @@
   --gap-s: 4px; --gap: 8px; --gap-l: 24px; /* label to figure; heading to card; between groups */
   --font: Nunito, "Zen Maru Gothic", "Hiragino Maru Gothic ProN", system-ui, sans-serif;
   --mark-font: system-ui, sans-serif; /* the letters in a chain's mark */
-  --t-xl: 62px; --t-now: 34px; --t-fig: 27px; --t-when: 18px; --t-xs: 12px; /* the cheapest price; a shop's price now; figures in the smaller tiles; the plan's time; under a chain's price */
+  --t-xl: 62px; --t-now: 34px; --t-total: 50px; --t-fig: 27px; --t-when: 18px; --t-xs: 12px; /* the cheapest price; a shop's price now; the plan's total; figures in the smaller tiles; the plan's time; under a chain's price */
   --t-s: 13px; --t: 15px; --t-l: 19px; --t-input: 16px; /* 16: under it, iPhones zoom in on focus */
   --smooth: cubic-bezier(.32, .72, 0, 1); --spring: cubic-bezier(.3, 1.5, .5, 1); /* large things; small things */
   --tap: 44px; /* minimum touch target */
   color-scheme: light dark;
 
   /* The old names, for screens not rebuilt yet. Each part takes out the ones it no longer needs; none after part 6. */
-  --bg: var(--surface); --fg: var(--ink); --chip: var(--tint); --btn-line: var(--line);
-  --accent: var(--action); --hl: var(--soft);
+  --bg: var(--surface); --fg: var(--ink); --btn-line: var(--line);
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -56,7 +55,7 @@
 /* The board on short screens: a phone's browser with its bars (about 660 px), then the smallest phones */
 @media (max-height: 720px) { :root { --t-xl: 50px; --t-fig: 22px; --t-when: 16px; } }
 @media (max-height: 600px) { :root { --t-xl: 42px; --t-fig: 20px; --t-when: 15px; } }
-@media (max-width: 350px) { :root { --t-now: 27px; } }
+@media (max-width: 350px) { :root { --t-now: 27px; --t-total: 42px; } }
 /* Chinese: the phone's own font after Nunito, because Zen Maru Gothic lacks some characters. */
 :root:lang(zh-Hant) { --font: Nunito, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif; }
 /* The other themes. data-theme is set in index.html before the first paint; an unknown one matches nothing: blue. */
@@ -92,7 +91,7 @@ button { font: inherit; color: inherit; }
   background: var(--tint); font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; transition: transform .2s var(--spring); }
 .chip:active { transform: scale(.95); }
 .chip[aria-pressed="true"] { background: var(--soft); color: var(--action-ink); box-shadow: inset 0 0 0 2px var(--action); }
-.chip input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: var(--t-input); cursor: pointer; } /* the phone's own picker, invisible over the chip */
+.chip input { position: absolute; inset: 0; box-sizing: border-box; width: 100%; height: 100%; margin: 0; opacity: 0; font-size: var(--t-input); cursor: pointer; } /* the phone's own picker, invisible over the chip */
 .chip:focus-within:has(input) { outline: 2px solid var(--action); outline-offset: 2px; }
 .chip-row { display: flex; flex-wrap: wrap; gap: var(--gap); }
 /* Scrolls sideways and fades at the edge where there is more, and only there (ui.js sets the two widths) */
@@ -359,6 +358,48 @@ button.hours span { min-width: 0; white-space: nowrap; overflow: hidden; text-ov
   #strip #area-btn { left: 8px; transform: none; } /* beside the credit */
 }
 
+/* ---------- The plan page: over the page it was opened from; a shop opened from it goes over it ---------- */
+#plan-page { position: fixed; inset: 0; z-index: 550; display: flex; flex-direction: column; visibility: hidden; background: var(--ground); }
+.on-plan #plan-page { visibility: visible; animation: grow .42s var(--smooth); }
+#plan-page.leaving { visibility: visible; animation: shrink .3s var(--smooth) forwards; }
+#plan-page.still { animation: none; }
+.on-shop:not(.plan-top) #plan-page:not(.leaving) { visibility: hidden; transition: visibility 0s .42s; } /* only once the shop covers it */
+.plan-top :is(#home, #map-page, #shop-page) { visibility: hidden; transition: visibility 0s .42s; }
+.plan-top.on-shop #plan-page, .on-shop #plan-page.leaving { z-index: 700; }
+#plan-page header { display: flex; align-items: center; gap: var(--gap-s); flex: none; padding: calc(6px + env(safe-area-inset-top)) 16px 6px 6px; }
+#plan-page h1 { flex: 1; min-width: 0; margin: 0; font-size: var(--t-l); font-weight: 900; }
+#plan-body { flex: 1; min-height: 0; overflow-y: auto; overflow-anchor: none; overscroll-behavior: contain; padding: 0 16px 8px; }
+#plan-body > * + *, #plan-top > * + * { margin: 12px 0 0; }
+#plan-rest > .label { margin: 12px 0 6px; font-weight: 700; }
+#plan-page .deep { cursor: auto; }
+#plan-page .deep:active { transform: none; }
+#plan-page .when { font-size: 21px; }
+#plan-page .when .piece { display: inline; }
+.plan-line { display: flex; align-items: center; margin: -6px -10px 0 0; }
+.plan-line .ib { margin-left: auto; }
+.plan-shop { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: var(--tap); padding: 4px 0; border: 0; background: none; line-height: 1.25; text-align: left; word-break: auto-phrase; cursor: pointer; }
+.total { font-size: var(--t-total); font-weight: 900; line-height: 1.05; letter-spacing: -2px; white-space: nowrap; }
+.tile .total small { font-size: 22px; }
+.total.words { font-size: 28px; line-height: 1.3; letter-spacing: 0; white-space: normal; }
+.hint { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: var(--radius); background: var(--soft); font-size: 14px; line-height: 1.35; }
+.hint > span { flex: 1; min-width: 0; }
+.hint .second { flex: none; min-height: var(--tap); background: var(--surface); }
+#plan-body .two .tile { align-items: flex-start; gap: var(--gap); overflow: visible; }
+#plan-size .step { display: flex; align-self: stretch; }
+#plan-size .step b { flex: 1; min-width: 0; font-size: 14px; }
+.frees { display: grid; gap: var(--gap); }
+.frees .chip { justify-content: space-between; gap: 10px; padding-block: 8px; font-weight: 500; line-height: 1.35; text-align: left; white-space: normal; }
+.frees .chip:disabled { opacity: .55; cursor: default; }
+.fo-price { flex: none; text-align: right; white-space: nowrap; }
+.fo-price b { display: block; font-size: var(--t-l); font-weight: 800; }
+.fo-price .d1, #plan-rest .notes .d1 { font-size: 11px; }
+@media (max-width: 350px) {
+  #plan-body { padding-inline: 10px; }
+  #plan-body .two { grid-template-columns: auto minmax(0, 1fr); }
+  #plan-body .two .chip { padding-inline: 10px; }
+  #plan-body .two .chip .ic { display: none; }
+}
+
 /* Pins and groups: the marker box is 44 px (the tap area); what is seen sits in its middle and may be wider */
 .pin-wrap { background: none; border: 0; display: grid; place-content: center; }
 .pin { display: flex; align-items: center; gap: var(--gap-s); padding: 3px; border-radius: var(--r-pill); background: var(--pin); color: var(--pin-ink); box-shadow: var(--shadow-s); font: 800 15px/1 var(--font); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -419,12 +460,12 @@ button.hours span { min-width: 0; white-space: nowrap; overflow: hidden; text-ov
   /* The shop page is the column; its strip holds only the buttons */
   #shop-page { right: auto; width: 400px; }
   #strip { height: calc(56px + env(safe-area-inset-top)); background: none; }
+  #plan-page { right: auto; width: 400px; }
   #panel { right: auto; top: 54px; width: 400px; max-height: none; }
   #grip { display: none; }
 }
 .panel-head { display: flex; justify-content: space-between; align-items: center; min-height: 40px; }
 #panel h2 { margin: 0 0 4px; font-size: 20px; }
-#panel h3 { margin: 14px 0 8px; font-size: 15px; }
 #panel p { margin: 4px 0; }
 .meta { color: var(--muted); font-size: 12px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; list-style: none; }
@@ -435,28 +476,8 @@ button.hours span { min-width: 0; white-space: nowrap; overflow: hidden; text-ov
 /* Comparison: controls stay at the top, one ranked list scrolls under them */
 .cmp-head { position: sticky; top: -8px; z-index: 3; background: var(--bg); margin: -8px -16px 0; padding: 8px 16px 8px; border-bottom: 1px solid var(--line); }
 .cmp-head .panel-head h2 { margin: 0; flex: 1; }
-.shop-link { border: 0; background: none; padding: 0; min-height: var(--tap); text-align: left; font-weight: 600; text-decoration: underline; cursor: pointer; }
-
-.plan-hero + .seg, .hint + .seg { margin-top: 12px; }
-/* Plan sheet: total first, then the visit as a sentence of chips */
 .panel-head h2 { margin: 0; flex: 1; }
 .panel-head [data-home] { margin-left: auto; }
-.plan-hero { text-align: center; padding: 4px 0 10px; }
-.plan-hero .total { font-size: 40px; font-weight: 800; letter-spacing: -1px; line-height: 1.2; margin: 2px 0 !important; }
-.plan-line { display: flex; align-items: center; justify-content: center; gap: 6px; }
-.plan-line .ib { margin-right: -12px; }
-.plan-shop { min-width: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; }
-.plan-sentence { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0 8px; font-size: 16px; }
-.now-link { border: 0; background: none; min-height: var(--tap); padding: 0 6px; font-size: 13px; color: var(--muted); cursor: pointer; }
-#panel .line { margin: 6px 0 8px; }
-.free-options { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; }
-.free-options button { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; border: 1px solid var(--line); border-radius: 10px; background: none; padding: 8px 12px; cursor: pointer; }
-.free-options button[aria-pressed="true"] { border: 2px solid var(--accent); background: var(--hl); }
-.free-options button.late { opacity: .55; }
-.fo-price { font-weight: 700; white-space: nowrap; }
-.hint { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--chip); font-size: 13px; line-height: 1.5; }
-.hint span { flex: 1; }
-.hint .second { flex: none; min-height: var(--tap); }
 
 /* Marks */
 .d1 { font-size: 9px; color: var(--muted); margin-left: 2px; font-weight: 500; }

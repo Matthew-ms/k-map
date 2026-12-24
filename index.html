@@ -53,6 +53,16 @@
     <div id="shop-body"></div>
     <div id="shop-foot" class="foot"></div>
   </section>
+  <!-- The plan: how much a visit costs. The two pickers stay the same elements, so a redraw never shuts one that is open -->
+  <section id="plan-page" aria-labelledby="plan-title">
+    <header><button id="plan-back" class="ib" data-back></button><h1 id="plan-title" tabindex="-1"></h1><button id="plan-now" class="chip" data-now></button></header>
+    <div id="plan-body">
+      <div id="plan-top"></div>
+      <div class="two"><div class="tile"><b id="plan-when"></b><label class="chip"><span></span><input type="date" id="plan-date"></label><label class="chip"><span></span><input type="time" id="plan-start"></label></div><div class="tile" id="plan-size"></div></div>
+      <div id="plan-rest"></div>
+    </div>
+    <div id="plan-foot" class="foot"></div>
+  </section>
   <aside id="panel" hidden><button id="grip"></button><div id="panel-body"></div></aside>
   <div id="toast" role="status"></div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>

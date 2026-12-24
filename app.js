@@ -102,17 +102,11 @@ const durationLabel = b => (b === 1 ? t('30分') : t('{h}時間', { h: b / 2 }))
 // Plan tile: "今日 20:30〜 2時間", in two pieces so the line can break between them.
 const planShort = () => [`${plan.date === jst(new Date()).ymd ? t('今日') : dateText(plan.date)} ${hm(planStart())}〜`, plan.mode === 'free' ? t('フリータイム') : durationLabel(plan.blocks)]
   .map(x => `<span class="piece">${esc(x)}</span>`).join(' ');
-const planSummary = () => {
-  const s = planStart();
-  return plan.mode === 'free'
-    ? t('{date} {start}〜 フリータイム', { date: dateText(plan.date), start: hm(s) })
-    : t('{date} {start}〜{end}（{dur}）', { date: dateText(plan.date), start: hm(s), end: hm(new Date(s.getTime() + plan.blocks * HALF_MS)), dur: durationLabel(plan.blocks) });
-};
 
 // ---- Map: one Leaflet map, whose box moves between the home tile and the map page ----
 // Nothing outside makeMap() uses the map library: without it everything but the map itself still works (`map` is null).
 const sheet = $('panel'), panel = $('panel-body'), grip = $('grip'), areaBtn = $('area-btn'), mapBox = $('map'), mapPage = $('map-page'), stage = $('stage'), listBox = $('list'), listBody = $('list-body');
-const shopPage = $('shop-page'), strip = $('strip'), shopBody = $('shop-body');
+const shopPage = $('shop-page'), strip = $('strip'), shopBody = $('shop-body'), planPage = $('plan-page'), planBody = $('plan-body');
 const still = matchMedia('(prefers-reduced-motion: reduce)'); // then the map jumps instead of flying
 const wide = matchMedia('(min-width: 768px)'); // the map stays beside the board
 const FOCUS_ZOOM = 17;
@@ -281,6 +275,7 @@ function refresh() {
   renderHome();
   drawChoice();
   if (shopView) drawShop(); // the price right now moves with the clock, and follows who is going
+  if (planOpen()) drawPlan();
 }
 function drawChoice() { // the pins and the list, after another kind, time or chain was chosen
   const { ranked } = rank(cmp.mode, cmp.at), seen = ranked.filter(x => ofChain(x.shop));
@@ -339,7 +334,7 @@ function renderHome() {
     <span class="sub">${[untilText(free.main.entry), walk(free.shop)].filter(Boolean).map(x => `<span class="piece">${x}</span>`).join(' · ')}</span>` : `<span class="sub">${t('受付できるものなし')}</span>`));
   const s = byId(plan.shopId), total = s && hasPrices(s) ? planTotal(s).total : null;
   label('map-plan', 'clock', [t('プラン'), s?.name, total != null && t('約{yen}', { yen: yenText(total) })].filter(Boolean).join(' · '), total != null ? `<small>${yenText(total)}</small>` : '');
-  fill($('t-plan'), head(t('プラン')) + (s ? `${total != null ? `<span class="mid">${t('約{yen}', { yen: yenText(total) }).replace(/[^\d,]+/g, '<small>$&</small>')}</span>` : `<span class="when">${t('料金を確認')}</span>`}
+  fill($('t-plan'), head(t('プラン')) + (s ? `${total != null ? `<span class="mid">${smallWords(t('約{yen}', { yen: yenText(total) }))}</span>` : `<span class="when">${t('料金を確認')}</span>`}
     <span class="shop-line">${chainMark(s.brand, 'small')}<b class="name">${esc(s.name)}</b></span><span class="sub">${planShort()}</span>`
     : `<span class="when">${planShort()}</span><span class="sub todo">${t('店を選ぶと合計が出ます')}</span>`));
   for (const b of document.querySelectorAll('.tile.ch')) {
@@ -369,10 +364,10 @@ function locate() {
 const walkMeters = s => (userPos ? distance(userPos, s) * 1.25 : null);
 const walk = s => { const m = walkMeters(s); return m == null ? null : walkText(m); };
 
-const DRAW = { plan: openPlan, filters: openFilters, search: openSearch };
+const DRAW = { filters: openFilters, search: openSearch };
 function rerender() { if (!view) return; const top = panel.scrollTop; DRAW[view.type](); panel.scrollTop = top; }
 
-// Identity: 人数 stepper + 区分. Shared by the small sheet and the plan editor.
+// Identity: 人数 stepper + 区分. Shared by the small sheet and the plan page.
 const countStepper = () => stepper('count', me.count === 1 ? t('1名') : t('{n}名', { n: me.count }), { less: t('1人減らす'), more: t('1人増やす'), min: me.count <= 1, max: me.count >= 20 });
 const customerChips = () => chipRow(CUSTOMER_KEYS.map(k => chip(`data-customer="${k}"`, custName(k), me.customer === k)));
 function applyIdentity(b) {
@@ -507,29 +502,45 @@ function openSearch() {
   if (!searchQ) input.focus(); // coming back to earlier results: no keyboard over them
 }
 
-// ---- Plan: opened from its tile ----
+// ---- Plan page: the total first, then the visit ----
 // Total for the chosen plan at a shop: { e, total } — total is null when some part has no listed price.
 function planTotal(s) {
   const e = estimateFor(s);
   return { e, total: e.perPerson != null ? e.perPerson * me.count : null };
 }
-// The total first and large (it used to sit last, partly off screen), then the cheaper-plan hint right under it.
-function planHero(s) {
-  if (!s) return `<div class="plan-hero">${warnLine(t('店舗が未選択です。地図のピンから店舗を開き「この店にする」を押してください。'))}</div>`;
-  const shopLine = `<div class="plan-line"><button class="shop-link plan-shop" data-id="${esc(s.id)}">${chainMark(s.brand, 'small')}${esc(s.name)}</button>${walk(s) ? ` <span class="meta">${walk(s)}</span>` : ''}${iconButton('x', t('店舗の選択を解除'), 'data-clear')}</div>`;
-  if (!hasPrices(s)) return `<div class="plan-hero">${shopLine}${periodLine(s, plan.date) || warnLine(s.price_error ? t('この店舗の料金表はアプリで読み取れないため掲載していません。') : t('この店舗の料金はアプリに掲載していません（公式サイトの料金表が画像・PDFのため）。'))}${officialLink(s)}</div>`;
-  const { e, total } = planTotal(s);
-  const per = e.perPerson;
-  return `<div class="plan-hero">${shopLine}${periodLine(s, plan.date)}
-      <p class="total">${total != null ? t('約{yen}', { yen: yenText(total) }) : t('計算できません')}</p>
-      <p class="meta">${per != null ? t('1人 {yen} × {n}名', { yen: yenText(per), n: me.count }) + ' · ' : ''}${esc(custName(me.customer))}</p>
-      ${e.mode === 'time' && e.missing ? warnLine(t('一部の時間帯に料金の掲載がありません。掲載分のみ：1人 {yen}', { yen: yenText(e.partial) })) : ''}
-      ${e.mode === 'free' && !e.pick ? warnLine(e.options.length ? t('この開始時刻から使えるフリータイムがありません（最終受付を過ぎています）。') : t('この開始時刻から使えるフリータイムがありません。')) : ''}
-    </div>
-    ${e.mode === 'time' && e.cheaperFree ? `<div class="hint"><span>${t('{name}（〜{end}）なら1人{yen}で、こちらの方が安くなります。', { name: esc(sName(e.cheaperFree.entry)), end: slotText(e.cheaperFree.entry.slot).split('–')[1], yen: yenText(e.cheaperFree.row.yen) })}</span>
-      ${secondButton(t('切り替える'), `data-free="${esc(e.cheaperFree.key)}"`)}</div>` : ''}`;
+const smallWords = text => text.replace(/[^\d,]+/g, '<small>$&</small>'); // "約3,080円" with large figures
+// The deep tile: the shop, its total and how it is made up; without a shop, the visit and what is missing.
+function planTile(s) {
+  if (!s) return `<div class="tile deep"><b class="when">${planShort()}</b><span class="sub todo">${t('店を選ぶと合計が出ます')}</span></div>`;
+  const priced = hasPrices(s), { e, total } = priced ? planTotal(s) : {};
+  return `<div class="tile deep"><span class="plan-line"><button class="plan-shop" data-id="${esc(s.id)}">${chainMark(s.brand, 'small')}<b>${esc(s.name)}</b>${icon('go')}</button>${iconButton('x', t('店舗の選択を解除'), 'data-clear')}</span>
+    <span class="total${total == null ? ' words' : ''}">${total != null ? smallWords(t('約{yen}', { yen: yenText(total) })) : priced ? t('計算できません') : t('料金を確認')}</span>
+    <span class="sub">${dots([total != null && t('1人 {yen} × {n}名', { yen: yenText(e.perPerson), n: me.count }), esc(custName(me.customer)), walk(s)])}</span></div>`;
 }
-// How the estimate was made, below the controls.
+// What stands in the way, in amber, and a cheaper free time with a one-tap switch.
+// A saved plan is never changed by itself: a start more than half an hour ago is only said, 今に戻す is at the top.
+function planLines(s) {
+  const past = Date.now() - planStart() > HALF_MS ? warnLine(t('開始時刻を過ぎています。')) : '';
+  if (!s) return past;
+  if (!hasPrices(s)) return `${past}${periodLine(s, plan.date) || warnLine(s.price_error ? t('この店舗の料金表はアプリで読み取れないため掲載していません。') : t('この店舗の料金はアプリに掲載していません（公式サイトの料金表が画像・PDFのため）。'))}${officialLink(s)}`;
+  const { e } = planTotal(s), free = e.cheaperFree, less = free && e.perPerson != null && free.row.yen != null ? e.perPerson - free.row.yen : null;
+  return `${past}${periodLine(s, plan.date)}
+    ${e.mode === 'time' && e.missing ? warnLine(t('一部の時間帯に料金の掲載がありません。掲載分のみ：1人 {yen}', { yen: yenText(e.partial) })) : ''}
+    ${e.mode === 'free' && !e.pick ? warnLine(e.options.length && e.options.every(o => o.late) ? t('この開始時刻から使えるフリータイムがありません（最終受付を過ぎています）。') : t('この開始時刻に使えるフリータイムの掲載がありません。')) : ''}
+    ${less == null ? '' : `<div class="hint"><span><b>${t('{name}なら1人{yen}', { name: esc(sName(free.entry)), yen: yenText(free.row.yen) })}</b><span class="sub">${dots([untilText(free.entry), t('1人{yen}安い', { yen: yenText(less) })])}</span></span>
+      ${secondButton(t('切り替える'), `data-free="${esc(free.key)}"`)}</div>`}`;
+}
+// The free times of the chosen shop; those past their last entry are off and say so.
+function freeChoices(s) {
+  if (plan.mode !== 'free') return '';
+  if (!s) return `<p class="meta">${t('店舗を選ぶと、使えるフリータイムが表示されます。')}</p>`;
+  if (!hasPrices(s)) return '';
+  const { e } = planTotal(s);
+  return e.options.length ? `<div class="frees">${e.options.map(o => chip(`data-free="${esc(o.key)}" ${o.late ? 'disabled' : ''}`,
+    `<span><b>${esc(sName(o.entry))}</b> ${dots([slotText(o.entry.slot), o.last && t('最終受付 {time}', { time: slotText(o.last) }), o.late && t('受付終了'), o.row.slot_note && esc(o.row.slot_note)])}</span>
+    <span class="fo-price"><b>${cell(o.row, true)}</b><span class="meta">${t('/人')}</span></span>`, e.pick?.key === o.key)).join('')}</div>` : '';
+}
+// How the estimate was made, folded. The row names the marks inside: +1D is a drink that comes on top of the total.
 function planBreakdown(s) {
   if (!s || !hasPrices(s)) return '';
   const { e } = planTotal(s);
@@ -537,64 +548,63 @@ function planBreakdown(s) {
     ? e.segs.map(g => (g.cp ? `${hm(g.from)}–${hm(g.to)} ${esc(sName(g.cp.entry))} ${esc(dayName(g.cp.entry, g.cp.day))}：${cell(g.cp.row, true)} × ${g.count}`
       : `${hm(g.from)}–${hm(g.to)}：${t('料金の掲載なし（営業時間外の可能性）')}`))
     : e.pick ? [`${esc(sName(e.pick.entry))} ${slotText(e.pick.entry.slot)}：${cell(e.pick.row, true)}`] : [];
-  const used = e.mode === 'time' ? e.segs.map(g => g.cp?.row) : [e.pick?.row];
-  return `<ul class="notes">${lines.map(l => `<li>${l}</li>`).join('')}
+  const marks = marksOf(e.mode === 'time' ? e.segs.map(g => g.cp?.row) : [e.pick?.row]);
+  const signs = [marks.fallback && '＊', marks.substitute.size && '†', marks.drink && '+1D'].filter(Boolean).join(' ');
+  return fold(`${t('計算の内訳')}${signs ? ` · ${signs}` : ''}`, `<ul class="notes">${lines.map(l => `<li>${l}</li>`).join('')}
       <li>${t('目安です。部屋の追加料金・有料ドリンクコース・時間帯をまたぐ際の扱いなどで実際の金額は変わります。')}</li>
-      ${markNotes(marksOf(used))}
-      <li>${t('全員が「{type}」として計算。料金は{date}時点', { type: custName(me.customer), date: esc(s.prices_as_of) })}</li></ul>`;
+      ${markNotes(marks)}
+      <li>${t('全員が「{type}」として計算。料金は{date}時点', { type: custName(me.customer), date: esc(s.prices_as_of) })}</li></ul>`);
 }
-
-function openPlan() {
-  const s = plan.shopId && byId(plan.shopId);
-  const e = s && hasPrices(s) && plan.mode === 'free' ? estimateFor(s) : null;
-  // The visit as a sentence of chips; the phone's own date / time picker opens under each chip (16 px: no zoom).
-  const picker = (id, type, value, text, extra = '') => `<label class="chip"><span>${text}</span><input type="${type}" id="${id}" value="${value}" ${extra} aria-label="${type === 'date' ? t('日付') : t('開始')}"></label>`;
-  paint(`
-    <div class="panel-head"><h2>${t('プラン')}</h2>${closeButton()}</div>
-    ${planHero(s)}
-    ${seg('mode', [['time', t('時間で指定')], ['free', t('フリータイム')]], plan.mode, t('利用方法'))}
-    <div class="plan-sentence">
-      ${getLang() === 'en' ? `<span>${t('から')}</span>` : ''}
-      ${picker('plan-date', 'date', plan.date, esc(dateText(plan.date)), `min="${jst(new Date()).ymd}"`)}
-      ${picker('plan-start', 'time', plan.start, esc(hm(planStart())))}
-      ${getLang() === 'en' ? '' : `<span>${t('から')}</span>`}
-      ${plan.mode === 'time' ? stepper('blocks', durationLabel(plan.blocks), { less: t('30分減らす'), more: t('30分増やす'), min: plan.blocks <= 1, max: plan.blocks >= 24 }) : ''}
-      <button class="now-link" data-now>${t('今に戻す')}</button>
-    </div>
-    ${plan.mode === 'free' ? (e ? (e.options.length ? `<div class="free-options">${e.options.map(o => `
-        <button data-free="${esc(o.key)}" aria-pressed="${e.pick?.key === o.key}" ${o.late ? 'class="late" disabled' : ''}>
-          <span><b>${esc(sName(o.entry))}</b> ${slotText(o.entry.slot)}<br><span class="meta">${o.last ? t('最終受付 {time}', { time: slotText(o.last) }) : ''}${o.late ? ` · ${t('受付終了')}` : ''}${o.row.slot_note ? ` · ${esc(o.row.slot_note)}` : ''}</span></span>
-          <span class="fo-price">${cell(o.row, true)}<span class="meta">${t('/人')}</span></span>
-        </button>`).join('')}</div>` : warnLine(t('この開始時刻に使えるフリータイムの掲載がありません。')))
-      : `<p class="meta">${t('店舗を選ぶと、使えるフリータイムが表示されます。')}</p>`) : ''}
-    <div class="line"><span class="label">${t('人数')}</span>${countStepper()}</div>
-    ${customerChips()}
-    ${planBreakdown(s)}
-    <div class="sheet-foot">${mainButton(t('このプランの時間で比較（{time}）', { time: hm(planStart()) }), 'data-compare-plan')}</div>`);
-  for (const id of ['plan-date', 'plan-start']) {
-    const input = panel.querySelector(`#${id}`);
-    input.onclick = () => input.showPicker?.(); // desktop browsers open the picker only from its icon otherwise
-    input.onchange = ev => { if (!ev.target.value) return; plan[id === 'plan-date' ? 'date' : 'start'] = ev.target.value; planChanged(); }; // a cleared picker gives ''
+// Drawn in pieces, and only those that changed. The two pickers are never replaced: that would shut one that is open.
+const planInputs = { date: $('plan-date'), start: $('plan-start') };
+function drawPlan(same = true) {
+  const s = byId(plan.shopId), byTime = plan.mode === 'time', time = { time: hm(planStart()) };
+  const put = (id, html) => { const el = $(id); if (!same || el.drawn !== html) redraw(el, el.drawn = html, same); };
+  label('plan-back', 'back', t('戻る'));
+  $('plan-title').textContent = t('プラン');
+  $('plan-now').textContent = t('今に戻す');
+  const top = $('plan-top'), was = top.offsetHeight;
+  put('plan-top', planTile(s) + planLines(s) + seg('mode', [['time', t('時間で指定')], ['free', t('フリータイム')]], plan.mode, t('利用方法')));
+  if (same && planBody.scrollTop) planBody.scrollTop += top.offsetHeight - was; // a line more or less up there does not move what is under the finger
+  $('plan-when').textContent = t('いつ');
+  planInputs.date.min = jst(new Date()).ymd;
+  for (const [k, text, name] of [['date', dateText(plan.date), t('日付')], ['start', time.time, t('開始')]]) {
+    const input = planInputs[k];
+    if (input.value !== plan[k]) input.value = plan[k];
+    input.previousElementSibling.textContent = text;
+    input.setAttribute('aria-label', name);
   }
-  panel.querySelector('.plan-shop')?.addEventListener('click', () => openShop(s.id));
-  panel.onclick = ev => {
-    const b = ev.target.closest('button');
-    if (!b) return;
-    if (b.dataset.comparePlan !== undefined) return openList({ at: 'plan', mode: plan.mode === 'free' ? 'free' : '30min' });
-    if (applyIdentity(b)) return openPlan();
-    if (b.dataset.clear !== undefined) plan.shopId = null;
-    else if (b.dataset.now !== undefined) Object.assign(plan, nowParts()); // today, this minute
-    else if (b.dataset.mode) plan.mode = b.dataset.mode;
-    else if (b.dataset.blocks) plan.blocks = Math.min(24, Math.max(1, plan.blocks + +b.dataset.blocks));
-    else if (b.dataset.free) Object.assign(plan, { mode: 'free', freeKey: b.dataset.free });
-    else return;
+  put('plan-size', `<b>${byTime ? t('長さ・人数') : t('人数')}</b>${byTime ? stepper('blocks', durationLabel(plan.blocks), { less: t('30分減らす'), more: t('30分増やす'), min: plan.blocks <= 1, max: plan.blocks >= 24 }) : ''}${countStepper()}`);
+  put('plan-rest', `${freeChoices(s)}<p class="label">${t('区分')}</p>${customerChips()}${planBreakdown(s)}`);
+  put('plan-foot', mainButton(s ? t('このプランの時間で比較（{time}）', time) : t('{time}に安い店を選ぶ', time), 'data-compare-plan'));
+}
+for (const [k, input] of Object.entries(planInputs)) {
+  input.parentElement.insertAdjacentHTML('afterbegin', icon('clock'));
+  input.onclick = () => input.showPicker?.(); // desktop browsers open the picker only from its icon otherwise
+  input.onchange = () => { // a cleared picker gives '', and not every phone's picker keeps to `min`
+    if (!input.value || (k === 'date' && input.value < jst(new Date()).ymd)) return void (input.value = plan[k]);
+    plan[k] = input.value;
     planChanged();
   };
 }
+planPage.onclick = e => {
+  const b = e.target.closest('button');
+  if (!b || applyIdentity(b)) return;
+  const d = b.dataset;
+  if (d.comparePlan !== undefined) return openList({ at: 'plan', mode: plan.mode === 'free' ? 'free' : '30min' });
+  if (d.id) return openShop(d.id);
+  if (d.clear !== undefined) plan.shopId = null;
+  else if (d.now !== undefined) Object.assign(plan, nowParts()); // today, this minute
+  else if (d.mode) plan.mode = d.mode;
+  else if (d.blocks) plan.blocks = Math.min(24, Math.max(1, plan.blocks + +d.blocks));
+  else if (d.free) Object.assign(plan, { mode: 'free', freeKey: d.free });
+  else return;
+  planChanged();
+  if (d.clear !== undefined) $('plan-title').focus({ preventScroll: true }); // its × is gone
+};
 function planChanged() {
   savePlan(plan);
   refresh();
-  openPlan();
 }
 
 // ---- Shop page: the map strip, the price right now, then the rest ----
@@ -727,7 +737,7 @@ shopPage.onclick = e => {
     plan.shopId = chosen ? null : s.id;
     savePlan(plan);
     refresh();
-    if (!chosen) say(t('「{name}」をプランに設定しました', { name: s.name }), { label: t('プランを開く'), run: () => go({ type: 'plan' }) });
+    if (!chosen) say(t('「{name}」をプランに設定しました', { name: s.name }), { label: t('プランを開く'), run: openPlan });
     return;
   }
   if (d.party) shopView.p = d.party;
@@ -793,27 +803,34 @@ mapPage.onclick = e => {
 const closeButton = () => iconButton('x', t('閉じる'), 'data-home'); // back to the map page or home; ← goes one step
 const go = v => nav.open(v, { scroll: (view ? panel : shopBody).scrollTop });
 const openShop = id => go({ type: 'card', shop: id, page: true });
+const openPlan = () => go({ type: 'plan', page: true });
 const toggle = type => (view?.type === type ? nav.back() : go({ type }));
-// The empty map was tapped: the panel over it goes, or the list goes short. On the shop page only beside it (wide screens), not in its strip.
+// The empty map was tapped: the panel over it goes, or the list goes short. On the shop and plan pages only beside it (wide screens), not in the strip.
 function emptyMapTapped() {
   if (view) nav.home();
-  else if (!shopView) sizeList(SHORT);
+  else if (!shopView && !planOnTop()) sizeList(SHORT);
   else if (wide.matches) nav.back();
 }
 // The page that is seen: home, the map page or the shop page, and the map's box in it. In the tile it is zoomed out one step, so the
 // third of the height still shows most of the area. On wide screens the map stays beside the column.
-const pageNow = () => nav.trail.findLast(v => v.page)?.type;
+// The plan has no map: it lies over the page it was opened from, which stays as it is under it, so pageNow() leaves it out.
+const mapless = v => v.type === 'plan';
+const pageNow = () => nav.trail.findLast(v => v.page && !mapless(v))?.type;
+const planOpen = () => nav.trail.some(mapless), planOnTop = () => nav.trail.findLast(v => v.page)?.type === 'plan';
 const PLACES = { map: 'map-wrap', card: 'strip' };
-async function place(atOnce) {
+async function place(atOnce, still) {
   const { classList } = document.body, was = classList.contains('on-map'), on = nav.trail.some(v => v.type === 'map'), shop = pageNow() === 'card', wasShop = classList.contains('on-shop');
-  for (const [el, name, before, after] of [[mapPage, 'on-map', was, on], [shopPage, 'on-shop', wasShop, shop]]) {
+  const wasPlan = classList.contains('on-plan'), wasTop = classList.contains('plan-top'), at = type => nav.trail.findLastIndex(v => v.type === type), plan = at('plan') > at('map'); // the map page opened from the plan covers it
+  // Back from the plan to a shop: the shop is there at once, but the plan still shrinks. What the plan covered, or a shop covering the plan, just goes.
+  for (const [el, name, before, after, quick] of [[mapPage, 'on-map', was, on, atOnce], [shopPage, 'on-shop', wasShop, shop, atOnce || (!shop && wasTop)], [planPage, 'on-plan', wasPlan, plan, plan ? atOnce : still || !wasTop]]) {
     if (before === after) continue;
     if (after) growFrom(el);
-    el.classList.toggle('still', !!atOnce);
-    el.classList.toggle('leaving', !after && !atOnce);
+    el.classList.toggle('still', !!quick);
+    el.classList.toggle('leaving', !after && !quick);
     classList.toggle(name, after);
+    if (!after && el !== mapPage) Promise.allSettled(el.getAnimations().map(a => a.finished)).then(() => el.classList.remove('leaving'));
   }
-  if (wasShop && !shop) Promise.allSettled(shopPage.getAnimations().map(a => a.finished)).then(() => shopPage.classList.remove('leaving'));
+  classList.toggle('plan-top', planOnTop());
   if (was && !on && !shop && !wide.matches) { // the map leaves its page after the page has shrunk into the tile
     await Promise.allSettled(mapPage.getAnimations().map(a => a.finished));
     mapPage.classList.remove('leaving');
@@ -840,10 +857,12 @@ function show({ back = false, still = false, changed = false }) {
     if (fresh) freshList(page.h);
   }
   const { trail } = nav, top = trail.at(-1), at = trail.findLastIndex(v => !SMALL[v.type]), open = trail[at];
-  const shopAt = pageNow() === 'card' ? trail.findLastIndex(v => v.page) : -1, was = shopView?.shop, wasIn = mapBox.parentElement;
+  const shopAt = pageNow() === 'card' ? trail.findLastIndex(v => v.page && !mapless(v)) : -1, was = shopView?.shop, wasIn = mapBox.parentElement;
   if (shopAt >= 0 && !before && listOpen) before = map?.where;
   shopView = shopAt < 0 ? null : was?.id === trail[shopAt].shop ? shopView : { shop: byId(trail[shopAt].shop), from: trail[shopAt - 1]?.type };
-  place(still || (back && shopAt >= 0)); // back to a shop: it is there at once, under the page that goes
+  const newPlan = planOpen() && !document.body.classList.contains('on-plan') && !back;
+  place(still || (back && (shopAt >= 0 || planOnTop())), still); // back to a shop or the plan: it is there at once, under the page that goes
+  if (newPlan) { drawPlan(false); planBody.scrollTop = 0; }
   if (shopView && shopView.shop !== was) {
     drawShop(false);
     shopBody.scrollTop = back ? trail[shopAt].scroll ?? 0 : 0;
@@ -860,7 +879,7 @@ function show({ back = false, still = false, changed = false }) {
   if (!open || open.page) {
     closePanel();
     drawHead();
-    if (open && !back && !small) (shopView ? $('shop-name') : $('map-title')).focus({ preventScroll: true });
+    if (open && !back && !small) $({ card: 'shop-name', plan: 'plan-title' }[open.type] ?? 'map-title').focus({ preventScroll: true });
     return;
   }
   if (open.type === panel.dataset.view && !changed) return; // only a small sheet over it came or went
@@ -871,7 +890,7 @@ function show({ back = false, still = false, changed = false }) {
   if (!back && !panel.contains(document.activeElement)) panel.querySelector('h2').focus({ preventScroll: true });
 }
 function paint(html) {
-  panel.onclick = null; // the plan and the filters set their own
+  panel.onclick = null; // the filters set their own
   sheet.hidden = false;
   const same = panel.dataset.view === view.type;
   panel.dataset.view = view.type;
@@ -938,7 +957,7 @@ $('settings-btn').onclick = () => go({ type: 'settings' });
 $('t-now').onclick = $('map-who').onclick = () => go({ type: 'who' });
 $('t-map-btn').onclick = () => openList({}, map ? SHORT : FULL);
 $('t-free').onclick = () => openList({ mode: 'free', brand: null });
-$('t-plan').onclick = $('map-plan').onclick = () => toggle('plan');
+$('t-plan').onclick = $('map-plan').onclick = openPlan;
 $('loc-btn').onclick = locate;
 $('list-info').onclick = () => go({ type: 'marks' });
 $('zoom-in').onclick = () => map.zoom(1);
