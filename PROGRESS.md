@@ -81,6 +81,10 @@
     check: the 10 shops have one 30分 price per slot, Jankara row counts are back to about half, the log's moves list.
   - Not changed: when a slot has both a +1D and a 込 price (国際通り店 daytime 220 / 300), the app shows the last one read.
 - Manekineko Tokyo: 経堂農大通り店 stays a pin (its prices are per room). 新小岩駅前店's sheet was only valid to 11/19: re-read it.
+- Manekineko hand-entered prices may be out of date (found 2026-12-25): the 12-20 crawl warned that 163 of the 164 shops (134 Tokyo, 29 Osaka, all 7 Namba) link to a different price sheet
+  than the one typed in; whether the prices differ is unknown, and the shop page doesn't say so. Offered: a "newer price sheet" warning on those pages; owner: not now (2026-12-25). To do: the owner
+  downloads the new sheets by hand (Namba first, the rest after New Year), then re-read.
+- Big Echo: 28 shops have two different 30分 prices for one slot (data of 2026-12-20): compare with the live pages; some may be the +1D / 込 pair.
 - Manekineko: 287 of 726 price links changed in the 2026-11 crawl. See after the next monthly crawl (2026-12-07) whether
   that repeats, and how many of the hand-entered shops are warned about.
 - Big Echo: steps 1–2, member-only and the one-drink fix were already live in the 2026-11-02 crawl (396 priced then, 393
