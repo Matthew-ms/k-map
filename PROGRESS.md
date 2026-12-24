@@ -23,7 +23,7 @@
   **Not verified on the owner's phone:** iOS Safari and its keyboard, safe areas, edge swipe, date and time wheels, dragging and pinching by hand, home-screen mode, real GPS. Not measured: screen readers.
   The offline check (F73) uses the real network and failed once in many runs, with a time-out; the cause was not found, a slow network is likely.
 
-- **Shop page after midnight (2026-12-24, branch `fix-midnight-table`, not pushed).** Until the night is over, last night's prices stand on a card of their own with their date
+- **Shop page after midnight (2026-12-24, pushed with the owner's yes).** Until the night is over, last night's prices stand on a card of their own with their date
   whenever today's table differs; いま marks only what really applies; the 30分 tile names the date its price belongs to (it named the next day). Year-end only: 1 to 5 shops a
   night (4 or 5 Big Echo shops, Jankara jankara-274). Checked: all 1,582 shops at 20:10 and at 2:00 on 12/18, 12/25 and 1/4 against price.js: 1,038 table views marked a wrong row before, 0 now;
   nothing differs at 20:10. 83 tests, 108 screen checks. Offline copy: v19. Not on a real phone.
