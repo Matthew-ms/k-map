@@ -28,6 +28,10 @@
   night (4 or 5 Big Echo shops, Jankara jankara-274). Checked: all 1,582 shops at 20:10 and at 2:00 on 12/18, 12/25 and 1/4 against price.js: 1,038 table views marked a wrong row before, 0 now;
   nothing differs at 20:10. 83 tests, 108 screen checks. Offline copy: v19. Not on a real phone.
 
+- **Red by default (2026-12-25, branch `red-default`, not pushed; on trial).** The icon was Jankara's red on a blue opening screen, in a blue app. Now icon, opening screen and deep tile are one red (#bb061e),
+  a phone that never chose a colour gets the red theme, and the loading shapes show it at once. Blue stays in the settings. Checked: 83 tests, 109 screen checks (contrast 4.66 or more), pictures light and dark.
+  Not verified: a real phone's opening screen, and when an installed app takes the new icon. Offline copy: v20.
+
 ## Next
 - UI redesign: `docs/ui-preview.html` (the three looks) is no longer needed and could be deleted
   with the owner's OK; `scripts/next-copy.js` stays until the iPhone test.

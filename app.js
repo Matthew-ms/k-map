@@ -388,8 +388,8 @@ function applyIdentity(b) {
   return true;
 }
 // ---- Small sheets: who is going, settings, and the first start ----
-const THEMES = { blue: '青', teal: '青緑', violet: '紫', pink: 'ピンク', gray: 'グレー' };
-const themeNow = () => (THEMES[document.documentElement.dataset.theme] ? document.documentElement.dataset.theme : 'blue');
+const THEMES = { red: '赤', blue: '青', teal: '青緑', violet: '紫', pink: 'ピンク', gray: 'グレー' };
+const themeNow = () => (THEMES[document.documentElement.dataset.theme] ? document.documentElement.dataset.theme : 'red');
 const savedNote = () => `<p class="meta">${t('この端末に保存されます')}</p>`;
 const whoBody = () => `<div class="line"><span class="label">${t('人数')}</span>${countStepper()}</div><p class="meta">${t('1名は1名料金、2名以上はグループ料金で計算')}</p>
   <p class="label">${t('区分')}</p>${customerChips()}`;

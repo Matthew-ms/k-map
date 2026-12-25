@@ -81,3 +81,4 @@ One line per decision and why.
 - 2026-12-24 UI redesign part 6: the nearest shops show under the search box only when the location is known already; search never asks for it.
 - 2026-12-24 UI redesign part 6: on wide screens closing a shop puts the map back where it was, as on the phone.
 - 2026-12-24 Shop page after midnight: last night's prices get their own dated card when today's table differs, instead of switching the whole table to yesterday: the morning's prices must stay right too.
+- 2026-12-25 Default theme red (owner, on trial), against the earlier "no red": the app matches its icon and opening screen. Deeper than Jankara's red, and marks on it get a white ring.

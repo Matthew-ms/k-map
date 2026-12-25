@@ -97,8 +97,9 @@ Drawing: `docs/ui-board.html`. Style list: C:\Users\matth\claude-workflow\ui\STY
 - **Colour jobs:** theme colour = buttons and what is chosen; amber = warnings, always written out; chain colours = pins,
   badges and a pale tint on the chain tiles. Prices are ink. Marks on amber and green are dark: white there measured
   2.15 and 3.30.
-- **Theme colour:** blue by default (on trial), or teal, violet, pink, grey. A fixed set, because every shade is worked out
-  from one hue and was checked for contrast (lowest 4.58, needed 4.5). No red, amber or green: those already mean something.
+- **Theme colour:** red by default (on trial from 2026-12-25; blue before), or blue, teal, violet, pink, grey. A fixed set, because every shade is worked out
+  from one hue and was checked for contrast (lowest 4.66, needed 4.5). No amber or green: those already mean something. Red is the owner's exception to that and to STYLE.md K3, so the app matches its icon; it is
+  deeper (#bb061e) than Jankara's (#e60012), and chain marks on a deep tile carry a white ring so Jankara's stays readable there.
 - **Shapes:** corners 18 px on tiles, 14 px on fields and chips; no outlines, except the ring on a chosen chip.
 - **Where it lives:** every colour, corner, gap and letter size has a name at the top of `style.css`; screens use only names. A theme is
   one hue and one strength there. Every control (chip, stepper, sliding choice, button, warning line, fold, list row, small sheet, page)
@@ -115,7 +116,9 @@ Drawing: `docs/ui-board.html`. Style list: C:\Users\matth\claude-workflow\ui\STY
   so the phone's keyboard never covers it. Before a word is typed it shows the six nearest shops, when the location is known.
 - **Wide screens** (from 768 px): a 400 px column, the map always beside it. No map tile, no grip, no strip: the map is there already.
   Small sheets and messages stay in the column, so nothing covers the map.
-- **The phone's bar** has the page's colour, in every theme, light and dark. The opening screen is blue: a manifest holds one plain colour.
+- **The phone's bar** has the page's colour, in every theme, light and dark. The opening screen, the icon's ground and the deep tile are one red
+  (#bb061e; `check-ui.js` compares them), so the icon has no edge. They keep the default colour whatever theme is chosen: a manifest holds one plain colour. While the shops
+  load, the deep tile already has the chosen theme's colour.
 - **A cheaper free time carries its marks and their meaning,** so a drink that comes on top is not taken for a plain saving.
 - **Finds used:** none.
 

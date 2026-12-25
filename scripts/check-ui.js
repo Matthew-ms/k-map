@@ -531,21 +531,21 @@ check('E1 first start: language and who, one button; asked once, saves only that
 });
 
 check('F4 F22 settings: language and theme act at once, saved only when tapped', ['app.js', 'saveTheme(document.documentElement.dataset.theme = b.dataset.pick)', '(document.documentElement.dataset.theme = b.dataset.pick)'], async o => {
-  const page = await o(), colour = () => page.evaluate(() => getComputedStyle(document.querySelector('.deep')).backgroundColor), blue = await colour();
+  const page = await o(), colour = () => page.evaluate(() => getComputedStyle(document.querySelector('.deep')).backgroundColor), red = await colour();
   await page.click('#settings-btn');
-  assert.equal(await text(page, `${LAYER} [data-pick][aria-pressed=true]`), '青');
-  assert.equal(new Set(await page.locator('.swatch').evaluateAll(l => l.map(e => getComputedStyle(e).backgroundColor))).size, 5);
+  assert.equal(await text(page, `${LAYER} [data-pick][aria-pressed=true]`), '赤');
+  assert.equal(new Set(await page.locator('.swatch').evaluateAll(l => l.map(e => getComputedStyle(e).backgroundColor))).size, 6);
   assert.deepEqual([await saved(page, 'theme'), await saved(page, 'lang')], [null, null]);
   await page.click('[data-pick="violet"]');
   const violet = await colour();
-  assert.notEqual(violet, blue);
+  assert.notEqual(violet, red);
   await page.click('[data-lang="en"]');
   assert.equal(await text(page, `${LAYER} h2`), 'Settings', 'stays open, in the new language');
   assert.deepEqual([await saved(page, 'theme'), await saved(page, 'lang')], ['violet', 'en']);
   await page.reload(); await started(page);
   assert.equal(await colour(), violet);
-  await page.click('#settings-btn'); await page.click('[data-pick="blue"]');
-  assert.equal(await colour(), blue);
+  await page.click('#settings-btn'); await page.click('[data-pick="red"]');
+  assert.equal(await colour(), red);
 });
 
 check('E3 E4 tiles say why they are empty, and the list too', ['app.js', "inArea.length ? [t('条件に", "true ? [t('条件に"], async o => {
@@ -1824,8 +1824,8 @@ const contrasts = page => page.evaluate(() => {
   return out;
 });
 const lowest = {}; // per theme, printed at the end
-for (const theme of ['blue', 'teal', 'violet', 'pink', 'gray'])
-  check(`Contrast ${theme}: every text at least 4.5, light and dark`, ['style.css', '--muted: oklch(.48', '--muted: oklch(.6'], async o => {
+for (const theme of ['red', 'blue', 'teal', 'violet', 'pink', 'gray'])
+  check(`Contrast ${theme}: every text at least 4.5, light and dark`, ['style.css', '--muted: oklch(.47', '--muted: oklch(.6'], async o => {
     const page = await o({ saved: { 'kmap.theme': theme, 'kmap.plan': JSON.stringify({ date: '2026-12-24', start: '20:00', mode: 'time', blocks: 4, freeKey: null, shopId: 'jankara-222' }) }, context: { reducedMotion: 'reduce' } });
     const bad = [];
     let low = 99;
@@ -1840,28 +1840,28 @@ for (const theme of ['blue', 'teal', 'violet', 'pink', 'gray'])
     assert.deepEqual([...new Set(bad)], []);
   });
 
-check('Theme: kmap.theme picks it before the first paint, an unknown one is blue', ['index.html', "localStorage.getItem('kmap.theme')", 'null'], async o => {
+check('Theme: kmap.theme picks it before the first paint, an unknown one is red', ['index.html', "localStorage.getItem('kmap.theme')", 'null'], async o => {
   const look = async theme => {
     const page = await o({ saved: theme ? { 'kmap.theme': theme } : SEEN });
     assert.equal(await saved(page, 'theme'), theme ?? null); // never written by itself
     return page.evaluate(() => getComputedStyle(document.querySelector('.deep')).backgroundColor);
   };
   const seen = [];
-  for (const theme of [undefined, 'teal', 'violet', 'pink', 'gray']) seen.push(await look(theme));
-  assert.equal(new Set(seen).size, 5, 'five different colours');
+  for (const theme of [undefined, 'blue', 'teal', 'violet', 'pink', 'gray']) seen.push(await look(theme));
+  assert.equal(new Set(seen).size, 6, 'six different colours');
   assert.equal(await look('green'), seen[0]);
-  assert.equal(await look('blue'), seen[0]);
+  assert.equal(await look('red'), seen[0]);
   const html = await readFile(join(ROOT, 'index.html'), 'utf8');
   assert.ok(html.indexOf('kmap.theme') < html.indexOf('rel="stylesheet"'), 'set before any stylesheet');
 });
 
-check('Phone bar: the colour of the page, for each theme, light and dark; the same before the app runs; blue at the opening screen', ['app.js', "addEventListener('change', paintBar)", "addEventListener('change', () => {})"], async o => {
+check('Phone bar: the colour of the page, for each theme, light and dark; the same before the app runs; the opening screen, the icon and the deep tile are one red', ['app.js', "addEventListener('change', paintBar)", "addEventListener('change', () => {})"], async o => {
   const page = await o({ context: { colorScheme: 'light' } }), seen = new Set();
   const bar = () => page.evaluate(() => { const c = document.createElement('canvas').getContext('2d'), rgb = v => { c.fillStyle = v; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data].join(); };
     const m = [...document.querySelectorAll('meta[name=theme-color]')].filter(x => matchMedia(x.media).matches); return [m.length, rgb(m[0].content), rgb(getComputedStyle(document.body).backgroundColor), m[0].content]; });
   const html = await readFile(join(ROOT, 'index.html'), 'utf8'), hex = s => `rgb(${html.match(new RegExp(`scheme: ${s}\\)" content="#(\\w+)"`))[1].match(/../g).map(x => parseInt(x, 16)).join(', ')})`;
   await page.click('#settings-btn');
-  for (const theme of ['teal', 'violet', 'pink', 'gray', 'blue']) {
+  for (const theme of ['blue', 'teal', 'violet', 'pink', 'gray', 'red']) {
     await page.click(`${LAYER} [data-pick="${theme}"]`);
     for (const colorScheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme });
@@ -1869,13 +1869,16 @@ check('Phone bar: the colour of the page, for each theme, light and dark; the sa
       for (let i = 0; i < 20 && now[1] !== now[2]; i++) { await new Promise(r => setTimeout(r, 50)); now = await bar(); } // the page hears of it a moment later
       const [n, shown, ground, content] = now;
       assert.equal(n, 1); assert.equal(shown, ground, `${theme} ${colorScheme}`); seen.add(shown);
-      if (theme === 'blue') assert.equal(content, hex(colorScheme), 'index.html says the same');
+      if (theme === 'red') assert.equal(content, hex(colorScheme), 'index.html says the same');
     }
     await page.emulateMedia({ colorScheme: 'light' });
   }
-  assert.equal(seen.size, 10);
+  assert.equal(seen.size, 12);
   const manifest = JSON.parse(await readFile(join(ROOT, 'manifest.webmanifest'), 'utf8'));
-  assert.deepEqual([manifest.theme_color, manifest.background_color], ['#105698', '#105698']);
+  const deep = await page.evaluate(() => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(document.querySelector('.deep')).backgroundColor; c.fillRect(0, 0, 1, 1); return '#' + [...c.getImageData(0, 0, 1, 1).data].slice(0, 3).map(x => x.toString(16).padStart(2, '0')).join(''); });
+  assert.deepEqual([manifest.theme_color, manifest.background_color], [deep, deep]);
+  for (const f of ['icon.svg', ...manifest.icons.map(i => i.src), 'icons/apple-touch-icon.png']) assert.equal(await page.evaluate(async f => { const i = new Image(); i.src = f; await i.decode(); const c = document.createElement('canvas').getContext('2d'); c.drawImage(i, 0, 0);
+    return '#' + [...c.getImageData(2, 2, 1, 1).data].slice(0, 3).map(x => x.toString(16).padStart(2, '0')).join(''); }, f), deep, f);
 });
 
 check('Letters: Nunito and Zen Maru Gothic, the phone\'s own font for Chinese, figures of one width', ['index.html', 'family=Nunito:wght@600;800;900&', ''], async o => {

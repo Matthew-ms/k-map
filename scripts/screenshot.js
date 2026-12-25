@@ -5,7 +5,7 @@
 // Options: --url (default: serve this folder on a free local port), --device (Playwright device name, default
 // "iPhone 13"), --lang=ja,en,zh-Hant, --time (fake clock, ISO with offset), --shop (part of a shop name for the
 // card; default the Jankara nearest Namba), --customer (saved price type, e.g. general; default the app's own),
-// --scheme=dark, --theme=teal (or violet, pink, gray), --size=320x568 (or 1024x768: from 768 wide the map is beside the column), --out (default screenshots/), --leaflet=<dir with leaflet.js and
+// --scheme=dark, --theme=teal (or blue, violet, pink, gray), --size=320x568 (or 1024x768: from 768 wide the map is beside the column), --out (default screenshots/), --leaflet=<dir with leaflet.js and
 // leaflet.css> (when cdnjs is blocked). Exits 1 on a page error or a failed request other than map tiles.
 import { readFile, mkdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';

@@ -124,7 +124,7 @@ Tick a line only after trying it in the finished app. "Text" quotes are the Japa
 
 `kmap.lang` · `kmap.identity` {count, customer} (reads the older `party` too) · `kmap.plan` {date, start, mode, blocks,
 freeKey, shopId} · `kmap.view` {center, zoom} · `kmap.sheet` (share of the screen height; since part 3 no longer read or written, the value stays on the phone) ·
-`kmap.theme` (new in part 1: teal / violet / pink / gray, plain text; anything else is blue) · `kmap.seen` (new in part 2: `true` once the first-start sheet was closed)
+`kmap.theme` (new in part 1: teal / violet / pink / gray, plain text, blue too; anything else is the default, red since 2026-12-25) · `kmap.seen` (new in part 2: `true` once the first-start sheet was closed)
 
 ## 4. Audit, measured
 

@@ -4,19 +4,19 @@
    color-mix(): they need newer iPhones; a pale shade is the same colour with an alpha.
    Colour jobs: action = buttons and what is chosen; warn = warnings, always written out; chain colours = pins and marks. */
 :root {
-  --hue: 252; --chr: 1; /* blue, the default */
+  --hue: 25; --chr: .8; --act: .5 .2; --deep: .5 .2; /* red, the default: buttons and the deep tile are the icon's own red */
   --ground: oklch(.955 calc(.014 * var(--chr)) var(--hue));
   --surface: #fff;
   --ink: oklch(.265 calc(.035 * var(--chr)) var(--hue));
-  --muted: oklch(.48 calc(.03 * var(--chr)) var(--hue));
+  --muted: oklch(.47 calc(.03 * var(--chr)) var(--hue));
   --line: oklch(.925 calc(.012 * var(--chr)) var(--hue));
   --tint: oklch(.265 calc(.035 * var(--chr)) var(--hue) / .07); /* fields, tracks, chips: pale ink */
-  --action: oklch(.45 calc(.125 * var(--chr)) var(--hue));
+  --action: oklch(var(--act) var(--hue));
   --on-action: #fff;
   --action-ink: oklch(.395 calc(.098 * var(--chr)) var(--hue)); /* words on --soft */
-  --soft: oklch(.45 calc(.125 * var(--chr)) var(--hue) / .14); /* chosen, second button: pale action */
+  --soft: oklch(var(--act) var(--hue) / .14); /* chosen, second button: pale action */
   --warn-bg: oklch(.699 .152 70 / .16); --warn-ink: oklch(.482 .058 69);
-  --win: oklch(.35 calc(.085 * var(--chr)) var(--hue)); --win-ink: #fff; --win-muted: oklch(.86 calc(.045 * var(--chr)) var(--hue)); --win-tint: #ffffff26; /* the deep tile, light and dark alike */
+  --win: oklch(var(--deep) var(--hue)); --win-ink: #fff; --win-muted: oklch(.92 calc(.045 * var(--chr)) var(--hue)); --win-tint: #ffffff26; /* the deep tile, light and dark alike */
   --thumb: #fff; /* the sliding marker of a segmented choice */
   --tiles: saturate(.6) brightness(1.03); /* the map pictures only, never pins or the credit */
   --pin: var(--surface); --pin-ink: var(--ink); --ring: #fff; --me: #1a73e8; /* on the map */
@@ -55,8 +55,10 @@
 @media (max-width: 350px) { :root { --t-now: 27px; --t-total: 42px; } }
 /* Chinese: the phone's own font after Nunito, because Zen Maru Gothic lacks some characters. */
 :root:lang(zh-Hant) { --font: Nunito, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif; }
-/* The other themes. data-theme is set in index.html before the first paint; an unknown one matches nothing: blue. */
-[data-theme="blue"] { --hue: 252; --chr: 1; } /* named too, for its dot in the settings */
+/* The other themes. data-theme is set in index.html before the first paint; an unknown one matches nothing: red. */
+[data-theme="red"] { --hue: 25; --act: .5 .2; } /* named too, for its dot in the settings */
+:is([data-theme="blue"], [data-theme="teal"], [data-theme="violet"], [data-theme="pink"], [data-theme="gray"]) { --chr: 1; --act: .45 calc(.125 * var(--chr)); --deep: .35 calc(.085 * var(--chr)); }
+[data-theme="blue"] { --hue: 252; }
 [data-theme="teal"] { --hue: 205; --chr: .75; }
 [data-theme="violet"] { --hue: 300; }
 [data-theme="pink"] { --hue: 355; }
@@ -114,6 +116,7 @@ button { font: inherit; color: inherit; }
 .fold[open] > summary .ic, .hours[aria-expanded="true"] .ic { transform: rotate(180deg); }
 .mark { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--c); color: var(--on-c); font: 800 12px/1 var(--mark-font); letter-spacing: -.5px; vertical-align: middle; }
 .mark.small { width: 20px; height: 20px; font-size: 10px; }
+:is(.deep, .pin.top, #chains [aria-pressed="true"]) .mark { box-shadow: 0 0 0 1.5px #fff; } /* Jankara's red on a red tile */
 .row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 62px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; cursor: pointer; }
 .row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .row-main b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -147,7 +150,7 @@ button { font: inherit; color: inherit; }
 .field .ic { position: absolute; top: 16px; left: 14px; pointer-events: none; }
 .search-input { width: 100%; box-sizing: border-box; min-height: 48px; padding: 0 12px 0 44px; border: 0; border-radius: var(--r-field); background: var(--tint); color: inherit; font: inherit; font-size: var(--t-input); }
 .search-results .row > .ic { color: var(--muted); }
-.swatch { width: 20px; height: 20px; border-radius: 50%; background: oklch(.45 calc(.125 * var(--chr)) var(--hue)); }
+.swatch { width: 20px; height: 20px; border-radius: 50%; background: oklch(var(--act) var(--hue)); }
 .line { display: flex; align-items: center; gap: var(--gap); }
 .line .label { flex: 1; margin: 0; font-weight: 700; }
 .leaving .veil { animation: vanish .2s forwards; }
@@ -229,6 +232,7 @@ button { font: inherit; color: inherit; }
 @media (max-width: 350px) { #board { padding-inline: 10px; } .tile:not(.ch) { padding-inline: 11px; } #t-map { padding: 0; } .deep .chip { padding: 0 8px 0 10px; gap: 2px; font-size: var(--t-xs); } .deep .chip .ic { width: 16px; height: 16px; } }
 /* Loading: grey shapes with a light moving over them, and only after 0.3 s, or a quick start flickers */
 .loading .tile { background: linear-gradient(100deg, transparent 40%, var(--tint) 50%, transparent 60%) 0 / 300% 100% var(--tint); opacity: 1; animation: appear .2s .3s backwards, shine 1.6s linear infinite; }
+.loading .tile.deep { background-color: var(--win); } /* the app's colour from the first moment */
 @keyframes shine { from { background-position: 100% 0; } to { background-position: -50% 0; } }
 #fail { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; }
 #fail > .ic { width: 44px; height: 44px; color: var(--warn-ink); }
